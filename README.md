@@ -105,6 +105,11 @@ dashboards, alertas e Synthetic são gerenciados pelo root `autoflow-infra` conf
 
 ## Documentação relacionada
 
+- [RFC-003 — microsserviços da Fase 4 (proposta em investigação)](docs/rfc/RFC-003-microsservicos-fase-4.md)
+- [ADR-003 — fronteiras dos microsserviços da Fase 4 (aceita pelo time)](docs/adr/ADR-003-fronteiras-microsservicos-fase-4.md)
+- [ADR-004 — cobrança única por OS (aceita pelo time)](docs/adr/ADR-004-cobranca-unica-por-os.md)
+- [ADR-005 — Saga orquestrada (aceita pelo time)](docs/adr/ADR-005-saga-orquestrada.md)
+- [ADR-006 — coordenador hospedado em Atendimento/OS (aceita pelo time)](docs/adr/ADR-006-coordenador-no-atendimento-os.md)
 - [Arquitetura e limites das camadas](docs/architecture.md)
 - [Diagrama de sequência da abertura de OS](docs/diagramas-sequencia/fluxo_principal.md)
 - [Fluxo de orçamento público](docs/fluxo-orcamento-publico.md)

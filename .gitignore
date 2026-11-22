@@ -46,6 +46,15 @@ backend/.m2
 !docs/terraform.md
 
 /docs/*
+!/docs/rfc/
+/docs/rfc/*
+!/docs/rfc/RFC-003-microsservicos-fase-4.md
+!/docs/adr/
+/docs/adr/*
+!/docs/adr/ADR-003-fronteiras-microsservicos-fase-4.md
+!/docs/adr/ADR-004-cobranca-unica-por-os.md
+!/docs/adr/ADR-005-saga-orquestrada.md
+!/docs/adr/ADR-006-coordenador-no-atendimento-os.md
 !/docs/variables-and-secrets.md
 !/docs/variables-changelog.md
 !/docs/validacao-autenticacao-serverless.md
