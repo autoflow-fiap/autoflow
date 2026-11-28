@@ -2,18 +2,18 @@ package com.autoflow.infrastructure.persistence.entity.usuario;
 
 public class UserAuthEntity {
 
-    private String PK;
+    private String cpfCnpj;
     private String userId;
     private String passwordHash;
     private String role;
     private String status;
 
-    public String getPK() {
-        return PK;
+    public String getCpfCnpj() {
+        return cpfCnpj;
     }
 
-    public void setPK(String PK) {
-        this.PK = PK;
+    public void setCpfCnpj(String cpfCnpj) {
+        this.cpfCnpj = cpfCnpj;
     }
 
     public String getUserId() {

@@ -44,7 +44,7 @@ class UserAuthDynamoDbAdapterTest {
 
         assertEquals("auth-credentials", request.tableName());
         assertEquals(Map.of(
-                "PK", AttributeValue.builder()
+                "cpfCnpj", AttributeValue.builder()
                         .s("CPF#2410f5b9b11a4bc66b51f7e215d96b94593bccbcc273c2b8756677cf181df47a")
                         .build(),
                 "userId", AttributeValue.builder().s("usr-12345").build(),
@@ -68,7 +68,7 @@ class UserAuthDynamoDbAdapterTest {
 
         assertEquals("INACTIVE", putCaptor.getValue().item().get("status").s());
         assertEquals("CPF#2410f5b9b11a4bc66b51f7e215d96b94593bccbcc273c2b8756677cf181df47a",
-                deleteCaptor.getValue().key().get("PK").s());
+                deleteCaptor.getValue().key().get("cpfCnpj").s());
         assertEquals("auth-credentials", deleteCaptor.getValue().tableName());
     }
 
@@ -84,9 +84,9 @@ class UserAuthDynamoDbAdapterTest {
         verify(dynamoDbClient).putItem(putCaptor.capture());
         verify(dynamoDbClient).deleteItem(deleteCaptor.capture());
         assertEquals("CPF#2410f5b9b11a4bc66b51f7e215d96b94593bccbcc273c2b8756677cf181df47a",
-                deleteCaptor.getValue().key().get("PK").s());
+                deleteCaptor.getValue().key().get("cpfCnpj").s());
         assertEquals("CPF#ea7c8ed07bf697f95ce37426eacca60c4f26e571bb14319f5664de66ea5d13b0",
-                putCaptor.getValue().item().get("PK").s());
+                putCaptor.getValue().item().get("cpfCnpj").s());
     }
 
     private Usuario usuario() {

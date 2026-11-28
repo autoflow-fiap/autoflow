@@ -57,7 +57,7 @@ documentação.
 Os defaults e a porta estão em [`application.properties`](src/main/resources/application.properties). As migrações
 Flyway ficam em `src/main/resources/db/migration`.
 
-A tabela DynamoDB deve existir previamente, com `PK` como chave de partição do tipo String. O backend usa a cadeia
+A tabela DynamoDB deve existir previamente, com `cpfCnpj` como chave de partição do tipo String. O backend usa a cadeia
 padrão de credenciais da AWS. Clientes sem usuário associado não geram item de autenticação; atualizações e mudanças de
 status sincronizam os clientes associados, e a exclusão do cliente remove sua credencial do DynamoDB.
 

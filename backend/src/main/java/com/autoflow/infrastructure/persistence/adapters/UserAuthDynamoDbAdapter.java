@@ -78,7 +78,7 @@ public class UserAuthDynamoDbAdapter implements UserAuthGateway {
         }
 
         UserAuthEntity item = new UserAuthEntity();
-        item.setPK("CPF#" + hmacCpf(usuario.getCpfCnpj()));
+        item.setCpfCnpj("CPF#" + hmacCpf(usuario.getCpfCnpj()));
         item.setUserId("usr-" + usuario.getId());
         item.setPasswordHash(usuario.getSenha());
         item.setRole(usuario.getRole().name());
@@ -87,7 +87,7 @@ public class UserAuthDynamoDbAdapter implements UserAuthGateway {
         dynamoDbClient.putItem(PutItemRequest.builder()
                 .tableName(tableName)
                 .item(Map.of(
-                        "PK", stringAttribute(item.getPK()),
+                        "cpfCnpj", stringAttribute(item.getCpfCnpj()),
                         "userId", stringAttribute(item.getUserId()),
                         "passwordHash", stringAttribute(item.getPasswordHash()),
                         "role", stringAttribute(item.getRole()),
@@ -98,7 +98,7 @@ public class UserAuthDynamoDbAdapter implements UserAuthGateway {
     private void deleteByCpfCnpj(String cpfCnpj) {
         dynamoDbClient.deleteItem(DeleteItemRequest.builder()
                 .tableName(tableName)
-                .key(Map.of("PK", stringAttribute("CPF#" + hmacCpf(cpfCnpj))))
+                .key(Map.of("cpfCnpj", stringAttribute("CPF#" + hmacCpf(cpfCnpj))))
                 .build());
     }
 
