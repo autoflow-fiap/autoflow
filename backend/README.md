@@ -50,9 +50,16 @@ documentação.
 | `APP_PUBLIC_TOKEN_SECRET` / `APP_PUBLIC_TOKEN_EXPIRATION_DAYS` | Token público de orçamento                |
 | `FRONTEND_PUBLIC_BASE_URL`                                     | URL pública do frontend                   |
 | `CORS_ALLOWED_ORIGINS`                                         | Origens permitidas pelo CORS              |
+| `AWS_REGION`                                                    | Região da tabela DynamoDB (default: `us-east-1`) |
+| `AUTH_DYNAMODB_TABLE`                                           | Nome da tabela DynamoDB de credenciais |
+| `AUTH_CPF_HMAC_SECRET`                                          | Segredo privado para gerar HMAC-SHA256 do CPF/CNPJ |
 
 Os defaults e a porta estão em [`application.properties`](src/main/resources/application.properties). As migrações
 Flyway ficam em `src/main/resources/db/migration`.
+
+A tabela DynamoDB deve existir previamente, com `PK` como chave de partição do tipo String. O backend usa a cadeia
+padrão de credenciais da AWS. Clientes sem usuário associado não geram item de autenticação; atualizações e mudanças de
+status sincronizam os clientes associados, e a exclusão do cliente remove sua credencial do DynamoDB.
 
 ## Arquitetura
 
