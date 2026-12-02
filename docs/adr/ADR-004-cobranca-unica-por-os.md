@@ -84,3 +84,4 @@ Esta ADR complementa a ADR-003 sem alterar as fronteiras dos serviços. As regra
 - [ADR-008 — Sagas e recuperação](ADR-008-sagas-e-recuperacao.md).
 - [ADR-009 — persistência, integração e pagamento](ADR-009-persistencia-integracao-pagamento.md).
 - [Regras funcionais da Fase 4](../requisitos-funcionais-fase-4.md).
+- [Fluxos de recusa, adicionais e fechamento](../diagramas/fase-4/02-fluxos-funcionais.md) e [Sagas de fechamento](../diagramas/fase-4/03-sagas-e-consistencia.md).

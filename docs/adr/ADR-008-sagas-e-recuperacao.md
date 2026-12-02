@@ -49,3 +49,4 @@ Este registro consolida U-10 a U-15, D-03 e D-13. As regras funcionais e os cen�
 - [Regras funcionais da Fase 4](../requisitos-funcionais-fase-4.md).
 - [ADR-005 — Saga orquestrada](ADR-005-saga-orquestrada.md).
 - [ADR-006 — coordenador em Atendimento/OS](ADR-006-coordenador-no-atendimento-os.md).
+- [Diagramas de execução, compensação e recuperação](../diagramas/fase-4/03-sagas-e-consistencia.md).

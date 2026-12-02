@@ -47,3 +47,4 @@ Consolida as diretrizes D-04, D-05, D-06 e D-08. Os limites funcionais de retry,
 - [RFC-003 — análise e decisões da Fase 4](../rfc/RFC-003-microsservicos-fase-4.md).
 - [Regras funcionais da Fase 4](../requisitos-funcionais-fase-4.md).
 - [ADR-007 — ciclo global e fechamento comercial](ADR-007-ciclo-global-e-fechamento-comercial.md).
+- [Arquitetura-alvo e preferências condicionadas](../diagramas/fase-4/01-arquitetura.md) e [fluxos de consistência distribuída](../diagramas/fase-4/03-sagas-e-consistencia.md).

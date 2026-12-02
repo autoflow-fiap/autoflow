@@ -49,6 +49,8 @@ A separação mantém a cobrança junto aos orçamentos e o estoque junto à exe
 
 O guia funcional oficial contém estados, transições, guardas, causalidade, filiais, pagamento, recuperação e critérios de aceite. Não há uma ADR por estado, endpoint, evento ou decisão rotineira de implementação.
 
+Os [diagramas oficiais da arquitetura-alvo da Fase 4](../diagramas/fase-4/README.md) representam somente decisões aprovadas e preferências identificadas como condicionadas. Eles são uma proposta ainda não implementada; os contratos conceituais, eventos, mensagens e operações serão formalizados em F4-02. A arquitetura existente da Fase 3 permanece registrada separadamente em [`architecture.md`](../architecture.md).
+
 ## 5. Alternativas e trade-offs
 
 | Alternativa | Resultado |

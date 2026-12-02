@@ -5,7 +5,13 @@ organizado em Clean Architecture. Implementa cadastro e consulta operacional de 
 ordens de serviço, além de orçamento público e acompanhamento de status. O schema PostgreSQL é mantido por migrations
 Flyway neste repositório.
 
+Visão geral da [arquitetura-alvo proposta da Fase 4 e seus diagramas oficiais](docs/diagramas/fase-4/README.md).
+
 ## Tecnologias e papel na arquitetura
+
+### Fase 3 — baseline implementada
+
+Esta seção descreve a aplicação existente da Fase 3. O diagrama abaixo permanece como registro do baseline e não representa a arquitetura-alvo da Fase 4.
 
 - Backend: Java 21, Spring Boot 3.5, Spring Security, JPA e Flyway.
 - Frontend: Angular 17, TypeScript e Angular Material.
@@ -31,6 +37,12 @@ flowchart LR
 Para a arquitetura C4, rede, autenticação e integração entre os serviços, consulte
 [arquitetura do API Gateway](https://github.com/autoflow-fiap/autoflow-infra/blob/develop/docs/api-gateway/arquitetura.md).
 O fluxo de abertura da OS está em [fluxo_principal.md](docs/diagramas-sequencia/fluxo_principal.md).
+
+## Arquitetura-alvo proposta da Fase 4
+
+A proposta separa o negócio em três serviços independentes: Atendimento/OS mantém a autoridade global e a coordenação Saga; Billing mantém os fatos comerciais e financeiros; Execution mantém os fatos operacionais. A SPA Angular permanece única. Esta arquitetura ainda não está implementada; o diagrama canônico, os fluxos e os limites das preferências condicionadas estão no [índice dos diagramas da Fase 4](docs/diagramas/fase-4/README.md). A arquitetura efetivamente implementada será documentada após a estabilização, em F4-12.
+
+A Saga orquestrada foi escolhida para tornar checkpoints, esperas por decisão humana, execução por orçamento aprovado e fechamento por OS explícitos e recuperáveis. O módulo coordenador fica dentro de Atendimento/OS porque esse serviço é autoridade do ciclo global; os demais serviços continuam donos de seus dados e efeitos.
 
 ## Executar e validar localmente
 

@@ -41,3 +41,4 @@ O time escolheu compartilhar o deploy de Atendimento/OS. Essa alternativa reduz 
 - [RFC-003 — análise e decisões da Fase 4](../rfc/RFC-003-microsservicos-fase-4.md).
 - [ADR-005 — Saga orquestrada](ADR-005-saga-orquestrada.md).
 - [ADR-003 — fronteiras dos microsserviços](ADR-003-fronteiras-microsservicos-fase-4.md).
+- [Diagramas de Sagas e consistência distribuída](../diagramas/fase-4/03-sagas-e-consistencia.md).

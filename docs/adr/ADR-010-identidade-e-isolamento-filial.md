@@ -44,3 +44,4 @@ Consolida D-07 e D-12 e preserva a diretriz de reaproveitamento da Lambda. As re
 - [RFC-003 — análise e decisões da Fase 4](../rfc/RFC-003-microsservicos-fase-4.md).
 - [Regras funcionais da Fase 4](../requisitos-funcionais-fase-4.md).
 - [ADR-003 — fronteiras dos microsserviços](ADR-003-fronteiras-microsservicos-fase-4.md).
+- [Diagramas de autenticação e autorização por filial](../diagramas/fase-4/04-seguranca-e-operacao.md).

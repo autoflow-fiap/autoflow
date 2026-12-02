@@ -61,6 +61,9 @@ backend/.m2
 !/docs/ci-cd-automatico.md
 !/docs/conventions/
 !/docs/conventions/**
+!/docs/diagramas/
+!/docs/diagramas/fase-4/
+!/docs/diagramas/fase-4/**
 !/docs/diagramas-sequencia/
 !/docs/diagramas-sequencia/**
 !/docs/fluxo-orcamento-publico.md

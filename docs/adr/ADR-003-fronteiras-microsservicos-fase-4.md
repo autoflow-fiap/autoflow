@@ -81,4 +81,5 @@ Validação desta decisão: concordância expressa do time com a distribuição 
 - [RFC-003 — análise e decisões complementares](../rfc/RFC-003-microsservicos-fase-4.md).
 - [ADR-006 — hospedagem do coordenador em Atendimento/OS](ADR-006-coordenador-no-atendimento-os.md).
 - [Arquitetura implementada atualmente](../architecture.md).
+- [Diagramas de arquitetura e ownership da Fase 4](../diagramas/fase-4/01-arquitetura.md).
 - [F4-01 — decisão de arquitetura no Trello](https://trello.com/c/dg5ozfVf).

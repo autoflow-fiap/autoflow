@@ -51,3 +51,4 @@ Este registro consolida U-16 a U-26, D-02 e a aprovação posterior do congelame
 - [RFC-003 — análise e decisões da Fase 4](../rfc/RFC-003-microsservicos-fase-4.md).
 - [Regras funcionais da Fase 4](../requisitos-funcionais-fase-4.md).
 - [ADR-004 — cobrança consolidada por OS](ADR-004-cobranca-unica-por-os.md).
+- [Fluxos funcionais e máquina de estados global da OS](../diagramas/fase-4/02-fluxos-funcionais.md) e [Sagas de fechamento e concorrência comercial](../diagramas/fase-4/03-sagas-e-consistencia.md).

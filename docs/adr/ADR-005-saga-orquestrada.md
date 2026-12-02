@@ -44,3 +44,4 @@ Esta justificativa registra as propriedades comparadas e a escolha expressa, sem
 - [RFC-003 — análise e decisões da Fase 4](../rfc/RFC-003-microsservicos-fase-4.md).
 - [AWS Prescriptive Guidance — Saga orchestration pattern](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/saga-orchestration.html).
 - [ADR-006 — hospedagem do coordenador em Atendimento/OS](ADR-006-coordenador-no-atendimento-os.md), que complementa esta decisão de estilo.
+- [Diagramas de Sagas e consistência distribuída](../diagramas/fase-4/03-sagas-e-consistencia.md).
