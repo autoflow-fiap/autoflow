@@ -16,8 +16,8 @@ stateDiagram-v2
     EM_EXECUCAO --> EM_EXECUCAO: espera, retomada, adicional ou recuperação
     EM_EXECUCAO --> FINALIZADA: evidências completas e fechamento comercial confirmado
     FINALIZADA --> FINALIZADA: pagamento pendente, recusado ou desconhecido
-    FINALIZADA --> ENTREGUE: pagamento confirmado e entrega autorizada
-    ENCERRADA_SEM_REPARO --> ENTREGUE_SEM_REPARO: retirada física autorizada
+    FINALIZADA --> ENTREGUE: confirmação financeira autoritativa e transferência física confirmada por atendente autorizado da filial
+    ENCERRADA_SEM_REPARO --> ENTREGUE_SEM_REPARO: retirada física confirmada por atendente autorizado da filial
 ```
 
 Estes são exatamente os dez marcos globais de Atendimento/OS. `FINALIZADA` não é um estado de pagamento e permanece até a transferência física. `ENCERRADA_SEM_REPARO` não confirma retirada. Não há estados globais para pagamento, falha técnica, estoque, espera por peças ou adicional pendente; esses fatos permanecem nos serviços proprietários. Transições não listadas são proibidas no fluxo inicial.
@@ -26,7 +26,7 @@ Estes são exatamente os dez marcos globais de Atendimento/OS. `FINALIZADA` não
 
 ```mermaid
 sequenceDiagram
-    actor Atendente
+    actor Atendente as Atendente autorizado pela filial
     actor Cliente
     participant SPA as Angular SPA única
     participant Gateway as API Gateway
@@ -62,12 +62,12 @@ sequenceDiagram
         Billing--)OS: Fato confirmado do fechamento comercial
         OS->>OS: Avança para FINALIZADA
         Billing->>MP: Processa pagamento e reconciliação
-        OS->>Billing: Consulta financeira autoritativa (REST síncrono)
+        OS->>Billing: Consulta financeira autoritativa imediatamente antes da entrega reparada (REST síncrono)
         Billing-->>OS: Confirmação financeira ou estado ainda não confirmado
         alt Pagamento confirmado
-            Atendente->>SPA: Confirma transferência física na filial
+            Atendente->>SPA: Confirma a transferência física na filial
             SPA->>Gateway: Confirmação conceitual de entrega (REST)
-            Gateway->>OS: Registra transferência após autorização da filial
+            Gateway->>OS: Valida autorização da filial e registra a transferência física
             OS->>OS: Avança para ENTREGUE
         else Pagamento pendente, desconhecido ou consulta indisponível
             Note right of OS: Permanece FINALIZADA; entrega reparada bloqueada
@@ -78,14 +78,14 @@ sequenceDiagram
     end
 ```
 
-O pagamento e a reconciliação pertencem a Billing e não criam marco global. No caminho reparado, a consulta REST financeira autoritativa é condição para entrega; uma resposta pendente, desconhecida ou indisponível bloqueia a entrega. A transferência física não compõe uma transação atômica com o pagamento ou com o estado global.
+O pagamento e a reconciliação pertencem a Billing e não criam marco global. `ENTREGUE` exige confirmação financeira autoritativa de Billing, confirmação da transferência física e autorização da filial para o atendente que registra a entrega. A consulta REST ocorre imediatamente antes da confirmação da entrega reparada; uma resposta pendente, desconhecida ou indisponível bloqueia a entrega. A transferência física não compõe uma transação atômica com o pagamento ou com o estado global.
 
 ## 3. Recusa do orçamento principal e retirada sem reparo
 
 ```mermaid
 sequenceDiagram
     actor Cliente
-    actor Atendente
+    actor Atendente as Atendente autorizado pela filial
     participant SPA as Angular SPA única
     participant Gateway as API Gateway
     participant Billing
@@ -99,12 +99,14 @@ sequenceDiagram
     Billing--)OS: Fato confirmado de recusa anterior a reparos
     OS->>OS: Avança para ENCERRADA_SEM_REPARO
     Note right of OS: Encerramento não significa retirada física
-    Atendente->>SPA: Confirma retirada na filial autorizada
+    Atendente->>SPA: Confirma a retirada física na filial
     SPA->>Gateway: Confirmação conceitual de retirada (REST)
-    Gateway->>OS: Valida autorização da filial e registra transferência física
+    Gateway->>OS: Valida autorização da filial e registra a retirada física
     OS->>OS: Avança para ENTREGUE_SEM_REPARO
     Note over OS,Billing: Não há cobrança de diagnóstico nem do reparo recusado; retirada sem reparo não exige pagamento
 ```
+
+`ENTREGUE_SEM_REPARO` exige confirmação da retirada física por atendente autorizado pela filial. O encerramento comercial do orçamento recusado permanece distinto da retirada; não há cobrança de diagnóstico ou do reparo recusado.
 
 ## 4. Adicionais durante a execução
 

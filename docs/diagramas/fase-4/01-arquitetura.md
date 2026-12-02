@@ -8,6 +8,7 @@
 flowchart LR
     Cliente[Cliente]
     Atendente[Atendente autorizado por filial]
+    Mecanico[Mecânico autorizado por filial]
     SPA[Angular SPA única]
     Gateway[API Gateway existente<br/>reaproveitamento condicionado]
     Auth[Lambda de autenticação e JWT<br/>reaproveitada]
@@ -20,9 +21,11 @@ flowchart LR
 
     MP[Mercado Pago<br/>sistema externo]
     NR[New Relic existente<br/>reaproveitamento condicionado]
+    Messaging[Mensageria assíncrona<br/>componente lógico<br/>SQS Standard direto: preferência condicionada]
 
     Cliente --> SPA
     Atendente --> SPA
+    Mecanico --> SPA
     SPA -->|REST síncrono| Gateway
     Gateway -->|REST de negócio| OS
     Gateway -->|REST de negócio| Billing
@@ -30,17 +33,19 @@ flowchart LR
     Gateway -->|autenticação| Auth
     Auth -->|REST interno autenticado<br/>validação de identidade| OS
     OS -->|REST síncrono quando resposta imediata é necessária| Billing
-    OS -.->|comandos assíncronos| Billing
-    OS -.->|comandos assíncronos| Execution
-    Billing ==>|fatos comerciais confirmados| OS
-    Execution ==>|fatos operacionais confirmados| OS
+    OS -.->|comandos assíncronos| Messaging
+    Messaging -.->|encaminhamento lógico| Billing
+    Messaging -.->|encaminhamento lógico| Execution
+    Billing ==>|fatos comerciais confirmados| Messaging
+    Execution ==>|fatos operacionais confirmados| Messaging
+    Messaging ==>|fatos confirmados| OS
     Billing -->|integração de pagamento exclusiva| MP
     OS -.->|telemetria| NR
     Billing -.->|telemetria| NR
     Execution -.->|telemetria| NR
 ```
 
-O contrato autenticado da Lambda termina em Atendimento; não há acesso da Lambda ao banco. A chamada REST a Billing representa consultas que precisam de resposta imediata, em especial a consulta financeira autoritativa antes da entrega reparada. Comandos e fatos de Saga são assíncronos. Os conectores não fixam endpoints, payloads nem topologia de filas. Checkout Pro Orders é apenas preferência condicionada para avaliação, não seleção técnica final.
+O contrato autenticado da Lambda termina em Atendimento; não há acesso da Lambda ao banco. A chamada REST a Billing representa consultas que precisam de resposta imediata, em especial a consulta financeira autoritativa antes da entrega reparada. Comandos e fatos de Saga passam pelo componente lógico de mensageria. SQS Standard direto é preferência condicionada, não seleção validada; os conectores não fixam endpoints, payloads, quantidade ou nomes de filas, roteamento nem topologia física. Checkout Pro Orders é apenas preferência condicionada para avaliação, não seleção técnica final.
 
 ## 2. C4 — containers
 
@@ -56,6 +61,8 @@ flowchart TB
         BILL[Billing<br/>serviço de negócio<br/>inclui Outbox/Inbox simples]
         EXEC[Execution<br/>serviço de negócio<br/>inclui Outbox/Inbox simples]
     end
+
+    Messaging[Mensageria assíncrona<br/>componente lógico compartilhado<br/>SQS Standard direto: preferência condicionada]
 
     subgraph Managed[AWS — recursos gerenciados propostos, fora do EKS]
         PGOS[(PostgreSQL Atendimento<br/>preferência condicionada)]
@@ -78,10 +85,12 @@ flowchart TB
     BILL -->|somente banco próprio| PGBILL
     EXEC -->|somente banco próprio| DDB
 
-    OS -.->|comando assíncrono| BILL
-    OS -.->|comando assíncrono| EXEC
-    BILL ==>|fato comercial confirmado| OS
-    EXEC ==>|fato operacional confirmado| OS
+    OS -.->|comando assíncrono| Messaging
+    Messaging -.->|encaminhamento lógico| BILL
+    Messaging -.->|encaminhamento lógico| EXEC
+    BILL ==>|fato comercial confirmado| Messaging
+    EXEC ==>|fato operacional confirmado| Messaging
+    Messaging ==>|fato confirmado| OS
     BILL -->|integração externa| MP
 
     OS -.->|observabilidade| NR
@@ -89,7 +98,7 @@ flowchart TB
     EXEC -.->|observabilidade| NR
 ```
 
-O EKS contém somente os workloads dos três serviços. PostgreSQL e DynamoDB são representados como recursos gerenciados separados, fora do limite do cluster; as tecnologias são preferências condicionadas, não validação ou provisionamento AWS. SQS Standard direto continua preferência inicial condicionada, mas não aparece como topologia física: filas, roteamento e fan-out ainda não foram definidos. Não foi aprovada uma fila durável central por OS nem SNS.
+O EKS contém somente os workloads dos três serviços. PostgreSQL e DynamoDB são representados como recursos gerenciados separados, fora do limite do cluster; as tecnologias são preferências condicionadas, não validação ou provisionamento AWS. Mensageria aparece somente como componente lógico compartilhado; SQS Standard direto é preferência condicionada, sem fixar quantidade ou nomes de filas, roteamento, fan-out ou topologia física. Não foi aprovada uma fila durável central por OS nem SNS.
 
 Atendimento mantém o estado global e a Saga; Billing mantém orçamento, congelamento, obrigação e pagamento; Execution mantém diagnóstico, estoque por filial, trabalho e evidências. Cada serviço acessa apenas sua persistência própria. Mercado Pago é externo e Billing é o único serviço que o integra.
 
@@ -139,7 +148,7 @@ flowchart LR
     EXEC -.->|telemetria| NR
 ```
 
-O desenho reaproveita a plataforma declarada na Fase 3, sujeita à compatibilidade com os limites dos serviços. Recursos exclusivos por serviço não implicam cluster, VPC ou conta AWS exclusivos. Bancos e mensageria não são containers do EKS. O diagrama não afirma estado implantado, disponibilidade, custo, permissão ou configuração final; essas validações permanecem adiadas. A preferência inicial por SQS Standard direto não fixa recursos ou topologia física.
+O desenho reaproveita a plataforma declarada na Fase 3, sujeita à compatibilidade com os limites dos serviços. Recursos exclusivos por serviço não implicam cluster, VPC ou conta AWS exclusivos. Bancos e mensageria não são containers do EKS. Mensageria é apresentada apenas como componente lógico, sem recurso ou topologia física; SQS Standard direto permanece preferência condicionada. O diagrama não afirma estado implantado, disponibilidade, custo, permissão ou configuração final; essas validações permanecem adiadas.
 
 ## 4. Repositórios e ownership
 

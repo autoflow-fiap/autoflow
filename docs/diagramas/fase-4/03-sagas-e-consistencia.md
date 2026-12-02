@@ -2,7 +2,7 @@
 
 **Status:** proposta conforme ADRs aprovadas. Mensagens, operações e correlações são conceituais; F4-02 formalizará os contratos. Checkpoints pertencem ao módulo interno de Atendimento/OS e são distintos do estado global.
 
-## 1. Saga de publicação do orçamento principal
+## 1. Saga de publicação do orçamento principal e checkpoint de decisão humana
 
 ```mermaid
 sequenceDiagram
@@ -21,8 +21,9 @@ sequenceDiagram
     Billing->>Billing: Persiste e disponibiliza decisão comercial
     Billing--)OS: Fato confirmado de orçamento disponível
     OS->>OS: Avança estado global para AGUARDANDO_APROVACAO
+    OS->>OS: Encerra a Saga de publicação do orçamento principal
     OS->>OS: Persiste checkpoint de espera por decisão humana
-    Note over OS,Cliente: A espera humana não é um novo estado global nem uma fila durável central por OS
+    Note over OS,Cliente: A Saga de publicação terminou; o checkpoint durável aguarda a decisão humana, sem novo estado global ou fila durável central por OS
     Cliente->>Billing: Aprova ou recusa por canal conceitual
     Billing--)OS: Fato confirmado da decisão e revisão
     alt Aprovado
@@ -66,6 +67,7 @@ sequenceDiagram
     participant OS as Atendimento/OS e módulo Saga
     participant Billing
     participant MP as Mercado Pago externo
+    actor Atendente as Atendente autorizado pela filial
 
     OS->>OS: Verifica compromissos aprovados e evidências por revisão
     OS->>OS: Bloqueia o fechamento se houver adicional pendente
@@ -77,12 +79,19 @@ sequenceDiagram
     Billing--)OS: Fato confirmado de fechamento comercial via Outbox
     OS->>OS: Avança estado global para FINALIZADA
     Billing->>MP: Integra pagamento e reconciliação
-    OS->>Billing: Consulta financeira autoritativa antes da entrega (REST síncrono)
+    OS->>Billing: Consulta financeira autoritativa imediatamente antes da entrega reparada (REST síncrono)
     Billing-->>OS: Pagamento confirmado ou ainda pendente/desconhecido
-    Note right of OS: Entrega reparada bloqueada enquanto Billing não confirmar pagamento
+    alt Pagamento confirmado
+        Atendente->>OS: Confirma a transferência física na filial
+        OS->>OS: Valida autorização da filial e registra a transferência física
+        OS->>OS: Avança estado global para ENTREGUE
+        OS->>OS: Encerra a Saga de fechamento por OS após a entrega física confirmada
+    else Pagamento pendente, desconhecido ou consulta indisponível
+        Note right of OS: Permanece FINALIZADA; entrega reparada bloqueada e Saga de fechamento ainda não concluída
+    end
 ```
 
-Billing confere evidências imutáveis recebidas sem ler o armazenamento de Execution. O fechamento transacional congela apenas o ownership comercial de Billing; checkpoints e estado global continuam em Atendimento. Pagamento confirmado e transferência física não são uma transação única. F4-02 definirá como as evidências e os fatos de fechamento cruzam a fronteira, sem alterar essas invariantes.
+Billing confere evidências imutáveis recebidas sem ler o armazenamento de Execution. O fechamento transacional congela apenas o ownership comercial de Billing; checkpoints e estado global continuam em Atendimento. O fato financeiro é consultado imediatamente antes da entrega reparada, e a Saga de fechamento só termina após a transferência física confirmada e autorizada. Pagamento confirmado e transferência física não são uma transação única. F4-02 definirá como as evidências e os fatos de fechamento cruzam a fronteira, sem alterar essas invariantes.
 
 ## 4. Compensação após reserva confirmada, antes do consumo
 
@@ -147,7 +156,7 @@ sequenceDiagram
     participant Billing
     actor Solicitante as Cliente ou atendente autorizado
 
-    OS->>Billing: Comando conceitual de fechamento com closureId estável
+    OS-)Billing: Comando assíncrono conceitual de fechamento com closureId estável
     Solicitante->>Billing: Alteração comercial ordinária concorrente
     alt Alteração comercial confirma primeiro
         Billing->>Billing: Persiste a alteração na transação local
