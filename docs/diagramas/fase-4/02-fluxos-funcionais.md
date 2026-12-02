@@ -70,7 +70,7 @@ sequenceDiagram
             Gateway->>OS: Valida autorização da filial e registra a transferência física
             OS->>OS: Avança para ENTREGUE
         else Pagamento pendente, desconhecido ou consulta indisponível
-            Note right of OS: Permanece FINALIZADA; entrega reparada bloqueada
+            Note right of OS: Permanece FINALIZADA. Entrega reparada bloqueada.
         end
     else Cliente recusa
         Billing--)OS: Fato confirmado de recusa do orçamento principal
@@ -95,7 +95,7 @@ sequenceDiagram
     Cliente->>SPA: Recusa orçamento principal
     SPA->>Gateway: Decisão conceitual (REST)
     Gateway->>Billing: Registra recusa comercial
-    Billing->>Billing: Persiste decisão; diagnóstico e item recusado não geram cobrança
+    Billing->>Billing: Persiste decisão. Diagnóstico e item recusado não geram cobrança
     Billing--)OS: Fato confirmado de recusa anterior a reparos
     OS->>OS: Avança para ENCERRADA_SEM_REPARO
     Note right of OS: Encerramento não significa retirada física
@@ -103,7 +103,7 @@ sequenceDiagram
     SPA->>Gateway: Confirmação conceitual de retirada (REST)
     Gateway->>OS: Valida autorização da filial e registra a retirada física
     OS->>OS: Avança para ENTREGUE_SEM_REPARO
-    Note over OS,Billing: Não há cobrança de diagnóstico nem do reparo recusado; retirada sem reparo não exige pagamento
+    Note over OS,Billing: Não há cobrança de diagnóstico nem do reparo recusado. Retirada sem reparo não exige pagamento.
 ```
 
 `ENTREGUE_SEM_REPARO` exige confirmação da retirada física por atendente autorizado pela filial. O encerramento comercial do orçamento recusado permanece distinto da retirada; não há cobrança de diagnóstico ou do reparo recusado.
@@ -134,7 +134,7 @@ sequenceDiagram
         Billing--)OS: Fato confirmado de recusa
         Note right of Execution: Nenhum trabalho ou cobrança do item recusado
     end
-    Note right of OS: O marco global permanece EM_EXECUCAO; adicional pendente bloqueia fechamento, sem criar estado global
+    Note right of OS: O marco global permanece EM_EXECUCAO. Adicional pendente bloqueia fechamento sem criar estado global.
 ```
 
 Um adicional aprovado tem sua própria unidade de execução e só entra na obrigação consolidada se for concluído e estiver entre os compromissos congelados. Um adicional recusado não é executado nem cobrado. A representação não cria um estado global para adicional.

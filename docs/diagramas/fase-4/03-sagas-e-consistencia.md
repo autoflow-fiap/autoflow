@@ -23,7 +23,7 @@ sequenceDiagram
     OS->>OS: Avança estado global para AGUARDANDO_APROVACAO
     OS->>OS: Encerra a Saga de publicação do orçamento principal
     OS->>OS: Persiste checkpoint de espera por decisão humana
-    Note over OS,Cliente: A Saga de publicação terminou; o checkpoint durável aguarda a decisão humana, sem novo estado global ou fila durável central por OS
+    Note over OS,Cliente: A Saga de publicação terminou. O checkpoint durável aguarda a decisão humana sem novo estado global ou fila durável central por OS.
     Cliente->>Billing: Aprova ou recusa por canal conceitual
     Billing--)OS: Fato confirmado da decisão e revisão
     alt Aprovado
@@ -87,7 +87,7 @@ sequenceDiagram
         OS->>OS: Avança estado global para ENTREGUE
         OS->>OS: Encerra a Saga de fechamento por OS após a entrega física confirmada
     else Pagamento pendente, desconhecido ou consulta indisponível
-        Note right of OS: Permanece FINALIZADA; entrega reparada bloqueada e Saga de fechamento ainda não concluída
+        Note right of OS: Permanece FINALIZADA. Entrega reparada bloqueada e Saga de fechamento ainda não concluída.
     end
 ```
 
@@ -111,7 +111,7 @@ sequenceDiagram
         Execution--)OS: Fato confirmado de liberação
         OS->>OS: Registra compensação no checkpoint da Saga
     else Timeout, resposta perdida ou estado incerto
-        Note over OS,Execution: Sem confirmação conclusiva; timeout ou ausência de resposta não provam liberação
+        Note over OS,Execution: Sem confirmação conclusiva. Timeout ou ausência de resposta não provam liberação.
         OS-)Execution: Pedido conceitual de reconciliação
         Execution--)OS: Resultado autoritativo da reserva
         OS->>OS: Mantém resultado incerto e reconcilia com Execution
@@ -137,7 +137,7 @@ sequenceDiagram
     OS->>Owner: Consulta/reconcilia o fato com sua autoridade
     Owner-->>OS: Estado autoritativo, quando consultável pelo contrato
     alt Efeito confirmado
-        OS->>OS: Retoma passos pendentes para frente; não desfaz o fato
+        OS->>OS: Retoma passos pendentes para frente. Não desfaz o fato
         Note over OS,Owner: Não há compensação fictícia, reversão de reparo ou reembolso automático por falha técnica
     else Conflito ou evidência insuficiente
         OS->>Operador: Solicita reconciliação auditável quando necessária
@@ -161,7 +161,7 @@ sequenceDiagram
     alt Alteração comercial confirma primeiro
         Billing->>Billing: Persiste a alteração na transação local
         Billing->>Billing: Revalida revisão, conjunto esperado e evidências do fechamento
-        Billing--)OS: Conflito explícito; não congela nem cria obrigação
+        Billing--)OS: Conflito explícito. Não congela nem cria obrigação
         OS->>OS: Reavalia guardas e evidências antes de continuar
     else Fechamento confirma primeiro
         Billing->>Billing: Revalida condições e congela o comercial
@@ -170,7 +170,7 @@ sequenceDiagram
         Solicitante->>Billing: Alteração comercial ordinária posterior
         Billing-->>Solicitante: Rejeita porque o escopo está congelado
     end
-    Note over OS,Billing: Retry do mesmo fechamento reutiliza closureId; não há transação distribuída ou fila durável central por OS
+    Note over OS,Billing: Retry do mesmo fechamento reutiliza closureId. Não há transação distribuída ou fila durável central por OS.
 ```
 
 A disputa é arbitrada dentro de Billing, autoridade dos dados comerciais. Se a alteração vence, Atendimento precisa reavaliar os critérios antes de fechar. Se o congelamento vence, alterações ordinárias posteriores são rejeitadas. A transação local não representa atomicidade entre serviços.

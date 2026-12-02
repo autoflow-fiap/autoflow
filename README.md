@@ -12,6 +12,7 @@ Visão geral da [arquitetura-alvo proposta da Fase 4 e seus diagramas oficiais](
 ### Fase 3 — baseline implementada
 
 Esta seção descreve a aplicação existente da Fase 3. O diagrama abaixo permanece como registro do baseline e não representa a arquitetura-alvo da Fase 4.
+O login serverless consulta credenciais no DynamoDB por uma chave derivada com HMAC; o backend usa RDS PostgreSQL para os dados de negócio. A configuração versionada está representada abaixo; recursos ativos na AWS não foram verificados.
 
 - Backend: Java 21, Spring Boot 3.5, Spring Security, JPA e Flyway.
 - Frontend: Angular 17, TypeScript e Angular Material.
@@ -29,7 +30,7 @@ flowchart LR
   API -->|VPC Link| ALB[ALB interno]
   ALB --> FE[Nginx / frontend no EKS]
   ALB --> BE[Spring Boot no EKS]
-  Lambda --> DB[(RDS PostgreSQL)]
+  Lambda -->|consulta por HMAC| Credenciais[(DynamoDB de credenciais)]
   BE --> DB
   BE -.->|APM, logs e métricas — se habilitados| NR[New Relic]
 ```
