@@ -51,6 +51,9 @@ backend/.m2
 !docs/terraform.md
 
 /docs/*
+!/docs/contracts/
+!/docs/contracts/fase-4/
+!/docs/contracts/fase-4/**
 !/docs/rfc/
 /docs/rfc/*
 !/docs/rfc/RFC-*.md

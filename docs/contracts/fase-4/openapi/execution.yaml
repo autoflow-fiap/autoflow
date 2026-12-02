@@ -1,0 +1,489 @@
+openapi: 3.1.0
+info:
+  title: AutoFlow API de Diagnóstico e Execução
+  version: 1.0.0
+  description: Diagnóstico, catálogo de referência, reserva segregada por filial, consumo, trabalho físico e evidências.
+servers:
+  - url: /execution
+    description: Prefixo lógico para roteamento; não define implantação.
+tags:
+  - name: Diagnóstico
+  - name: Execução
+paths:
+  /api/v1/orders/{osId}/diagnosis:
+    get:
+      operationId: getDiagnosis
+      tags: [Diagnóstico]
+      summary: Consulta diagnóstico e revisão operacional
+      security:
+        - userBearer: []
+      parameters:
+        - $ref: './shared.yaml#/components/parameters/BranchId'
+        - $ref: '#/components/parameters/OsId'
+        - $ref: './shared.yaml#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Laudo e referências de catálogo do owner Execution.
+          headers:
+            X-Correlation-ID:
+              $ref: './shared.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DiagnosisView' }
+        '401': { $ref: './shared.yaml#/components/responses/Unauthorized' }
+        '403': { $ref: './shared.yaml#/components/responses/Forbidden' }
+        '404': { $ref: './shared.yaml#/components/responses/NotFound' }
+        '503': { $ref: './shared.yaml#/components/responses/Unavailable' }
+      x-service-owner: Execution
+      x-consumers: [Angular, Atendimento (reconciliação autorizada)]
+  /api/v1/orders/{osId}/diagnosis/completions:
+    post:
+      operationId: completeDiagnosis
+      tags: [Diagnóstico]
+      summary: Registra conclusão do diagnóstico
+      description: Execution persiste laudo/proposta e publica execution.diagnosis.completed após commit. Conclusão não cria orçamento nem decisão comercial.
+      security:
+        - userBearer: []
+      parameters:
+        - $ref: './shared.yaml#/components/parameters/BranchId'
+        - $ref: './shared.yaml#/components/parameters/IdempotencyKey'
+        - $ref: './shared.yaml#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/OsId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DiagnosisCompletionRequest' }
+            example:
+              diagnosisId: d4ce0f95-5a1b-4799-a68d-495de4e5ad9b
+              findings: Falha intermitente no sistema de ignição.
+              proposedWork:
+                - catalogItemId: a9f61a9b-0313-45a2-a81d-070d39da32a2
+                  descriptionSnapshot: Diagnóstico e reparo do sistema de ignição
+                  quantity: 1
+                  referenceUnitAmount: '428.00'
+                  currency: BRL
+      responses:
+        '201':
+          description: Laudo concluído e evento Outbox persistido.
+          headers:
+            X-Correlation-ID:
+              $ref: './shared.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DiagnosisView' }
+        '200':
+          description: Retry idempotente do mesmo diagnóstico já concluído.
+          headers:
+            X-Correlation-ID:
+              $ref: './shared.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DiagnosisView' }
+        '400': { $ref: './shared.yaml#/components/responses/BadRequest' }
+        '401': { $ref: './shared.yaml#/components/responses/Unauthorized' }
+        '403': { $ref: './shared.yaml#/components/responses/Forbidden' }
+        '404': { $ref: './shared.yaml#/components/responses/NotFound' }
+        '409': { $ref: './shared.yaml#/components/responses/Conflict' }
+        '422': { $ref: './shared.yaml#/components/responses/Unprocessable' }
+        '503': { $ref: './shared.yaml#/components/responses/Unavailable' }
+      x-service-owner: Execution
+      x-consumers: [Atendimento]
+  /api/v1/orders/{osId}/additional-work-requests:
+    post:
+      operationId: proposeAdditionalWork
+      tags: [Diagnóstico]
+      summary: Registra necessidade de trabalho adicional durante execução
+      description: Somente Execution confirma a necessidade e publica execution.additional-work.proposed. Atendimento cria o checkpoint de decisão e solicita orçamento adicional a Billing; não há estado global de adicional pendente.
+      security:
+        - userBearer: []
+      parameters:
+        - $ref: './shared.yaml#/components/parameters/BranchId'
+        - $ref: './shared.yaml#/components/parameters/IdempotencyKey'
+        - $ref: './shared.yaml#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/OsId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdditionalWorkRequest' }
+            example:
+              additionalRequestId: c5422e5e-88e1-4b40-85c2-fb5833e6d0cf
+              diagnosisId: d4ce0f95-5a1b-4799-a68d-495de4e5ad9b
+              diagnosisRevision: 2
+              reason: Desgaste adicional identificado após abertura do conjunto.
+              proposedWork:
+                - catalogItemId: 16a375bf-d024-4666-a627-f6077aa1f910
+                  descriptionSnapshot: Substituir componente identificado durante a execução
+                  quantity: 1
+                  referenceUnitAmount: '120.00'
+                  currency: BRL
+      responses:
+        '201':
+          description: Solicitação registrada e evento para Atendimento persistido na Outbox.
+          headers:
+            X-Correlation-ID:
+              $ref: './shared.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdditionalWorkResult' }
+        '200':
+          description: Retry idempotente da mesma solicitação.
+          headers:
+            X-Correlation-ID:
+              $ref: './shared.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdditionalWorkResult' }
+        '400': { $ref: './shared.yaml#/components/responses/BadRequest' }
+        '401': { $ref: './shared.yaml#/components/responses/Unauthorized' }
+        '403': { $ref: './shared.yaml#/components/responses/Forbidden' }
+        '404': { $ref: './shared.yaml#/components/responses/NotFound' }
+        '409': { $ref: './shared.yaml#/components/responses/Conflict' }
+        '422': { $ref: './shared.yaml#/components/responses/Unprocessable' }
+        '503': { $ref: './shared.yaml#/components/responses/Unavailable' }
+      x-service-owner: Execution
+      x-consumers: [Atendimento]
+  /api/v1/orders/{osId}/commitments/{commitmentId}:
+    get:
+      operationId: getCommitmentExecution
+      tags: [Execução]
+      summary: Consulta reserva e progresso local de um compromisso aprovado
+      security:
+        - userBearer: []
+      parameters:
+        - $ref: './shared.yaml#/components/parameters/BranchId'
+        - $ref: '#/components/parameters/OsId'
+        - $ref: '#/components/parameters/CommitmentId'
+        - $ref: './shared.yaml#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Estado operacional para interface ou reconciliação; não é estado global da OS.
+          headers:
+            X-Correlation-ID:
+              $ref: './shared.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CommitmentExecutionView' }
+        '401': { $ref: './shared.yaml#/components/responses/Unauthorized' }
+        '403': { $ref: './shared.yaml#/components/responses/Forbidden' }
+        '404': { $ref: './shared.yaml#/components/responses/NotFound' }
+        '503': { $ref: './shared.yaml#/components/responses/Unavailable' }
+      x-service-owner: Execution
+      x-consumers: [Angular, Atendimento]
+  /api/v1/orders/{osId}/commitments/{commitmentId}/work-starts:
+    post:
+      operationId: startPhysicalWork
+      tags: [Execução]
+      summary: Confirma primeiro início físico do trabalho
+      description: Só confirma após reserva ativa e autorização da filial. Publica execution.work.started após o commit; somente o fato de Execution permite EM_EXECUCAO.
+      security:
+        - userBearer: []
+      parameters:
+        - $ref: './shared.yaml#/components/parameters/BranchId'
+        - $ref: './shared.yaml#/components/parameters/IdempotencyKey'
+        - $ref: './shared.yaml#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/OsId'
+        - $ref: '#/components/parameters/CommitmentId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WorkStartRequest' }
+            example:
+              commitmentRevision: 1
+              workItemId: 713465f1-375f-460d-a8e9-749bce98cf4d
+      responses:
+        '201':
+          description: Início físico confirmado e Outbox criada.
+          headers:
+            X-Correlation-ID:
+              $ref: './shared.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WorkStartResult' }
+        '200':
+          description: Mesmo startId já confirmado.
+          headers:
+            X-Correlation-ID:
+              $ref: './shared.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WorkStartResult' }
+        '400': { $ref: './shared.yaml#/components/responses/BadRequest' }
+        '401': { $ref: './shared.yaml#/components/responses/Unauthorized' }
+        '403': { $ref: './shared.yaml#/components/responses/Forbidden' }
+        '404': { $ref: './shared.yaml#/components/responses/NotFound' }
+        '409': { $ref: './shared.yaml#/components/responses/Conflict' }
+        '422': { $ref: './shared.yaml#/components/responses/Unprocessable' }
+        '503': { $ref: './shared.yaml#/components/responses/Unavailable' }
+      x-service-owner: Execution
+      x-consumers: [Atendimento, Billing]
+  /api/v1/orders/{osId}/commitments/{commitmentId}/consumptions:
+    post:
+      operationId: confirmInventoryConsumption
+      tags: [Execução]
+      summary: Confirma consumo de insumo reservado
+      description: Grava consumo no owner Execution e publica execution.inventory.consumed após commit. Consumo é irreversível; em resultado desconhecido, reconciliar, nunca liberar reserva.
+      security:
+        - userBearer: []
+      parameters:
+        - $ref: './shared.yaml#/components/parameters/BranchId'
+        - $ref: './shared.yaml#/components/parameters/IdempotencyKey'
+        - $ref: './shared.yaml#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/OsId'
+        - $ref: '#/components/parameters/CommitmentId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConsumptionRequest' }
+            example:
+              consumptionId: 57452222-c575-4b61-a2e8-d71fba781c56
+              commitmentRevision: 1
+              items:
+                - inventoryItemId: 5d95500c-835b-4c1b-b137-134fe72ce46c
+                  quantity: 1
+      responses:
+        '201':
+          description: Consumo confirmado no estoque da filial.
+          headers:
+            X-Correlation-ID:
+              $ref: './shared.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConsumptionResult' }
+        '200':
+          description: Mesmo consumptionId já confirmado.
+          headers:
+            X-Correlation-ID:
+              $ref: './shared.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConsumptionResult' }
+        '400': { $ref: './shared.yaml#/components/responses/BadRequest' }
+        '401': { $ref: './shared.yaml#/components/responses/Unauthorized' }
+        '403': { $ref: './shared.yaml#/components/responses/Forbidden' }
+        '404': { $ref: './shared.yaml#/components/responses/NotFound' }
+        '409': { $ref: './shared.yaml#/components/responses/Conflict' }
+        '422': { $ref: './shared.yaml#/components/responses/Unprocessable' }
+        '503': { $ref: './shared.yaml#/components/responses/Unavailable' }
+      x-service-owner: Execution
+      x-consumers: [Atendimento]
+  /api/v1/orders/{osId}/commitments/{commitmentId}/completions:
+    post:
+      operationId: completeCommitment
+      tags: [Execução]
+      summary: Conclui trabalhos e registra evidências do compromisso/revisão
+      description: Só conclui quando todos os trabalhos aprovados do compromisso estão concluídos; evidências tornam-se imutáveis e são publicadas para Atendimento e Billing.
+      security:
+        - userBearer: []
+      parameters:
+        - $ref: './shared.yaml#/components/parameters/BranchId'
+        - $ref: './shared.yaml#/components/parameters/IdempotencyKey'
+        - $ref: './shared.yaml#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/OsId'
+        - $ref: '#/components/parameters/CommitmentId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CompletionRequest' }
+            example:
+              completionId: 3211edca-9a8c-4bdd-980b-c4c839e781b4
+              commitmentRevision: 1
+              evidence:
+                - evidenceId: 169d2a5c-c74d-4cfc-aed5-bc4273a14fd9
+                  kind: WORK_REPORT
+                  reference: evidence/0b86de52/713465f1/report-1
+                  capturedAt: '2026-12-02T18:20:00Z'
+      responses:
+        '201':
+          description: Compromisso concluído; fato e evidências na Outbox.
+          headers:
+            X-Correlation-ID:
+              $ref: './shared.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompletionResult' }
+        '200':
+          description: Mesmo completionId já concluído.
+          headers:
+            X-Correlation-ID:
+              $ref: './shared.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompletionResult' }
+        '400': { $ref: './shared.yaml#/components/responses/BadRequest' }
+        '401': { $ref: './shared.yaml#/components/responses/Unauthorized' }
+        '403': { $ref: './shared.yaml#/components/responses/Forbidden' }
+        '404': { $ref: './shared.yaml#/components/responses/NotFound' }
+        '409': { $ref: './shared.yaml#/components/responses/Conflict' }
+        '422': { $ref: './shared.yaml#/components/responses/Unprocessable' }
+        '503': { $ref: './shared.yaml#/components/responses/Unavailable' }
+      x-service-owner: Execution
+      x-consumers: [Atendimento, Billing]
+components:
+  securitySchemes:
+    userBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Token de usuário emitido pela Lambda; claims/algoritmo pendentes. Execution valida identidade e filial para cada operação.
+  parameters:
+    OsId: { name: osId, in: path, required: true, schema: { type: string, format: uuid } }
+    CommitmentId: { name: commitmentId, in: path, required: true, schema: { type: string, format: uuid } }
+  schemas:
+    DiagnosisCompletionRequest:
+      type: object
+      additionalProperties: false
+      required: [diagnosisId, findings, proposedWork]
+      properties:
+        diagnosisId: { type: string, format: uuid }
+        findings: { type: string, minLength: 1, maxLength: 5000 }
+        proposedWork:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            additionalProperties: false
+            required: [catalogItemId, descriptionSnapshot, quantity, referenceUnitAmount, currency]
+            properties:
+              catalogItemId: { type: string, format: uuid }
+              descriptionSnapshot: { type: string }
+              quantity: { type: number, exclusiveMinimum: 0 }
+              referenceUnitAmount: { type: string, pattern: '^\d+\.\d{2}$' }
+              currency: { type: string, pattern: '^[A-Z]{3}$' }
+    DiagnosisView:
+      type: object
+      additionalProperties: false
+      required: [diagnosisId, osId, branchId, revision, status, findings]
+      properties:
+        diagnosisId: { type: string, format: uuid }
+        osId: { type: string, format: uuid }
+        branchId: { type: string, format: uuid }
+        revision: { type: integer, minimum: 1 }
+        status: { type: string, enum: [IN_PROGRESS, COMPLETED] }
+        findings: { type: string }
+        completedAt: { type: [string, 'null'], format: date-time }
+    AdditionalWorkRequest:
+      type: object
+      additionalProperties: false
+      required: [additionalRequestId, diagnosisId, diagnosisRevision, reason, proposedWork]
+      properties:
+        additionalRequestId: { type: string, format: uuid }
+        diagnosisId: { type: string, format: uuid }
+        diagnosisRevision: { type: integer, minimum: 1 }
+        reason: { type: string, minLength: 1, maxLength: 2000 }
+        proposedWork:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            additionalProperties: false
+            required: [catalogItemId, descriptionSnapshot, quantity, referenceUnitAmount, currency]
+            properties:
+              catalogItemId: { type: string, format: uuid }
+              descriptionSnapshot: { type: string }
+              quantity: { type: number, exclusiveMinimum: 0 }
+              referenceUnitAmount: { type: string, pattern: '^\d+\.\d{2}$' }
+              currency: { type: string, pattern: '^[A-Z]{3}$' }
+    AdditionalWorkResult:
+      type: object
+      additionalProperties: false
+      required: [additionalRequestId, diagnosisId, diagnosisRevision, osId, branchId, recordedAt]
+      properties:
+        additionalRequestId: { type: string, format: uuid }
+        diagnosisId: { type: string, format: uuid }
+        diagnosisRevision: { type: integer, minimum: 1 }
+        osId: { type: string, format: uuid }
+        branchId: { type: string, format: uuid }
+        recordedAt: { type: string, format: date-time }
+    CommitmentExecutionView:
+      type: object
+      additionalProperties: false
+      required: [osId, branchId, commitmentId, commitmentRevision, status, reservationStatus]
+      properties:
+        osId: { type: string, format: uuid }
+        branchId: { type: string, format: uuid }
+        commitmentId: { type: string, format: uuid }
+        commitmentRevision: { type: integer, minimum: 1 }
+        status: { type: string, enum: [PREPARING, PREPARED, STARTED, IN_PROGRESS, COMPLETED, REJECTED] }
+        reservationStatus: { type: string, enum: [NONE, RESERVED, RELEASED, CONSUMED, UNKNOWN] }
+    WorkStartRequest:
+      type: object
+      additionalProperties: false
+      required: [commitmentRevision, workItemId]
+      properties:
+        commitmentRevision: { type: integer, minimum: 1 }
+        workItemId: { type: string, format: uuid }
+    WorkStartResult:
+      type: object
+      additionalProperties: false
+      required: [startId, osId, branchId, commitmentId, commitmentRevision, startedAt]
+      properties:
+        startId: { type: string, format: uuid }
+        osId: { type: string, format: uuid }
+        branchId: { type: string, format: uuid }
+        commitmentId: { type: string, format: uuid }
+        commitmentRevision: { type: integer, minimum: 1 }
+        startedAt: { type: string, format: date-time }
+    ConsumptionRequest:
+      type: object
+      additionalProperties: false
+      required: [consumptionId, commitmentRevision, items]
+      properties:
+        consumptionId: { type: string, format: uuid }
+        commitmentRevision: { type: integer, minimum: 1 }
+        items:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            additionalProperties: false
+            required: [inventoryItemId, quantity]
+            properties:
+              inventoryItemId: { type: string, format: uuid }
+              quantity: { type: number, exclusiveMinimum: 0 }
+    ConsumptionResult:
+      type: object
+      additionalProperties: false
+      required: [consumptionId, osId, branchId, commitmentId, commitmentRevision, consumedAt]
+      properties:
+        consumptionId: { type: string, format: uuid }
+        osId: { type: string, format: uuid }
+        branchId: { type: string, format: uuid }
+        commitmentId: { type: string, format: uuid }
+        commitmentRevision: { type: integer, minimum: 1 }
+        consumedAt: { type: string, format: date-time }
+    CompletionRequest:
+      type: object
+      additionalProperties: false
+      required: [completionId, commitmentRevision, evidence]
+      properties:
+        completionId: { type: string, format: uuid }
+        commitmentRevision: { type: integer, minimum: 1 }
+        evidence:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            additionalProperties: false
+            required: [evidenceId, kind, reference, capturedAt]
+            properties:
+              evidenceId: { type: string, format: uuid }
+              kind: { type: string, enum: [WORK_REPORT, TEST_RESULT, PHOTO_REFERENCE] }
+              reference: { type: string, minLength: 1, maxLength: 500 }
+              capturedAt: { type: string, format: date-time }
+    CompletionResult:
+      type: object
+      additionalProperties: false
+      required: [completionId, osId, branchId, commitmentId, commitmentRevision, completedAt, evidenceIds]
+      properties:
+        completionId: { type: string, format: uuid }
+        osId: { type: string, format: uuid }
+        branchId: { type: string, format: uuid }
+        commitmentId: { type: string, format: uuid }
+        commitmentRevision: { type: integer, minimum: 1 }
+        completedAt: { type: string, format: date-time }
+        evidenceIds: { type: array, minItems: 1, uniqueItems: true, items: { type: string, format: uuid } }

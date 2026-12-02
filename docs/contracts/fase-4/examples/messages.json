@@ -1,0 +1,480 @@
+{
+  "execution.diagnosis.start.v1": {
+    "messageKind": "command",
+    "messageType": "execution.diagnosis.start.v1",
+    "schemaVersion": 1,
+    "messageId": "621cfe89-7412-4c60-b8a3-3558cf056f11",
+    "producer": "atendimento",
+    "osId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "branchId": "331297ee-4d18-42a1-aa8f-110cf702fd77",
+    "correlationId": "81e9228d-56b8-46b1-aa42-78582e37a194",
+    "causationId": "e353ceac-8bea-487c-a74e-d55f7cbfe1f1",
+    "sagaId": "ebc4a29f-b72f-4122-bca2-1babf48b21f9",
+    "idempotencyKey": "diagnosis-start-0b86de52-1",
+    "aggregateType": "serviceOrder",
+    "aggregateId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "aggregateVersion": 1,
+    "publicationSequence": 1,
+    "occurredAt": "2026-12-02T18:30:00Z",
+    "payload": {
+      "diagnosisId": "d4ce0f95-5a1b-4799-a68d-495de4e5ad9b"
+    }
+  },
+  "execution.diagnosis.started.v1": {
+    "messageKind": "event",
+    "messageType": "execution.diagnosis.started.v1",
+    "schemaVersion": 1,
+    "messageId": "0caa05fc-ade0-4302-a50d-31fbef7b61a1",
+    "producer": "execution",
+    "osId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "branchId": "331297ee-4d18-42a1-aa8f-110cf702fd77",
+    "correlationId": "81e9228d-56b8-46b1-aa42-78582e37a194",
+    "causationId": "621cfe89-7412-4c60-b8a3-3558cf056f11",
+    "sagaId": "ebc4a29f-b72f-4122-bca2-1babf48b21f9",
+    "aggregateType": "diagnosis",
+    "aggregateId": "d4ce0f95-5a1b-4799-a68d-495de4e5ad9b",
+    "aggregateVersion": 1,
+    "publicationSequence": 1,
+    "occurredAt": "2026-12-02T18:31:00Z",
+    "payload": {
+      "diagnosisId": "d4ce0f95-5a1b-4799-a68d-495de4e5ad9b",
+      "diagnosisRevision": 1,
+      "startedAt": "2026-12-02T18:31:00Z"
+    }
+  },
+  "execution.diagnosis.completed.v1": {
+    "messageKind": "event",
+    "messageType": "execution.diagnosis.completed.v1",
+    "schemaVersion": 1,
+    "messageId": "99bcc17b-882b-4c59-8d80-3e6a46b80c5c",
+    "producer": "execution",
+    "osId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "branchId": "331297ee-4d18-42a1-aa8f-110cf702fd77",
+    "correlationId": "81e9228d-56b8-46b1-aa42-78582e37a194",
+    "causationId": "0caa05fc-ade0-4302-a50d-31fbef7b61a1",
+    "sagaId": "ebc4a29f-b72f-4122-bca2-1babf48b21f9",
+    "aggregateType": "diagnosis",
+    "aggregateId": "d4ce0f95-5a1b-4799-a68d-495de4e5ad9b",
+    "aggregateVersion": 2,
+    "publicationSequence": 2,
+    "occurredAt": "2026-12-02T18:35:00Z",
+    "payload": {
+      "diagnosisId": "d4ce0f95-5a1b-4799-a68d-495de4e5ad9b",
+      "diagnosisRevision": 1,
+      "reportReference": "diagnosis/0b86de52/report/1",
+      "findings": "Falha intermitente no sistema de ignição.",
+      "proposedWork": [
+        {
+          "catalogItemId": "a9f61a9b-0313-45a2-a81d-070d39da32a2",
+          "descriptionSnapshot": "Diagnóstico e reparo do sistema de ignição",
+          "quantity": 1,
+          "referenceUnitAmount": "428.00",
+          "currency": "BRL"
+        }
+      ],
+      "completedAt": "2026-12-02T18:35:00Z"
+    }
+  },
+  "execution.additional-work.proposed.v1": {
+    "messageKind": "event",
+    "messageType": "execution.additional-work.proposed.v1",
+    "schemaVersion": 1,
+    "messageId": "ac03e4b8-6b1d-4d4a-9d48-d922537c0367",
+    "producer": "execution",
+    "osId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "branchId": "331297ee-4d18-42a1-aa8f-110cf702fd77",
+    "correlationId": "81e9228d-56b8-46b1-aa42-78582e37a194",
+    "causationId": "0eccb0d6-a26c-437e-8e07-14b6f89d8f4c",
+    "sagaId": "543dd759-762b-41be-91d7-8a9ed3e04e26",
+    "commitmentId": "66587df5-b173-42dc-946f-fb46286fac8b",
+    "commitmentRevision": 1,
+    "aggregateType": "diagnosis",
+    "aggregateId": "d4ce0f95-5a1b-4799-a68d-495de4e5ad9b",
+    "aggregateVersion": 5,
+    "publicationSequence": 5,
+    "occurredAt": "2026-12-02T18:46:00Z",
+    "payload": {
+      "additionalRequestId": "c5422e5e-88e1-4b40-85c2-fb5833e6d0cf",
+      "additionalRevision": 1,
+      "diagnosisId": "d4ce0f95-5a1b-4799-a68d-495de4e5ad9b",
+      "diagnosisRevision": 2,
+      "reason": "Desgaste adicional identificado ap?s abertura do conjunto.",
+      "proposedWork": [
+        {
+          "catalogItemId": "16a375bf-d024-4666-a627-f6077aa1f910",
+          "descriptionSnapshot": "Substituir componente identificado durante a execução",
+          "quantity": 1,
+          "referenceUnitAmount": "120.00",
+          "currency": "BRL"
+        }
+      ],
+      "proposedAt": "2026-12-02T18:46:00Z"
+    }
+  },
+  "billing.quote.publish.v1": {
+    "messageKind": "command",
+    "messageType": "billing.quote.publish.v1",
+    "schemaVersion": 1,
+    "messageId": "3b3be90f-eb4e-4365-8bf9-fba03e66028e",
+    "producer": "atendimento",
+    "osId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "branchId": "331297ee-4d18-42a1-aa8f-110cf702fd77",
+    "correlationId": "81e9228d-56b8-46b1-aa42-78582e37a194",
+    "causationId": "99bcc17b-882b-4c59-8d80-3e6a46b80c5c",
+    "sagaId": "ebc4a29f-b72f-4122-bca2-1babf48b21f9",
+    "idempotencyKey": "quote-main-0b86de52-revision-1",
+    "aggregateType": "quote",
+    "aggregateId": "88a90c0a-29ac-4cad-8854-b66149c955c0",
+    "aggregateVersion": 1,
+    "publicationSequence": 2,
+    "occurredAt": "2026-12-02T18:36:00Z",
+    "payload": {
+      "quoteId": "88a90c0a-29ac-4cad-8854-b66149c955c0",
+      "quoteRevision": 1,
+      "kind": "MAIN",
+      "lines": [
+        {
+          "description": "Diagnóstico e reparo do sistema de ignição",
+          "quantity": 1,
+          "referenceUnitAmount": "428.00",
+          "currency": "BRL"
+        }
+      ],
+      "sourceReference": {
+        "kind": "DIAGNOSIS",
+        "id": "d4ce0f95-5a1b-4799-a68d-495de4e5ad9b",
+        "revision": 1
+      }
+    }
+  },
+  "billing.quote.available.v1": {
+    "messageKind": "event",
+    "messageType": "billing.quote.available.v1",
+    "schemaVersion": 1,
+    "messageId": "69b4b963-c890-4da4-ad9b-589cdb0dccb9",
+    "producer": "billing",
+    "osId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "branchId": "331297ee-4d18-42a1-aa8f-110cf702fd77",
+    "correlationId": "81e9228d-56b8-46b1-aa42-78582e37a194",
+    "causationId": "3b3be90f-eb4e-4365-8bf9-fba03e66028e",
+    "sagaId": "ebc4a29f-b72f-4122-bca2-1babf48b21f9",
+    "aggregateType": "quote",
+    "aggregateId": "88a90c0a-29ac-4cad-8854-b66149c955c0",
+    "aggregateVersion": 1,
+    "publicationSequence": 1,
+    "occurredAt": "2026-12-02T18:37:00Z",
+    "payload": {
+      "quoteId": "88a90c0a-29ac-4cad-8854-b66149c955c0",
+      "quoteRevision": 1,
+      "kind": "MAIN",
+      "total": "428.00",
+      "currency": "BRL",
+      "availableAt": "2026-12-02T18:37:00Z"
+    }
+  },
+  "billing.quote.decision-recorded.v1": {
+    "messageKind": "event",
+    "messageType": "billing.quote.decision-recorded.v1",
+    "schemaVersion": 1,
+    "messageId": "2ae06109-041a-4519-a3ec-d1d045a95a2a",
+    "producer": "billing",
+    "osId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "branchId": "331297ee-4d18-42a1-aa8f-110cf702fd77",
+    "correlationId": "81e9228d-56b8-46b1-aa42-78582e37a194",
+    "causationId": "5d9541ce-8427-42d2-b75f-3b318ee16f25",
+    "sagaId": "ebc4a29f-b72f-4122-bca2-1babf48b21f9",
+    "aggregateType": "quote",
+    "aggregateId": "88a90c0a-29ac-4cad-8854-b66149c955c0",
+    "aggregateVersion": 2,
+    "publicationSequence": 2,
+    "occurredAt": "2026-12-02T18:40:00Z",
+    "payload": {
+      "decisionId": "5d9541ce-8427-42d2-b75f-3b318ee16f25",
+      "quoteId": "88a90c0a-29ac-4cad-8854-b66149c955c0",
+      "quoteRevision": 1,
+      "decision": "APPROVE",
+      "commitmentId": "66587df5-b173-42dc-946f-fb46286fac8b",
+      "commitmentRevision": 1,
+      "decidedAt": "2026-12-02T18:40:00Z"
+    }
+  },
+  "execution.commitment.prepare.v1": {
+    "messageKind": "command",
+    "messageType": "execution.commitment.prepare.v1",
+    "schemaVersion": 1,
+    "messageId": "d151aeb6-3ac8-459c-882f-b526e4ee3889",
+    "producer": "atendimento",
+    "osId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "branchId": "331297ee-4d18-42a1-aa8f-110cf702fd77",
+    "correlationId": "81e9228d-56b8-46b1-aa42-78582e37a194",
+    "causationId": "2ae06109-041a-4519-a3ec-d1d045a95a2a",
+    "sagaId": "543dd759-762b-41be-91d7-8a9ed3e04e26",
+    "commitmentId": "66587df5-b173-42dc-946f-fb46286fac8b",
+    "commitmentRevision": 1,
+    "idempotencyKey": "reservation-66587df5-revision-1",
+    "aggregateType": "commitment",
+    "aggregateId": "66587df5-b173-42dc-946f-fb46286fac8b",
+    "aggregateVersion": 1,
+    "publicationSequence": 3,
+    "occurredAt": "2026-12-02T18:41:00Z",
+    "payload": {
+      "reservationId": "f43a8063-1ea0-4eea-a36d-3f4d634b30af",
+      "quoteId": "88a90c0a-29ac-4cad-8854-b66149c955c0",
+      "quoteRevision": 1,
+      "lines": [
+        {
+          "workItemId": "713465f1-375f-460d-a8e9-749bce98cf4d",
+          "catalogItemId": "a9f61a9b-0313-45a2-a81d-070d39da32a2",
+          "quantity": 1
+        }
+      ]
+    }
+  },
+  "execution.commitment.preparation-result.v1": {
+    "messageKind": "event",
+    "messageType": "execution.commitment.preparation-result.v1",
+    "schemaVersion": 1,
+    "messageId": "9bd25270-b39e-45fe-90d3-62a6b2f2e8db",
+    "producer": "execution",
+    "osId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "branchId": "331297ee-4d18-42a1-aa8f-110cf702fd77",
+    "correlationId": "81e9228d-56b8-46b1-aa42-78582e37a194",
+    "causationId": "d151aeb6-3ac8-459c-882f-b526e4ee3889",
+    "sagaId": "543dd759-762b-41be-91d7-8a9ed3e04e26",
+    "commitmentId": "66587df5-b173-42dc-946f-fb46286fac8b",
+    "commitmentRevision": 1,
+    "aggregateType": "reservation",
+    "aggregateId": "f43a8063-1ea0-4eea-a36d-3f4d634b30af",
+    "aggregateVersion": 1,
+    "publicationSequence": 1,
+    "occurredAt": "2026-12-02T18:42:00Z",
+    "payload": {
+      "reservationId": "f43a8063-1ea0-4eea-a36d-3f4d634b30af",
+      "outcome": "PREPARED",
+      "reasonCode": null,
+      "allocations": [
+        {
+          "workItemId": "713465f1-375f-460d-a8e9-749bce98cf4d",
+          "inventoryItemId": "5d95500c-835b-4c1b-b137-134fe72ce46c",
+          "quantity": 1
+        }
+      ],
+      "confirmedAt": "2026-12-02T18:42:00Z"
+    }
+  },
+  "execution.reservation.release.v1": {
+    "messageKind": "command",
+    "messageType": "execution.reservation.release.v1",
+    "schemaVersion": 1,
+    "messageId": "f4ec96f0-0b87-46e6-8804-01a756cd3b08",
+    "producer": "atendimento",
+    "osId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "branchId": "331297ee-4d18-42a1-aa8f-110cf702fd77",
+    "correlationId": "81e9228d-56b8-46b1-aa42-78582e37a194",
+    "causationId": "9bd25270-b39e-45fe-90d3-62a6b2f2e8db",
+    "sagaId": "543dd759-762b-41be-91d7-8a9ed3e04e26",
+    "commitmentId": "66587df5-b173-42dc-946f-fb46286fac8b",
+    "commitmentRevision": 1,
+    "idempotencyKey": "release-f43a8063-1ea0-4eea-a36d-3f4d634b30af",
+    "aggregateType": "reservation",
+    "aggregateId": "f43a8063-1ea0-4eea-a36d-3f4d634b30af",
+    "aggregateVersion": 1,
+    "publicationSequence": 4,
+    "occurredAt": "2026-12-02T18:43:00Z",
+    "payload": {
+      "reservationId": "f43a8063-1ea0-4eea-a36d-3f4d634b30af",
+      "reasonCode": "DEFINITIVE_ABORT_BEFORE_WORK"
+    }
+  },
+  "execution.reservation.release-result.v1": {
+    "messageKind": "event",
+    "messageType": "execution.reservation.release-result.v1",
+    "schemaVersion": 1,
+    "messageId": "72c23025-c833-4240-b47c-09830166033a",
+    "producer": "execution",
+    "osId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "branchId": "331297ee-4d18-42a1-aa8f-110cf702fd77",
+    "correlationId": "81e9228d-56b8-46b1-aa42-78582e37a194",
+    "causationId": "f4ec96f0-0b87-46e6-8804-01a756cd3b08",
+    "sagaId": "543dd759-762b-41be-91d7-8a9ed3e04e26",
+    "commitmentId": "66587df5-b173-42dc-946f-fb46286fac8b",
+    "commitmentRevision": 1,
+    "aggregateType": "reservation",
+    "aggregateId": "f43a8063-1ea0-4eea-a36d-3f4d634b30af",
+    "aggregateVersion": 2,
+    "publicationSequence": 2,
+    "occurredAt": "2026-12-02T18:43:01Z",
+    "payload": {
+      "reservationId": "f43a8063-1ea0-4eea-a36d-3f4d634b30af",
+      "outcome": "RELEASED",
+      "reasonCode": null,
+      "confirmedAt": "2026-12-02T18:43:01Z"
+    }
+  },
+  "execution.work.started.v1": {
+    "messageKind": "event",
+    "messageType": "execution.work.started.v1",
+    "schemaVersion": 1,
+    "messageId": "0eccb0d6-a26c-437e-8e07-14b6f89d8f4c",
+    "producer": "execution",
+    "osId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "branchId": "331297ee-4d18-42a1-aa8f-110cf702fd77",
+    "correlationId": "81e9228d-56b8-46b1-aa42-78582e37a194",
+    "causationId": "d151aeb6-3ac8-459c-882f-b526e4ee3889",
+    "sagaId": "543dd759-762b-41be-91d7-8a9ed3e04e26",
+    "commitmentId": "66587df5-b173-42dc-946f-fb46286fac8b",
+    "commitmentRevision": 1,
+    "aggregateType": "commitment",
+    "aggregateId": "66587df5-b173-42dc-946f-fb46286fac8b",
+    "aggregateVersion": 2,
+    "publicationSequence": 2,
+    "occurredAt": "2026-12-02T18:45:00Z",
+    "payload": {
+      "startId": "bb1b80d0-2d57-4c47-a68c-36c9eff8d6b2",
+      "workItemId": "713465f1-375f-460d-a8e9-749bce98cf4d",
+      "startedAt": "2026-12-02T18:45:00Z",
+      "firstPhysicalStart": true
+    }
+  },
+  "execution.inventory.consumed.v1": {
+    "messageKind": "event",
+    "messageType": "execution.inventory.consumed.v1",
+    "schemaVersion": 1,
+    "messageId": "3b9e2922-94cb-46e9-baa2-ef273d37a24c",
+    "producer": "execution",
+    "osId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "branchId": "331297ee-4d18-42a1-aa8f-110cf702fd77",
+    "correlationId": "81e9228d-56b8-46b1-aa42-78582e37a194",
+    "causationId": "0eccb0d6-a26c-437e-8e07-14b6f89d8f4c",
+    "sagaId": "543dd759-762b-41be-91d7-8a9ed3e04e26",
+    "commitmentId": "66587df5-b173-42dc-946f-fb46286fac8b",
+    "commitmentRevision": 1,
+    "aggregateType": "commitment",
+    "aggregateId": "66587df5-b173-42dc-946f-fb46286fac8b",
+    "aggregateVersion": 3,
+    "publicationSequence": 3,
+    "occurredAt": "2026-12-02T18:50:00Z",
+    "payload": {
+      "consumptionId": "57452222-c575-4b61-a2e8-d71fba781c56",
+      "items": [
+        {
+          "inventoryItemId": "5d95500c-835b-4c1b-b137-134fe72ce46c",
+          "quantity": 1
+        }
+      ],
+      "consumedAt": "2026-12-02T18:50:00Z"
+    }
+  },
+  "execution.commitment.completed.v1": {
+    "messageKind": "event",
+    "messageType": "execution.commitment.completed.v1",
+    "schemaVersion": 1,
+    "messageId": "18007d2e-aa98-43dd-ad34-ecc8a8bde4ac",
+    "producer": "execution",
+    "osId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "branchId": "331297ee-4d18-42a1-aa8f-110cf702fd77",
+    "correlationId": "81e9228d-56b8-46b1-aa42-78582e37a194",
+    "causationId": "3b9e2922-94cb-46e9-baa2-ef273d37a24c",
+    "sagaId": "543dd759-762b-41be-91d7-8a9ed3e04e26",
+    "commitmentId": "66587df5-b173-42dc-946f-fb46286fac8b",
+    "commitmentRevision": 1,
+    "aggregateType": "commitment",
+    "aggregateId": "66587df5-b173-42dc-946f-fb46286fac8b",
+    "aggregateVersion": 4,
+    "publicationSequence": 4,
+    "occurredAt": "2026-12-02T18:55:00Z",
+    "payload": {
+      "completionId": "3211edca-9a8c-4bdd-980b-c4c839e781b4",
+      "reservationId": "f43a8063-1ea0-4eea-a36d-3f4d634b30af",
+      "evidence": [
+        {
+          "evidenceId": "169d2a5c-c74d-4cfc-aed5-bc4273a14fd9",
+          "kind": "WORK_REPORT",
+          "reference": "evidence/0b86de52/713465f1/report-1",
+          "capturedAt": "2026-12-02T18:54:00Z"
+        }
+      ],
+      "completedAt": "2026-12-02T18:55:00Z"
+    }
+  },
+  "billing.closure.freeze.v1": {
+    "messageKind": "command",
+    "messageType": "billing.closure.freeze.v1",
+    "schemaVersion": 1,
+    "messageId": "690c08cf-5181-4a75-8a18-5cc226d1d1bc",
+    "producer": "atendimento",
+    "osId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "branchId": "331297ee-4d18-42a1-aa8f-110cf702fd77",
+    "correlationId": "81e9228d-56b8-46b1-aa42-78582e37a194",
+    "causationId": "18007d2e-aa98-43dd-ad34-ecc8a8bde4ac",
+    "sagaId": "8caa8886-a557-4f11-b581-5005308b0826",
+    "closureId": "f132468b-9a60-4e2e-8ded-3d3e59cf4935",
+    "idempotencyKey": "f132468b-9a60-4e2e-8ded-3d3e59cf4935",
+    "aggregateType": "serviceOrder",
+    "aggregateId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "aggregateVersion": 8,
+    "publicationSequence": 6,
+    "occurredAt": "2026-12-02T18:56:00Z",
+    "payload": {
+      "expectedCommitments": [
+        {
+          "commitmentId": "66587df5-b173-42dc-946f-fb46286fac8b",
+          "commitmentRevision": 1,
+          "quoteId": "88a90c0a-29ac-4cad-8854-b66149c955c0",
+          "quoteRevision": 1
+        }
+      ]
+    }
+  },
+  "billing.closure.result.v1": {
+    "messageKind": "event",
+    "messageType": "billing.closure.result.v1",
+    "schemaVersion": 1,
+    "messageId": "86c6d2cb-38c4-4cde-a2fc-8d757fc679b0",
+    "producer": "billing",
+    "osId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "branchId": "331297ee-4d18-42a1-aa8f-110cf702fd77",
+    "correlationId": "81e9228d-56b8-46b1-aa42-78582e37a194",
+    "causationId": "690c08cf-5181-4a75-8a18-5cc226d1d1bc",
+    "sagaId": "8caa8886-a557-4f11-b581-5005308b0826",
+    "closureId": "f132468b-9a60-4e2e-8ded-3d3e59cf4935",
+    "aggregateType": "serviceOrder",
+    "aggregateId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "aggregateVersion": 9,
+    "publicationSequence": 1,
+    "occurredAt": "2026-12-02T18:57:00Z",
+    "payload": {
+      "outcome": "CONFIRMED",
+      "reasonCode": null,
+      "obligationId": "5da90a45-9ba5-449a-9fea-b00d55fc2ae6",
+      "amount": "428.00",
+      "currency": "BRL",
+      "confirmedAt": "2026-12-02T18:57:00Z"
+    }
+  },
+  "billing.payment.outcome.v1": {
+    "messageKind": "event",
+    "messageType": "billing.payment.outcome.v1",
+    "schemaVersion": 1,
+    "messageId": "74d22c8b-480c-40e4-95ea-aae1a324b129",
+    "producer": "billing",
+    "osId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "branchId": "331297ee-4d18-42a1-aa8f-110cf702fd77",
+    "correlationId": "81e9228d-56b8-46b1-aa42-78582e37a194",
+    "causationId": "51ec78d3-4c5c-4fb8-a83f-8a71e075c88a",
+    "sagaId": "8caa8886-a557-4f11-b581-5005308b0826",
+    "aggregateType": "paymentAttempt",
+    "aggregateId": "3be39cf6-0897-4b7f-b0da-c383e85ea8f6",
+    "aggregateVersion": 2,
+    "publicationSequence": 1,
+    "occurredAt": "2026-12-02T18:59:00Z",
+    "payload": {
+      "paymentAttemptId": "3be39cf6-0897-4b7f-b0da-c383e85ea8f6",
+      "obligationId": "5da90a45-9ba5-449a-9fea-b00d55fc2ae6",
+      "outcome": "CONFIRMED",
+      "amount": "428.00",
+      "currency": "BRL",
+      "changedAt": "2026-12-02T18:59:00Z"
+    }
+  }
+}
