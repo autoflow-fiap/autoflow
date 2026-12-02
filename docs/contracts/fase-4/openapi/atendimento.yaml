@@ -1,0 +1,366 @@
+openapi: 3.1.0
+info:
+  title: AutoFlow Atendimento/OS API
+  version: 1.0.0
+  description: Contratos de Atendimento, autoridade da OS, dos estados globais, checkpoints, identidade e entrega física.
+servers:
+  - url: /atendimento
+    description: Prefixo lógico para roteamento; não determina implantação ou configuração do gateway.
+tags:
+  - name: OS
+  - name: Orçamento
+  - name: Identidade interna
+paths:
+  /api/v1/orders:
+    post:
+      operationId: openServiceOrder
+      tags: [OS]
+      summary: Abre uma OS e agenda o início do diagnóstico
+      description: Atendimento grava OS RECEBIDA, checkpoint e comando de diagnóstico na mesma transação local. Não espera Execution.
+      security:
+        - userBearer: []
+      parameters:
+        - $ref: './shared.yaml#/components/parameters/BranchId'
+        - $ref: './shared.yaml#/components/parameters/IdempotencyKey'
+        - $ref: './shared.yaml#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OpenOrderRequest' }
+            example:
+              customerId: 1434f0e4-2821-4a61-a635-2ac7e3d91617
+              vehicleId: e359185f-f725-4a1d-a1e5-50dbb41ddc7e
+              reportedIssue: Motor perde potência em subidas.
+              requestedServices:
+                - catalogItemId: a9f61a9b-0313-45a2-a81d-070d39da32a2
+      responses:
+        '201':
+          description: OS criada. O diagnóstico será iniciado por comando assíncrono.
+          headers:
+            Location: { schema: { type: string }, description: URI de consulta da OS. }
+            X-Correlation-ID: { schema: { type: string, format: uuid } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OrderView' }
+              example:
+                osId: 0b86de52-44e5-44d0-980e-bac914eb4b83
+                orderNumber: OS-2026-0042
+                branchId: 331297ee-4d18-42a1-aa8f-110cf702fd77
+                status: RECEBIDA
+                version: 1
+                createdAt: '2026-12-02T18:30:00Z'
+                correlationId: 81e9228d-56b8-46b1-aa42-78582e37a194
+        '400': { $ref: './shared.yaml#/components/responses/BadRequest' }
+        '401': { $ref: './shared.yaml#/components/responses/Unauthorized' }
+        '403': { $ref: './shared.yaml#/components/responses/Forbidden' }
+        '404': { $ref: './shared.yaml#/components/responses/NotFound' }
+        '409': { $ref: './shared.yaml#/components/responses/Conflict' }
+        '422': { $ref: './shared.yaml#/components/responses/Unprocessable' }
+        '503': { $ref: './shared.yaml#/components/responses/Unavailable' }
+      x-service-owner: Atendimento
+      x-consumers: [Angular]
+      x-authorization: O serviço confirma identidade e vínculo do usuário com a filial; X-Branch-Id isoladamente nunca autoriza.
+  /api/v1/orders/{osId}:
+    get:
+      operationId: getServiceOrder
+      tags: [OS]
+      summary: Consulta OS e estado global
+      security:
+        - userBearer: []
+      parameters:
+        - $ref: './shared.yaml#/components/parameters/BranchId'
+        - $ref: '#/components/parameters/OsId'
+        - $ref: './shared.yaml#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Visão do owner. Progresso financeiro e operacional detalhado continua em seus serviços proprietários.
+          headers:
+            X-Correlation-ID:
+              $ref: './shared.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OrderView' }
+        '401': { $ref: './shared.yaml#/components/responses/Unauthorized' }
+        '403': { $ref: './shared.yaml#/components/responses/Forbidden' }
+        '404': { $ref: './shared.yaml#/components/responses/NotFound' }
+        '503': { $ref: './shared.yaml#/components/responses/Unavailable' }
+      x-service-owner: Atendimento
+      x-consumers: [Angular]
+  /api/v1/orders/{osId}/quotes/{quoteId}:
+    get:
+      operationId: getDecisionReadyQuote
+      tags: [Orçamento]
+      summary: Consulta orçamento para decisão humana
+      description: "Fachada mínima de Atendimento: exige checkpoint humano durável antes de consultar Billing. Billing continua owner dos valores e revisões."
+      security:
+        - userBearer: []
+      parameters:
+        - $ref: './shared.yaml#/components/parameters/BranchId'
+        - $ref: '#/components/parameters/OsId'
+        - $ref: '#/components/parameters/QuoteId'
+        - $ref: './shared.yaml#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Revisão comercial lida de Billing.
+          headers:
+            X-Correlation-ID:
+              $ref: './shared.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QuoteView' }
+        '401': { $ref: './shared.yaml#/components/responses/Unauthorized' }
+        '403': { $ref: './shared.yaml#/components/responses/Forbidden' }
+        '404': { $ref: './shared.yaml#/components/responses/NotFound' }
+        '409': { $ref: './shared.yaml#/components/responses/Conflict' }
+        '503': { $ref: './shared.yaml#/components/responses/Unavailable' }
+      x-service-owner: Atendimento (fachada/checkpoint); dados e autorização comercial em Billing
+      x-consumers: [Angular]
+      x-workload-call: Atendimento chama Billing com identidade autenticada de workload; mecanismo pendente.
+  /api/v1/orders/{osId}/quotes/{quoteId}/decisions:
+    post:
+      operationId: decideQuote
+      tags: [Orçamento]
+      summary: Encaminha decisão ao owner Billing após o checkpoint humano
+      description: Atendimento não grava decisão comercial. Encaminha usuário/contexto ao endpoint interno de Billing, que valida e persiste a decisão e publica o fato.
+      security:
+        - userBearer: []
+      parameters:
+        - $ref: './shared.yaml#/components/parameters/BranchId'
+        - $ref: './shared.yaml#/components/parameters/IdempotencyKey'
+        - $ref: './shared.yaml#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/OsId'
+        - $ref: '#/components/parameters/QuoteId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/QuoteDecisionRequest' }
+            example:
+              decisionId: 5d9541ce-8427-42d2-b75f-3b318ee16f25
+              quoteRevision: 1
+              decision: APPROVE
+      responses:
+        '200':
+          description: Billing confirmou e persistiu a decisão. A projeção global de Atendimento avança ao consumir o evento confirmado.
+          headers:
+            X-Correlation-ID:
+              $ref: './shared.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QuoteDecisionResult' }
+        '400': { $ref: './shared.yaml#/components/responses/BadRequest' }
+        '401': { $ref: './shared.yaml#/components/responses/Unauthorized' }
+        '403': { $ref: './shared.yaml#/components/responses/Forbidden' }
+        '404': { $ref: './shared.yaml#/components/responses/NotFound' }
+        '409': { $ref: './shared.yaml#/components/responses/Conflict' }
+        '422': { $ref: './shared.yaml#/components/responses/Unprocessable' }
+        '503': { $ref: './shared.yaml#/components/responses/Unavailable' }
+      x-service-owner: Billing (decisão e revisão); Atendimento (checkpoint e fachada)
+      x-consumers: [Angular]
+      x-workload-call: Atendimento encaminha para Billing com identidade da workload e contexto de usuário; mecanismo pendente.
+  /api/v1/orders/{osId}/handovers:
+    post:
+      operationId: confirmPhysicalHandover
+      tags: [OS]
+      summary: Confirma entrega ou retirada física
+      description: Para REPAIRED, Atendimento consulta o estado autoritativo de Billing imediatamente antes de registrar transferência; somente SETTLED permite. Para NO_REPAIR, exige encerramento sem reparo e não consulta nem exige pagamento. Registro físico e resposta não formam transação atômica; falha posterior requer reconciliação auditável.
+      security:
+        - userBearer: []
+      parameters:
+        - $ref: './shared.yaml#/components/parameters/BranchId'
+        - $ref: './shared.yaml#/components/parameters/IdempotencyKey'
+        - $ref: './shared.yaml#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/OsId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HandoverRequest' }
+            example:
+              handoverId: a0f18751-06af-48d5-8ef4-a2c866013264
+              mode: REPAIRED
+      responses:
+        '200':
+          description: Transferência já registrada ou retry idempotente do mesmo fato.
+          headers:
+            X-Correlation-ID:
+              $ref: './shared.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HandoverResult' }
+        '201':
+          description: Transferência física registrada pelo serviço dono da OS.
+          headers:
+            X-Correlation-ID:
+              $ref: './shared.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HandoverResult' }
+        '400': { $ref: './shared.yaml#/components/responses/BadRequest' }
+        '401': { $ref: './shared.yaml#/components/responses/Unauthorized' }
+        '403': { $ref: './shared.yaml#/components/responses/Forbidden' }
+        '404': { $ref: './shared.yaml#/components/responses/NotFound' }
+        '409': { $ref: './shared.yaml#/components/responses/Conflict' }
+        '503': { $ref: './shared.yaml#/components/responses/Unavailable' }
+      x-service-owner: Atendimento (transferência/estado); Billing (guarda financeira)
+      x-consumers: [Angular]
+      x-workload-call: Consulta financeira interna Atendimento → Billing; mecanismo de workload pendente.
+  /internal/v1/identity/verify-credentials:
+    post:
+      operationId: verifyUserCredentials
+      tags: [Identidade interna]
+      summary: Verifica credenciais da sessão na autoridade Atendimento
+      description: Chamada somente da Lambda de autenticação. A Lambda envia CPF/CNPJ e senha por canal autenticado, recebe fatos de identidade/filial e emite JWT; não lê banco de negócio. Não registrar CPF/CNPJ completo, senha ou corpo da chamada.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CredentialVerificationRequest' }
+            example: { cpfCnpj: '52998224725', senha: '<segredo-fornecido-em-runtime>' }
+      parameters:
+        - $ref: './shared.yaml#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Credencial válida e identidade ativa; resposta não define claims JWT.
+          headers:
+            X-Correlation-ID:
+              $ref: './shared.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IdentityFacts' }
+        '400': { $ref: './shared.yaml#/components/responses/BadRequest' }
+        '401': { $ref: './shared.yaml#/components/responses/Unauthorized' }
+        '503': { $ref: './shared.yaml#/components/responses/Unavailable' }
+      x-service-owner: Atendimento
+      x-consumers: [autoflow-lambda]
+      x-authorization: Somente workload Lambda autenticado; protocolo, credenciais, rotação e política de rede permanecem pendentes.
+components:
+  securitySchemes:
+    userBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Token emitido pela Lambda compatível com a Fase 3. Claims, algoritmo, rotação/revogação e validação remota não são fixados por este contrato.
+  parameters:
+    OsId:
+      name: osId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    QuoteId:
+      name: quoteId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  schemas:
+    OpenOrderRequest:
+      type: object
+      additionalProperties: false
+      required: [customerId, vehicleId, reportedIssue, requestedServices]
+      properties:
+        customerId: { type: string, format: uuid }
+        vehicleId: { type: string, format: uuid }
+        reportedIssue: { type: string, minLength: 5, maxLength: 2000 }
+        requestedServices:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            additionalProperties: false
+            required: [catalogItemId]
+            properties:
+              catalogItemId: { type: string, format: uuid }
+    OrderView:
+      type: object
+      additionalProperties: false
+      required: [osId, orderNumber, branchId, status, version, createdAt, correlationId]
+      properties:
+        osId: { type: string, format: uuid }
+        orderNumber: { type: string }
+        branchId: { type: string, format: uuid }
+        status:
+          type: string
+          enum: [RECEBIDA, EM_DIAGNOSTICO, AGUARDANDO_ORCAMENTO, AGUARDANDO_APROVACAO, AGUARDANDO_EXECUCAO, EM_EXECUCAO, FINALIZADA, ENTREGUE, ENCERRADA_SEM_REPARO, ENTREGUE_SEM_REPARO]
+        version: { type: integer, minimum: 1, description: Versão do agregado OS; não é sequência de publicação nem versão de contrato. }
+        createdAt: { type: string, format: date-time }
+        correlationId: { type: string, format: uuid }
+    QuoteView:
+      type: object
+      additionalProperties: false
+      required: [quoteId, osId, branchId, kind, revision, status, currency, total, lines]
+      properties:
+        quoteId: { type: string, format: uuid }
+        osId: { type: string, format: uuid }
+        branchId: { type: string, format: uuid }
+        kind: { type: string, enum: [MAIN, ADDITIONAL] }
+        revision: { type: integer, minimum: 1 }
+        status: { type: string, enum: [AVAILABLE, APPROVED, REJECTED] }
+        commitmentId: { type: [string, 'null'], format: uuid }
+        commitmentRevision: { type: [integer, 'null'], minimum: 1 }
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
+        total: { type: string, pattern: '^\d+\.\d{2}$' }
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [description, quantity, unitAmount]
+            properties:
+              description: { type: string }
+              quantity: { type: number, exclusiveMinimum: 0 }
+              unitAmount: { type: string, pattern: '^\d+\.\d{2}$' }
+    QuoteDecisionRequest:
+      type: object
+      additionalProperties: false
+      required: [decisionId, quoteRevision, decision]
+      properties:
+        decisionId: { type: string, format: uuid }
+        quoteRevision: { type: integer, minimum: 1 }
+        decision: { type: string, enum: [APPROVE, REJECT] }
+    QuoteDecisionResult:
+      type: object
+      additionalProperties: false
+      required: [decisionId, quoteId, quoteRevision, decision, recordedAt]
+      properties:
+        decisionId: { type: string, format: uuid }
+        quoteId: { type: string, format: uuid }
+        quoteRevision: { type: integer, minimum: 1 }
+        decision: { type: string, enum: [APPROVE, REJECT] }
+        commitmentId: { type: [string, 'null'], format: uuid }
+        commitmentRevision: { type: [integer, 'null'], minimum: 1 }
+        recordedAt: { type: string, format: date-time }
+    HandoverRequest:
+      type: object
+      additionalProperties: false
+      required: [handoverId, mode]
+      properties:
+        handoverId: { type: string, format: uuid }
+        mode: { type: string, enum: [REPAIRED, NO_REPAIR] }
+    HandoverResult:
+      type: object
+      additionalProperties: false
+      required: [handoverId, osId, branchId, status, confirmedAt]
+      properties:
+        handoverId: { type: string, format: uuid }
+        osId: { type: string, format: uuid }
+        branchId: { type: string, format: uuid }
+        status: { type: string, enum: [ENTREGUE, ENTREGUE_SEM_REPARO] }
+        confirmedAt: { type: string, format: date-time }
+    CredentialVerificationRequest:
+      type: object
+      additionalProperties: false
+      required: [cpfCnpj, senha]
+      properties:
+        cpfCnpj: { type: string, minLength: 11, maxLength: 14 }
+        senha: { type: string, minLength: 1, format: password, writeOnly: true }
+    IdentityFacts:
+      type: object
+      additionalProperties: false
+      required: [subjectId, active, roles, authorizedBranchIds]
+      properties:
+        subjectId: { type: string, format: uuid }
+        active: { type: boolean }
+        roles: { type: array, uniqueItems: true, items: { type: string } }
+        authorizedBranchIds: { type: array, uniqueItems: true, items: { type: string, format: uuid } }
+        customerId: { type: [string, 'null'], format: uuid }

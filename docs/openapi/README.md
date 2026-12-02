@@ -1,5 +1,7 @@
 # Contrato versionado das APIs
 
+Este índice e autoflow-api.json descrevem a API executável da Fase 3. Os contratos oficiais dos três serviços da Fase 4 estão em [docs/contracts/fase-4](../contracts/fase-4/README.md); não estenda o OpenAPI legado para representar fronteiras ainda não implementadas.
+
 Este diretório entrega a especificação OpenAPI versionada e distribuível da API do AutoFlow:
 
 - [autoflow-api.json](autoflow-api.json): contrato completo, com 47 rotas e 56 operações;
