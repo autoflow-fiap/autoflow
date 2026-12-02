@@ -105,11 +105,16 @@ dashboards, alertas e Synthetic são gerenciados pelo root `autoflow-infra` conf
 
 ## Documentação relacionada
 
-- [RFC-003 — microsserviços da Fase 4 (proposta em investigação)](docs/rfc/RFC-003-microsservicos-fase-4.md)
+- [Regras funcionais oficiais da Fase 4](docs/requisitos-funcionais-fase-4.md)
+- [RFC-003 — análise arquitetural consolidada da Fase 4](docs/rfc/RFC-003-microsservicos-fase-4.md)
 - [ADR-003 — fronteiras dos microsserviços da Fase 4 (aceita pelo time)](docs/adr/ADR-003-fronteiras-microsservicos-fase-4.md)
 - [ADR-004 — cobrança única por OS (aceita pelo time)](docs/adr/ADR-004-cobranca-unica-por-os.md)
 - [ADR-005 — Saga orquestrada (aceita pelo time)](docs/adr/ADR-005-saga-orquestrada.md)
 - [ADR-006 — coordenador hospedado em Atendimento/OS (aceita pelo time)](docs/adr/ADR-006-coordenador-no-atendimento-os.md)
+- [ADR-007 — ciclo global e fechamento comercial](docs/adr/ADR-007-ciclo-global-e-fechamento-comercial.md)
+- [ADR-008 — Sagas e recuperação](docs/adr/ADR-008-sagas-e-recuperacao.md)
+- [ADR-009 — persistência, integração e pagamento (preferências condicionadas)](docs/adr/ADR-009-persistencia-integracao-pagamento.md)
+- [ADR-010 — identidade e isolamento por filial](docs/adr/ADR-010-identidade-e-isolamento-filial.md)
 - [Arquitetura e limites das camadas](docs/architecture.md)
 - [Diagrama de sequência da abertura de OS](docs/diagramas-sequencia/fluxo_principal.md)
 - [Fluxo de orçamento público](docs/fluxo-orcamento-publico.md)

@@ -36,6 +36,11 @@ build/
 /docs/trello
 backend/.m2
 
+# Cópias locais de instruções e artefatos internos; a fonte canônica fica no ai-assets
+/.agents/
+/.agent/
+/specs/
+
 ###Terraform###
 *.terraform
 *.terraform*
@@ -48,13 +53,21 @@ backend/.m2
 /docs/*
 !/docs/rfc/
 /docs/rfc/*
-!/docs/rfc/RFC-003-microsservicos-fase-4.md
+!/docs/rfc/RFC-*.md
 !/docs/adr/
 /docs/adr/*
-!/docs/adr/ADR-003-fronteiras-microsservicos-fase-4.md
-!/docs/adr/ADR-004-cobranca-unica-por-os.md
-!/docs/adr/ADR-005-saga-orquestrada.md
-!/docs/adr/ADR-006-coordenador-no-atendimento-os.md
+!/docs/adr/ADR-*.md
+!/docs/architecture.md
+!/docs/ci-cd-automatico.md
+!/docs/conventions/
+!/docs/conventions/**
+!/docs/diagramas-sequencia/
+!/docs/diagramas-sequencia/**
+!/docs/fluxo-orcamento-publico.md
+!/docs/openapi/
+!/docs/openapi/**
+!/docs/requisitos-funcionais-fase-4.md
+!/docs/testing-and-quality.md
 !/docs/variables-and-secrets.md
 !/docs/variables-changelog.md
 !/docs/validacao-autenticacao-serverless.md

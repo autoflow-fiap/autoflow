@@ -4,12 +4,13 @@
 - **Data:** 22/11/2026.
 - **Escopo:** divisão em três serviços de negócio e distribuição de responsabilidades da alternativa A.
 - **RFC relacionada:** [RFC-003 — microsserviços da Fase 4](../rfc/RFC-003-microsservicos-fase-4.md).
+- **Regras funcionais:** [AutoFlow — regras funcionais da Fase 4](../requisitos-funcionais-fase-4.md).
 
 ## Contexto
 
 A Fase 4 exige pelo menos três microsserviços independentes, com repositório, infraestrutura e banco próprios. O backend atual reúne atendimento, diagnóstico, orçamento, estoque, reparos e entrega numa aplicação e em transações locais. A divisão precisa estabelecer quem controla cada dado e operação antes de escolher mecanismos de integração.
 
-A investigação comparou três serviços, quatro com Pagamentos separado e quatro com Estoque separado. O time escolheu aprofundar a alternativa A e, após revisar a distribuição de responsabilidades, confirmou concordância. Esta ADR registra essa aprovação com escopo delimitado; a RFC continua em discussão quanto às demais decisões.
+A investigação comparou três serviços, quatro com Pagamentos separado e quatro com Estoque separado. O time escolheu aprofundar a alternativa A e, após revisar a distribuição de responsabilidades, confirmou concordância. Esta ADR registra essa aprovação com escopo delimitado; a RFC-003 e as ADRs-007 a 010 consolidam as decisões posteriores, com escolhas técnicas explicitamente condicionadas.
 
 ## Decisão
 
@@ -27,7 +28,7 @@ O momento do pagamento já definido pelo time é após concluir o reparo e antes
 
 Cada serviço será responsável por suas operações e dados, sem acesso direto ao banco de outro serviço, conforme o requisito. Identificadores compartilhados, cópias necessárias a documentos e consultas compostas devem ser definidos por contratos posteriores.
 
-Os nomes acima identificam responsabilidades de negócio; não definem nomes de repositórios ou recursos. O componente de autenticação existente não foi removido, incorporado a um desses serviços nem contado como um dos três serviços de negócio. A propriedade de contas, credenciais e perfis continua em D-07.
+Os nomes acima identificam responsabilidades de negócio; não definem nomes de repositórios ou recursos. O componente de autenticação existente não foi removido, incorporado a um desses serviços nem contado como um dos três serviços de negócio. D-07 define Atendimento como autoridade de contas, credenciais e perfis; a arquitetura aprovada está registrada na ADR-010.
 
 ## Justificativa
 
@@ -65,11 +66,11 @@ Uma revisão futura das fronteiras exige nova decisão documentada, preservando 
 
 ## Limites e pendências
 
-A aprovação não escolhe SQL/NoSQL por serviço, broker, REST/eventos, Saga ou seu coordenador, mecanismo de autorização, infraestrutura física, ferramenta BDD ou estratégia de migração. Não aprova novos estados, reserva de estoque, aprovação parcial, cobrança consolidada, política de adicionais pendentes ou exceções de entrega.
+A aprovação original não escolheu SQL/NoSQL por serviço, broker, REST/eventos, Saga ou seu coordenador, mecanismo de autorização, infraestrutura física, ferramenta BDD ou estratégia de migração. Decisões posteriores foram consolidadas nas ADRs-004 a 010, com regras funcionais no [guia funcional oficial](../requisitos-funcionais-fase-4.md).
 
-**Decisões posteriores:** o time aprovou a cobrança única por OS e o bloqueio de conclusão/cobrança enquanto houver adicional pendente na [ADR-004](ADR-004-cobranca-unica-por-os.md). Esse registro complementa esta ADR, preservando o escopo original da aprovação das fronteiras.
+**Decisões posteriores:** a [ADR-004](ADR-004-cobranca-unica-por-os.md) mantém a decisão de cobrança consolidada; a [ADR-007](ADR-007-ciclo-global-e-fechamento-comercial.md) formaliza o ciclo global e o congelamento transacional local em Billing; as ADRs-008 a 010 consolidam Saga, preferências de integração e identidade. Esses registros complementam esta ADR e preservam o escopo original das fronteiras.
 
-As interações de negócio ainda são detalhamento candidato. As decisões D-02 a D-13 e adaptações funcionais ainda abertas precisam ser resolvidas conforme as dependências da implementação. A responsabilidade de Atendimento/OS pelo estado global não implicava hospedagem do orquestrador; essa localização foi decidida posteriormente na [ADR-006](ADR-006-coordenador-no-atendimento-os.md).
+O catálogo global, a matriz de transições e as guardas aprovadas estão em [requisitos-funcionais-fase-4.md](../requisitos-funcionais-fase-4.md) e na ADR-007. D-02 foi encerrada funcionalmente; contratos, schemas e detalhes físicos são trabalho de implementação. A responsabilidade de Atendimento/OS pelo estado global não implicava hospedagem do orquestrador; essa localização foi decidida posteriormente na [ADR-006](ADR-006-coordenador-no-atendimento-os.md).
 
 Esta ADR complementa os registros existentes com o desenho alvo dos serviços; não declara concluída a migração do monólito nem substitui automaticamente decisões de plataforma, segurança ou persistência. A implementação deve preservar os princípios internos de separação de camadas e explicitar futuras substituições de decisões quando necessárias.
 

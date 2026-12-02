@@ -2,18 +2,20 @@
 
 - **Status:** Aceita pelo time; implementação pendente.
 - **Data:** 22/11/2026.
-- **Escopo:** cobrança consolidada por OS, fechamento diante de adicionais pendentes e ausência de cobrança de diagnóstico quando o orçamento principal é recusado.
+- **Escopo:** cobrança consolidada por OS, fechamento diante de adicionais pendentes, ausência de cobrança de diagnóstico quando o orçamento principal é recusado e condição financeira para entrega.
 - **RFC relacionada:** [RFC-003 — microsserviços da Fase 4](../rfc/RFC-003-microsservicos-fase-4.md).
+- **Complementos consolidados:** [ADR-007 — ciclo global e fechamento comercial](ADR-007-ciclo-global-e-fechamento-comercial.md), [ADR-008 — Sagas e recuperação](ADR-008-sagas-e-recuperacao.md) e [ADR-009 — integração e pagamento](ADR-009-persistencia-integracao-pagamento.md).
+- **Regras funcionais:** [requisitos-funcionais-fase-4.md](../requisitos-funcionais-fase-4.md).
 
 ## Contexto
 
-O time definiu pagamento após concluir o reparo e antes da entrega. A [ADR-003](ADR-003-fronteiras-microsservicos-fase-4.md) atribui orçamentos, versões, valores aceitos e pagamentos ao serviço Orçamento/Cobrança.
+O time definiu que, no caminho com reparo, o pagamento ocorre após concluir o reparo e antes da entrega. A [ADR-003](ADR-003-fronteiras-microsservicos-fase-4.md) atribui orçamentos, versões, valores aceitos e pagamentos ao serviço Orçamento/Cobrança.
 
 O modelo atual distingue orçamento principal e complementares, preservando seus itens e valores em snapshots (`OrcamentoFactory.java`). Isso permite comparar uma cobrança do total aprovado com cobranças independentes por orçamento. O código inspecionado ainda não implementa a integração de pagamento.
 
 ## Decisão
 
-O time decidiu adotar **uma cobrança consolidada por OS**, composta pelo orçamento principal e pelos adicionais aprovados que integram o valor devido, após a conclusão do reparo e antes da entrega.
+O time decidiu adotar **uma cobrança consolidada por OS**, composta pelo orçamento principal e pelos adicionais aprovados que integram o valor devido, após a conclusão do reparo e antes da entrega no caminho com obrigação financeira.
 
 Orçamento/Cobrança mantém a composição e a referência às versões aprovadas. O total considera valores autorizados, conforme a ADR-003, e não deve duplicar adicionais ou incluir versões substituídas. Exemplo ilustrativo: principal de R$ 1.000 e adicional aprovado de R$ 300 resultam numa cobrança de R$ 1.300.
 
@@ -34,15 +36,17 @@ Resolver a pendência de aprovação não significa que o reparo foi concluído.
 
 O time decidiu manter o diagnóstico gratuito quando o cliente recusa o orçamento principal antes da execução dos reparos. Esse caminho encerra a OS sem executar o reparo recusado e sem gerar cobrança de diagnóstico ou do orçamento recusado, preservando o registro da recusa.
 
-A entrega nesse cenário não depende de confirmar um pagamento inexistente. A regra de pagamento antes da entrega continua válida para a OS com reparos aprovados e realizados. O desenho dos estados e contratos precisa distinguir encerramento sem obrigação financeira de reparo concluído aguardando pagamento.
+A retirada física posterior do veículo nesse cenário não depende de confirmar um pagamento inexistente. A regra de pagamento antes da entrega continua válida para a OS com reparos aprovados e realizados. A ADR-007 consolida os resultados globais distintos, o nome ENCERRADA_SEM_REPARO e a matriz aprovada de transições.
+
+U-20, consolidada na ADR-007, distingue esse encerramento da retirada física: a recusa do orçamento principal não significa que o veículo já foi retirado. Quando a retirada ocorrer, Atendimento/OS registra ENTREGUE_SEM_REPARO, sem exigir pagamento. No caminho reparado, FINALIZADA só transita para ENTREGUE após pagamento confirmado.
 
 Essa decisão não torna gratuitos serviços de catálogo previamente contratados nem define cancelamento depois de executar um reparo; esses casos não foram discutidos nesta aprovação.
 
 ### Complemento aprovado pelo time — nova tentativa por cliente ou atendente
 
-Após recusa confirmada de um pagamento, tanto o cliente quanto o atendente podem iniciar uma nova tentativa vinculada à mesma cobrança da OS. O time aprovou ambos os caminhos, preservando o valor autorizado e a condição de pagamento antes da entrega.
+Após recusa confirmada de um pagamento, tanto o cliente quanto o atendente podem iniciar uma nova tentativa vinculada à mesma cobrança da OS. O time aprovou ambos os caminhos, preservando o valor autorizado e a condição de pagamento antes da entrega no caminho reparado.
 
-A aprovação define quem pode solicitar a tentativa. Autorização de acesso à OS/cobrança, auditoria do solicitante, experiência de pagamento, prevenção de solicitações concorrentes e integração com o provedor ainda precisam ser detalhadas. Não foi aprovado retry automático nem repetição de pagamento pendente, desconhecido ou já confirmado.
+A aprovação define quem pode solicitar a tentativa. As ADRs-008/009 consolidam a regra de reconciliar resultado pendente/desconhecido antes de outra tentativa e manter bloqueada a entrega reparada até confirmação. Autorização de acesso à OS/cobrança, auditoria do solicitante, experiência de pagamento, prevenção de solicitações concorrentes e integração com o provedor ainda precisam ser detalhadas. Não foi aprovado retry automático nem repetição de pagamento já confirmado.
 
 ## Justificativa e alternativas consideradas
 
@@ -58,19 +62,25 @@ Não foram realizados testes de integração ou comparações de desempenho/cust
 ## Consequências
 
 - O desenho de dados e contratos deve distinguir o total devido da OS dos orçamentos que o compõem.
-- O fechamento precisa identificar as versões aprovadas e comprovar que não existem adicionais aguardando decisão nem trabalhos aprovados ainda por concluir. O mecanismo distribuído dessa verificação permanece pendente.
+- O fechamento identifica as versões aprovadas e comprova que não existem adicionais aguardando decisão nem trabalhos aprovados ainda por concluir. A ADR-007 aprova a barreira em transação local de Billing; detalhes físicos e contratos ainda serão implementados.
+- A OS encerrada após recusa do orçamento principal permanece distinguível da OS com reparos concluídos que aguarda pagamento; esse caminho sem obrigação financeira não simula pagamento.
+- A retirada do veículo após a recusa é registrada separadamente como ENTREGUE_SEM_REPARO; a recusa por si só não confirma a retirada física.
 - Confirmação de pagamento e condição de entrega referem-se à cobrança consolidada; a comunicação entre serviços permanece pendente.
 - Alteração do total após fechamento exige regra comercial explícita e não pode ser tratada silenciosamente como mera repetição técnica.
 
 ## Limites e pendências
 
-“Cobrança única” define a obrigação financeira, não a quantidade de tentativas de pagamento. Cliente e atendente podem solicitar nova tentativa após recusa confirmada. Limites, concorrência, reconciliação de resultado desconhecido e prevenção de pagamento duplicado ainda serão definidos; nenhuma garantia de API ou estratégia de retry automático foi aprovada.
+“Cobrança única” define a obrigação financeira, não a quantidade de tentativas de pagamento. Cliente e atendente podem solicitar nova tentativa após recusa confirmada; se o resultado estiver pendente/desconhecido, a nova tentativa aguarda reconciliação conforme ADR-008/009. Limites, controle de concorrência, processo técnico de reconciliação e prevenção de pagamento duplicado ainda serão definidos; nenhuma estratégia de retry automático foi aprovada.
 
 Permanecem pendentes: prazos, lembretes e tratamento operacional de ausência de resposta; efeitos de cancelamento de serviço; descontos, revisões, estornos e exceções de entrega para OS com obrigação financeira. Não foi aprovado cancelamento automático, expiração, reabertura ou transferência de adicionais para nova OS. O bloqueio por adicional pendente e a gratuidade do diagnóstico na recusa do principal estão aprovados.
 
-Esta ADR complementa a ADR-003 sem alterar as fronteiras dos serviços. Os estados distribuídos, a reconciliação e os demais pontos de D-02 e D-08 continuam abertos. Nenhum código ou recurso externo foi alterado como parte desta decisão.
+Esta ADR complementa a ADR-003 sem alterar as fronteiras dos serviços. As regras funcionais do fechamento e do pagamento foram centralizadas no [guia funcional oficial](../requisitos-funcionais-fase-4.md) e complementadas pelas ADRs-007 a 009. Contratos de integração, escolha final do produto Mercado Pago e implementação continuam pendentes.
 
 ## Referências
 
 - [RFC-003 — análise e decisões da Fase 4](../rfc/RFC-003-microsservicos-fase-4.md).
 - [ADR-003 — fronteiras dos serviços](ADR-003-fronteiras-microsservicos-fase-4.md).
+- [ADR-007 — ciclo global e fechamento comercial](ADR-007-ciclo-global-e-fechamento-comercial.md).
+- [ADR-008 — Sagas e recuperação](ADR-008-sagas-e-recuperacao.md).
+- [ADR-009 — persistência, integração e pagamento](ADR-009-persistencia-integracao-pagamento.md).
+- [Regras funcionais da Fase 4](../requisitos-funcionais-fase-4.md).

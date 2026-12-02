@@ -1,100 +1,101 @@
-# RFC-003 — Decomposição em microsserviços para a Fase 4
+# RFC-003 — Arquitetura e integração dos microsserviços da Fase 4
 
-- **Título:** RFC-003 — Decomposição em microsserviços para a Fase 4.
-- **Status:** Parcialmente decidida: fronteiras e responsabilidades da alternativa A, regras de cobrança/fechamento, Saga orquestrada e hospedagem do coordenador em Atendimento/OS aprovadas pelo time; demais escolhas em investigação.
-- **Data:** 22/11/2026.
+- **Estado:** decisões arquiteturais e funcionais consolidadas; implementação pendente; escolhas técnicas marcadas como condicionadas.
+- **Criada em:** 22/11/2026.
+- **Consolidada em:** 02/12/2026.
 - **Origem:** [F4-01 no Trello](https://trello.com/c/dg5ozfVf).
-- **ADR relacionada:** [ADR-003 — fronteiras dos microsserviços](../adr/ADR-003-fronteiras-microsservicos-fase-4.md), aceita pelo time no escopo da distribuição de responsabilidades.
-- **ADR complementar:** [ADR-004 — cobrança única por OS](../adr/ADR-004-cobranca-unica-por-os.md), aceita pelo time para consolidação financeira e bloqueio de fechamento por adicionais pendentes.
-- **ADR complementar:** [ADR-005 — Saga orquestrada](../adr/ADR-005-saga-orquestrada.md), aceita pelo time somente quanto ao estilo de coordenação.
-- **ADR complementar:** [ADR-006 — coordenador em Atendimento/OS](../adr/ADR-006-coordenador-no-atendimento-os.md), aceita pelo time quanto à hospedagem e ao deploy compartilhado.
+- **Regras funcionais:** [AutoFlow — regras funcionais da Fase 4](../requisitos-funcionais-fase-4.md).
 
-## 1. Contexto e Problema
+## 1. Contexto e problema
 
-O AutoFlow mantém regras de OS, diagnóstico, orçamento, execução, estoque e entrega num backend Spring Boot com persistência PostgreSQL. Existem repositórios independentes de infraestrutura, banco e autenticação, mas isso não equivale aos três microsserviços de negócio exigidos pela Fase 4.
+A Fase 3 entrega uma aplicação única com backend Java/Spring Boot, Angular, Lambda, Terraform, Kubernetes, API Gateway e observabilidade New Relic. A Fase 4 exige decomposição em ao menos três serviços independentes, com dados próprios, consistência distribuída, testes e entrega independente.
 
-O enunciado exige serviços com repositório, infraestrutura e banco próprios, SQL e NoSQL no conjunto, mensageria, Saga com compensação, integração Mercado Pago, qualidade e CI/CD independente em Kubernetes. A matriz de requisitos e suas fontes fundamentam esta análise. Os exemplos OS/Billing/Execution do enunciado e os nomes dos cards existentes não constituem decisões aprovadas.
+As fronteiras de negócio, o ciclo funcional da OS, as Sagas e algumas preferências de tecnologia foram aprovadas pelo time. Esta RFC consolida o contexto e os trade-offs. A implementação física, a escolha final de produtos condicionados e a validação AWS permanecem pendentes.
 
-### Objetivos e não objetivos
+## 2. Requisitos e restrições
 
-Analisar fronteiras e dados, contratos, transações distribuídas, recuperação, autenticação e migração. Produzir uma decisão revisável antes de detalhar implementação. Esta RFC não seleciona tecnologias, não remove funcionalidades e não autoriza deploy ou alterações no Trello.
+- Três microsserviços de negócio: Atendimento/OS, Orçamento/Cobrança (Billing) e Diagnóstico/Execução (Execution).
+- Nenhum serviço acessa diretamente o banco de outro; cada serviço possui dados, schema, pipeline e artefato sob seu ownership.
+- Saga orquestrada no módulo de Atendimento/OS, com checkpoints duráveis e recuperação idempotente.
+- Dez marcos globais da OS; fatos comerciais e operacionais permanecem nos respectivos serviços.
+- Congelamento comercial por transação local em Billing, com closureId estável, obrigação única e Outbox persistidos atomicamente.
+- Não criar fila durável central por OS, event sourcing ou engine genérico de Saga/replay.
+- Uma organização com múltiplas filiais e autorização lógica por filial.
+- Dados legados descartáveis; bancos novos e limpos; Angular e componentes da Fase 3 são reaproveitados onde compatíveis.
+- Validação operacional AWS adiada. Preferências AWS não representam recursos, permissões ou operação confirmados.
+- Entrega prevista para 19/01/2027; congelamento funcional pretendido em 11/01 e estabilização de 12/01 a 18/01.
 
-### Regras já confirmadas
+## 3. Arquitetura aprovada
 
-O time definiu pagamento após o reparo e antes da entrega; também permitiu adaptar funcionalidades quando necessário, sem selecionar adaptações específicas. Após aprofundar a alternativa A, o time aprovou a distribuição: Atendimento/OS controla clientes, veículos, abertura, histórico global, acompanhamento e entrega; Orçamento/Cobrança controla orçamentos, versões, aprovação, valores aceitos e pagamentos; Diagnóstico/Execução controla diagnóstico, catálogo, preços de referência, peças, estoque e reparos. O time também aprovou Saga orquestrada e coordenador como módulo interno de Atendimento/OS, compartilhando deploy. Se houver necessidade, a localização poderá evoluir futuramente. Limites e quantidade de cada Saga, compensações, timeouts, engine, broker e identidade permanecem pendentes.
+| Serviço | Responsabilidade e autoridade |
+|---|---|
+| Atendimento/OS | Abertura e histórico global da OS, dez marcos, acompanhamento, filial, coordenação da Saga e entrega física. |
+| Billing | Orçamentos, revisões e decisões comerciais, valores autorizados, congelamento, obrigação financeira única, pagamentos e reconciliação. |
+| Execution | Diagnóstico, catálogo e preços de referência, estoque por filial, trabalhos físicos e evidências operacionais. |
 
-## 2. Proposta / Solução
+A separação mantém a cobrança junto aos orçamentos e o estoque junto à execução. Serviços adicionais de Pagamento ou Estoque não foram selecionados. Atendimento/OS mantém o estado global sem assumir os fatos financeiros ou operacionais dos demais serviços.
 
-O time decidiu consolidar o principal e os adicionais aprovados em uma cobrança por OS, após o reparo e antes da entrega, conforme ADR-004. Os reparos já aprovados podem continuar, mas a conclusão da OS e a geração da cobrança aguardam a decisão sobre todos os adicionais pendentes. Adicionais aprovados precisam ser executados; recusados ficam fora da execução e da cobrança. A sincronização entre serviços, ausência prolongada de resposta, tentativas de pagamento e modalidade Mercado Pago continuam abertas.
+## 4. Decisões consolidadas e referências
 
-O time também decidiu manter o diagnóstico gratuito na recusa do orçamento principal, antes de executar os reparos. Essa OS encerra sem obrigação financeira por diagnóstico/reparo recusado e não aguarda pagamento para entrega. O modelo deve distinguir esse encerramento da OS reparada que aguarda quitação, sem alterar a exigência de pagamento desta última.
-
-Após recusa confirmada do pagamento, o time autorizou tanto cliente quanto atendente a iniciar uma nova tentativa da mesma cobrança. Limites, concorrência, autorização detalhada e reconciliação de pagamentos pendentes/desconhecidos continuam em investigação.
-
-A comparação entre orquestração e coreografia foi concluída: o time aprovou orquestração conforme ADR-005. O time decidiu hospedar o coordenador como módulo interno de Atendimento/OS, compartilhando deploy, conforme ADR-006; uma evolução futura poderá ser considerada se surgir necessidade. Framework, broker, banco, limites de cada Saga, compensações e timeouts continuam pendentes.
-
-A alternativa A e a distribuição de responsabilidades estão aprovadas na ADR-003. A análise do código, as decisões e as dependências dos cards estão registradas nesta RFC e nas ADRs relacionadas. As interações e regras ainda abertas não foram aprovadas automaticamente.
-
-O desenho a aprovar deve definir:
-
-- transições e contratos entre o estado global da OS e estados locais, respeitando as responsabilidades aprovadas;
-- regras da cobrança após o reparo e da condição de entrega, incluindo adicionais e resultado desconhecido de pagamento;
-- limites da Saga, compensações possíveis, retentativas, esperas humanas e recuperação após reinício;
-- persistência própria e credenciais isoladas, sem consultas a bancos de outros serviços;
-- comunicação HTTP/eventos, contratos versionados, publicação confiável e efeitos idempotentes;
-- identidade, autorização, rotas públicas/autenticadas e acesso entre serviços;
-- repositórios, infraestrutura, pipelines, observabilidade e estratégia de migração.
-
-As ADRs existentes sobre Clean Architecture, Kubernetes/Terraform, PostgreSQL, API Gateway e New Relic compõem a base documental. A ADR de autenticação declara ausência de aprovação histórica localizada. Não se presume aprovação nova nem se substituem registros existentes; mudanças materiais devem indicar quais decisões anteriores são complementadas ou supersedidas.
-
-## 3. Alternativas Consideradas
-
-| Decisão | Alternativas e estado | Critério de avaliação |
+| Tema | Decisão e estado | Registro |
 |---|---|---|
-| Fronteiras | A aceita: Atendimento/OS, Orçamento/Cobrança e Diagnóstico/Execução com estoque; alternativas B/C não selecionadas, conforme ADR-003 | Coesão, invariantes atuais, autonomia de mudança e custo operacional de mais um serviço |
-| Cobrança | Única por OS aceita na ADR-004; cobranças separadas por orçamento não selecionadas | Composição do total autorizado, rastreabilidade e verificação financeira para entrega |
-| Saga | Orquestração aceita na ADR-005 e hospedagem em Atendimento/OS aceita na ADR-006; quantidade e limites dos processos ainda em discussão | Comparar uma Saga longa por OS com Sagas por compromissos/fases, considerando esperas humanas, efeitos irreversíveis e correlação |
-| Dados | SQL/NoSQL alocados segundo operações de cada fronteira | Invariantes, consultas, atualização concorrente, migração e isolamento |
-| Comunicação | REST para operações que exigem resposta imediata e eventos/comandos assíncronos para o fluxo distribuído | Falhas parciais, temporalidade, compatibilidade e consistência |
-| Broker | RabbitMQ/SQS; Kafka se houver necessidade concreta adicional | Permissões/ambiente, ordem, distribuição, recuperação, experiência e operação |
-| Migração | Extração incremental ou corte coordenado | Preservação de dados, coexistência, testes, reversibilidade e janela de indisponibilidade |
+| Fronteiras | Três serviços da alternativa A aprovados. | [ADR-003](../adr/ADR-003-fronteiras-microsservicos-fase-4.md) |
+| Cobrança | Uma obrigação consolidada por OS; adicionais pendentes bloqueiam conclusão e cobrança. | [ADR-004](../adr/ADR-004-cobranca-unica-por-os.md) |
+| Saga | Orquestrada e hospedada como módulo de Atendimento/OS. | [ADR-005](../adr/ADR-005-saga-orquestrada.md), [ADR-006](../adr/ADR-006-coordenador-no-atendimento-os.md), [ADR-008](../adr/ADR-008-sagas-e-recuperacao.md) |
+| Estado e fechamento | Dez marcos, transições e guardas aprovados; congelamento em transação local de Billing com closureId, obrigação e Outbox atômicos; recuperação para frente. | [ADR-007](../adr/ADR-007-ciclo-global-e-fechamento-comercial.md) |
+| Integração e persistência | PostgreSQL em Atendimento/Billing, DynamoDB em Execution e SQS Standard direto são preferências condicionadas; Outbox/Inbox simples e consulta financeira síncrona antes da entrega. | [ADR-009](../adr/ADR-009-persistencia-integracao-pagamento.md) |
+| Identidade e filiais | Atendimento é autoridade de contas e vínculos; Lambda reaproveitada por contrato autenticado; autorização lógica por filial. | [ADR-010](../adr/ADR-010-identidade-e-isolamento-filial.md) |
+| Plataforma e qualidade | Reaproveitar Terraform, EKS, API Gateway, New Relic, Angular e Lambda da Fase 3; cobertura mínima de 80% de linhas e ramos por serviço. | [ADR-001](../adr/ADR-001-sequencia-migracao-clean-architecture.md), [ADR-002](../adr/ADR-002-adocao-kubernetes-terraform.md) e regras funcionais oficiais |
 
-O time aprovou A e sua distribuição de responsabilidades. B e C não foram selecionadas para a decomposição aprovada; permanecem como alternativas documentadas na ADR-003. A cobrança única, o bloqueio do fechamento por adicionais pendentes e a gratuidade do diagnóstico na recusa principal foram aprovados na ADR-004. A Saga orquestrada e sua hospedagem em Atendimento/OS foram aprovadas nas ADR-005/006. Permanecem em discussão os limites e a quantidade das Sagas, recuperação de falhas de pagamento, estados do fluxo e mecanismos de fechamento entre serviços, antes de fechar persistência e comunicação.
+O guia funcional oficial contém estados, transições, guardas, causalidade, filiais, pagamento, recuperação e critérios de aceite. Não há uma ADR por estado, endpoint, evento ou decisão rotineira de implementação.
 
-## 4. Impactos e Riscos
+## 5. Alternativas e trade-offs
 
-| Componente | Impacto a analisar |
+| Alternativa | Resultado |
 |---|---|
-| `autoflow` e futuros serviços | Separar transações locais, entidades e APIs; preservar/adaptar frontend, consultas e fluxos públicos |
-| `autoflow-db` | Redefinir provisionamento, acesso, migração, backup e recuperação dos bancos próprios |
-| `autoflow-lambda` | Resolver consultas atuais a usuários/clientes sem violar ownership; avaliação DynamoDB permanece opcional |
-| `autoflow-infra` | Integrar rotas e workloads independentes, mensageria, permissões e observabilidade; decidir limites da base compartilhada |
+| Três serviços de negócio com ownership por domínio | Aprovada; mantém Billing junto de orçamento e Execution junto de estoque e trabalhos. |
+| Separar Pagamento ou Estoque em serviço adicional | Não selecionada; acrescentaria pipeline, banco, contratos e pontos de falha sem necessidade aprovada. |
+| Saga coreografada | Não selecionada; a equipe aprovou coordenação explícita no serviço que mantém o estado global. |
+| Saga longa única por OS | Não selecionada; esperas humanas, compromissos de execução e fechamento têm limites diferentes. |
+| Fila durável central de operações por OS | Não adotada; a transação local de Billing é o ponto de arbitragem comercial. |
+| SNS para todo evento ou Kafka | Não adotados por padrão; SNS depende de fan-out demonstrado, e Kafka de necessidade concreta. |
+| Migração histórica/dual write | Não selecionados; dados legados são descartáveis e o cutover é coordenado. |
 
-Riscos centrais: dois donos do estado da OS; mensagens perdidas ou repetidas; cobrança duplicada; entrega sem confirmação de pagamento; autorização desatualizada; migração com duas fontes de verdade; compensação inadequada após reparo físico. Custos, throughput, latência e disponibilidade não foram medidos. As condições do laboratório também permanecem pendentes.
+A transação local não cria atomicidade entre os três serviços. Outbox/Inbox, identidade estável, idempotência e reconciliação limitam duplicação e perda. Efeitos físicos e pagamentos confirmados não são revertidos ficticiamente; falhas após esses efeitos exigem recuperação para frente.
 
-## 5. Plano de Migração / Rollout
+## 6. Preferências técnicas condicionadas
 
-O plano executável depende das decisões arquiteturais ainda abertas. Para comparar as alternativas, levantar histórico a preservar, contratos do frontend, donos das tabelas, janela de mudança e critérios de corte. Uma eventual coexistência precisa definir quem escreve cada dado e como reconciliar diferenças, evitando introduzir escrita dupla sem estratégia aprovada.
+- PostgreSQL para Atendimento/OS e Billing; DynamoDB para Execution.
+- SQS Standard direto como preferência inicial; FIFO somente com requisito concreto; SNS somente quando houver fan-out real.
+- REST para consultas que exigem resposta imediata e comandos/fatos assíncronos para os handoffs da Saga.
+- Mercado Pago Checkout Pro Orders como preferência a validar; produto/API final depende de idempotência e reconciliação de respostas desconhecidas.
+- Reaproveitamento dos roots Terraform, EKS, API Gateway, New Relic, Angular e Lambda da Fase 3, sujeito à compatibilidade dos limites de serviço.
 
-O rollback deve tratar código/rotas, dados e efeitos externos separadamente. Um retorno de versão não desfaz reparo físico ou cobrança confirmada. Antes de mudar tráfego, validar dados migrados e cenários de recuperação. Nenhuma operação de migração, provisionamento ou implantação integra esta etapa documental.
+Nenhuma dessas preferências comprova disponibilidade, permissões, custo, capacidade ou comportamento operacional da AWS. Preparação de código e testes locais pode avançar antes da validação; provisionamento e deploy dependentes da AWS aguardam essa etapa.
 
-## 6. Critérios de Aceite e Métricas
+## 7. Migração, riscos e validação
 
-| Critério para concluir a decisão | Estado |
-|---|---|
-| Requisitos e cards existentes relacionados às evidências do código | Investigação inicial registrada nesta RFC |
-| Fronteiras e distribuição de responsabilidades expressamente aprovadas | Concluído no escopo da ADR-003; identidade e adaptações funcionais continuam pendentes |
-| Fluxo de pagamento, entrega e compensações detalhado | Momento, cobrança única, bloqueio por adicionais pendentes e diagnóstico gratuito na recusa principal confirmados; fechamento distribuído, falhas, compensações e demais exceções pendentes |
-| Estilo e hospedagem da Saga escolhidos e registrados | Concluídos nas ADR-005/006; quantidade e limites das Sagas, compensações, timeouts e recuperação detalhada continuam pendentes |
-| Dados SQL/NoSQL, broker, contratos e segurança escolhidos com justificativa | Pendente |
-| Migração, rollback, testes por serviço, BDD e evidências de deploy definidos | Pendente |
-| ADR registra decisão expressa, com referências recíprocas e impactos multirrepositório | ADR-003 aceita para fronteiras, ADR-004 para cobrança e regras correlatas, ADR-005 para o estilo da Saga e ADR-006 para a hospedagem; demais decisões seguem em investigação |
-| Tasks dependentes são derivadas apenas de decisões aplicáveis aprovadas | Gate de trabalho; nenhum card novo criado. F4-01 e F4-10 foram atualizados somente para refletir decisões aprovadas |
+O desenvolvimento é incremental nos três serviços, com bancos novos, migrations próprias e dados fictícios. Não migrar histórico, credenciais, estoque ou processos ativos do monólito. O cutover é coordenado, com backup preventivo e autorização explícita antes de desativar o legado.
 
-A cobertura mínima de 80% por serviço é requisito de entrega, não resultado desta investigação. A aprovação documental também não comprova implantação, testes ou estado de recursos externos.
+Riscos a cobrir nos testes e na operação: mensagens repetidas/atrasadas, fechamento concorrente com alteração comercial, resultado de pagamento desconhecido, falha após commit, evidência operacional ausente, acesso de filial indevido e perda de resposta depois de um efeito físico. Pagamento e entrega física não formam uma única transação.
+
+O guia funcional oficial define critérios funcionais e testes derivados. Para a entrega, cada serviço precisa de testes unitários, BDD para fluxo principal e falhas distribuídas relevantes, 80% de cobertura de linhas e ramos, checks de qualidade, pipeline independente, contratos/documentação e evidências. A lista acadêmica transcrita está no guia funcional, sujeita à conferência pendente do PDF oficial da Fase 4.
+
+## 8. Aprovação e limites
+
+D-02 está encerrada funcionalmente. A aprovação do congelamento local em Billing não aprova automaticamente formato de payload, nível de isolamento, implementação de Outbox, credenciais, produto Mercado Pago ou operação AWS. Esses detalhes são fechados durante o trabalho técnico sem alterar as invariantes aprovadas.
+
+A aprovação documental não comprova implementação, execução de testes, recursos implantados ou ingestão New Relic.
 
 ## Referências
 
-- [Arquitetura atual](../architecture.md).
-- [RFC-002 — Kubernetes e Terraform](RFC-002-kubernetes-terraform.md).
-- [Board da Fase 4](https://trello.com/b/eNerq9lT/autoflow).
+- [Regras funcionais da Fase 4](../requisitos-funcionais-fase-4.md).
+- [ADR-003 — fronteiras dos microsserviços](../adr/ADR-003-fronteiras-microsservicos-fase-4.md).
+- [ADR-004 — cobrança única por OS](../adr/ADR-004-cobranca-unica-por-os.md).
+- [ADR-005 — Saga orquestrada](../adr/ADR-005-saga-orquestrada.md).
+- [ADR-006 — coordenador em Atendimento/OS](../adr/ADR-006-coordenador-no-atendimento-os.md).
+- [ADR-007 — ciclo global e fechamento comercial](../adr/ADR-007-ciclo-global-e-fechamento-comercial.md).
+- [ADR-008 — Sagas e recuperação](../adr/ADR-008-sagas-e-recuperacao.md).
+- [ADR-009 — persistência, integração e pagamento](../adr/ADR-009-persistencia-integracao-pagamento.md).
+- [ADR-010 — identidade e isolamento por filial](../adr/ADR-010-identidade-e-isolamento-filial.md).
+- [Arquitetura declarada da Fase 3](../architecture.md).
