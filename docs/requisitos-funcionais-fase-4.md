@@ -1,10 +1,10 @@
 # AutoFlow — regras funcionais da Fase 4
 
 - **Estado:** regras aprovadas para implementação; implementação e validação operacional pendentes.
-- **Escopo:** comportamento compartilhado dos três serviços de negócio, sem definir contratos técnicos ainda em elaboração.
+- **Escopo:** comportamento compartilhado dos três serviços de negócio e requisitos acadêmicos de arquitetura e entrega; contratos técnicos detalhados continuam em elaboração.
 - **Rastreabilidade:** decisões arquiteturais e justificativas estão nas ADRs-003 a 010 e na RFC-003.
 
-Este documento é a referência funcional versionável para a equipe. Contratos de API, comandos, eventos e schemas devem detalhar estas regras sem criar uma segunda autoridade. O documento de investigação, a especificação interna completa e os handoffs ficam no repositório privado de artefatos de IA e não são necessários para implementar o produto. A comparação direta do PDF oficial com a transcrição Markdown continua pendente; não se afirma conformidade acadêmica integral.
+Este documento é a referência versionável para a equipe. Contratos de API, comandos, eventos e schemas devem detalhar estas regras sem criar uma segunda autoridade. O documento de investigação, a especificação interna completa e os handoffs ficam no repositório privado de artefatos de IA e não são necessários para implementar o produto. O PDF oficial da FIAP é a fonte primária do enunciado; a transcrição Markdown do workspace pode ser usada como referência textual.
 
 ## 1. Fronteiras e autoridades
 
@@ -86,20 +86,59 @@ A Lambda de autenticação e JWT da Fase 3 será reaproveitada. Atendimento é a
 
 ## 7. Restrições de entrega e critérios de aceite
 
-- Reaproveitar a SPA Angular e, onde compatíveis, Lambda, Terraform, EKS, API Gateway e New Relic da Fase 3. Manter três repositórios/serviços de negócio e pipelines, artefatos, configurações, migrations e deploy independentes.
+- O enunciado exige pelo menos três microsserviços independentes, cada um com repositório, infraestrutura e banco próprios, e ao menos um banco SQL e um NoSQL. O time mantém exatamente três serviços: Atendimento/OS, Billing e Diagnóstico/Execução. Cada serviço deve ter ownership de seus recursos, persistência, configurações, permissões, pipeline e deployment. A plataforma pode ser compartilhada por ambiente; não se infere a exigência de cluster, VPC, conta AWS ou instância física exclusiva. Essa interpretação do time deve ser justificada e não foi formalmente validada pela FIAP.
+- Reaproveitar a SPA Angular e, onde compatíveis, Lambda, Terraform, EKS, API Gateway e New Relic da Fase 3. Manter repositórios, pipelines, artefatos, configurações, migrations e deploy independentes por serviço.
 - Usar bancos novos e limpos, migrations próprias e dados fictícios. Todos os dados legados são descartáveis: não migrar histórico, credenciais, estoque ou processos ativos; fazer cutover coordenado, backup preventivo e desativar o legado somente com autorização explícita.
-- Cada serviço deve alcançar pelo menos 80% de cobertura de linhas e ramos, executar testes unitários e BDD para o fluxo principal e falhas distribuídas relevantes. Incluir duplicidade/atraso, falha após commit, fechamento concorrente, pagamento desconhecido, filial não autorizada e recuperação após reinício.
-- Contratos, esquemas, detalhes físicos de persistência, produto/API do Mercado Pago, algoritmo final de JWT, identidade entre workloads, topologia final das filas e validação operacional AWS são decisões técnicas pendentes. PostgreSQL para Atendimento/Billing, DynamoDB para Execution e SQS Standard direto são preferências condicionadas; não declarar operação validada.
-- A validação operacional AWS continua adiada e não bloqueia contratos, código ou testes locais. A entrega está prevista para 19/01/2027.
+- Usar pelo menos um banco SQL e um NoSQL em serviços distintos. PostgreSQL para Atendimento/Billing e DynamoDB para Execution são preferências condicionadas; o time prefere instâncias PostgreSQL independentes, sujeitas à validação posterior. SQS Standard direto também permanece preferência condicionada.
+- Billing deve realizar integração efetiva com Mercado Pago. Produto e API ainda precisam ser escolhidos; simulador determinístico é permitido nos testes automatizados e não substitui essa integração.
+- Usar REST síncrono quando necessário e mensageria assíncrona para eventos e integração desacoplada. Cada serviço mantém autoridade sobre seus dados; nenhum serviço acessa diretamente o banco alheio. Contratos REST e de mensagens serão detalhados em F4-02.
+- A Saga é orquestrada por módulo interno de Atendimento/OS conforme decisão do time. Compensar apenas efeitos reversíveis quando seguro; após reparo, consumo, pagamento ou entrega física, preservar os fatos e recuperar para frente. Não simular rollback de efeito irreversível.
+- Cada microsserviço deve ter pipeline independente com build, testes automatizados, verificação de qualidade e deploy automatizado Kubernetes. A branch `main` deve ser protegida, exigir PR e checagens automáticas. Reaproveitar as ferramentas de monitoramento e observabilidade da Fase 3.
+- Cada serviço deve executar testes unitários e ao menos um fluxo completo com BDD e alcançar cobertura mínima de 80%. Como critério adicional do time, comprovar 80% de linhas e ramos por serviço e exercitar falhas distribuídas relevantes: duplicidade/atraso, falha após commit, fechamento concorrente, pagamento desconhecido, filial não autorizada e recuperação após reinício.
+- Contratos, schemas detalhados, produto/API do Mercado Pago, algoritmo final de JWT, identidade entre workloads, topologia final das filas e validação operacional AWS continuam pendentes. SonarQube ou ferramenta equivalente deve participar do CI; a ferramenta BDD permanece escolha técnica.
+- A validação operacional AWS continua adiada e não bloqueia contratos, código ou testes locais. F4-16 é gate antes de provisionamentos, deploys e evidências que dependam do ambiente. Testes locais, simuladores e manifests não comprovam deploy real. A entrega está prevista para 19/01/2027.
 - O congelamento funcional está previsto para 11/01/2027; de 12/01 a 18/01 ficam estabilização, evidências e preparação da entrega.
 
-## 8. Entregáveis acadêmicos transcritos
+## 8. Requisitos acadêmicos e entregáveis
 
-Esta lista foi transcrita do Markdown disponível no workspace. Até a conferência direta do PDF oficial, ela não comprova equivalência integral nem conformidade acadêmica final:
+Os requisitos abaixo pertencem ao enunciado oficial. As páginas 1 e 7 do PDF são capas; o desafio está nas páginas 2 a 6. Em caso de ambiguidade, prevalece o PDF oficial.
 
-- Código, Dockerfile, manifests Kubernetes, pipelines, documentação de arquitetura, Swagger ou coleção Postman e evidências de cobertura por serviço.
-- Demonstração de até 15 minutos com o fluxo distribuído, Saga e falhas; deploy automatizado de ao menos um serviço; testes e evidências de rastreamento/monitoramento.
-- PDF de entrega com participantes, links de repositórios e vídeo, diagrama geral, estratégia de Saga e justificativas de fronteiras e tecnologias.
+### Arquitetura e integração — páginas 2 a 4
+
+- Implementar pelo menos três microsserviços independentes, cada qual com repositório, infraestrutura e banco próprios, usando ao menos um banco SQL e um NoSQL.
+- Integrar Mercado Pago e atender um cenário de oficina com múltiplas filiais. OS Service, Billing Service e Execução/Produção são exemplos sugeridos, não fronteiras obrigatórias.
+- Usar REST síncrono quando necessário e mensageria assíncrona para eventos e integração desacoplada. É proibido acessar diretamente o banco de outro serviço.
+- Aplicar Saga Pattern ao fluxo transacional das ordens de serviço, com rollback/compensação em caso de falha. A equipe pode escolher orquestração ou coreografia e deve documentar e justificar a escolha no README.
+
+### Qualidade, CI/CD e infraestrutura — páginas 4 e 5
+
+- Executar testes unitários em todos os microsserviços, cobrir ao menos um fluxo completo com BDD, atingir cobertura mínima de 80% por serviço e integrar SonarQube ou ferramenta equivalente ao CI. A ferramenta BDD não é especificada.
+- Manter pipeline independente por microsserviço, com build, testes automatizados, verificação de qualidade e deploy automatizado Kubernetes.
+- Proteger a branch `main`, exigir PR e checagens automáticas. O enunciado não exige proteção de `develop`.
+- Usar mensageria na orquestração ou coreografia e reaproveitar as ferramentas de monitoramento e observabilidade da Fase 3.
+
+### Conteúdo de cada repositório — página 5
+
+- Código-fonte, Dockerfile e manifestos Kubernetes.
+- Pipeline CI/CD independente.
+- Documentação da arquitetura do serviço.
+- Swagger ou collection Postman atualizada.
+- Evidências de cobertura dos testes no README, por prints ou links.
+
+### Vídeo — página 5
+
+- Publicar no YouTube ou Vimeo, como público ou não listado, com até 15 minutos.
+- Demonstrar o fluxo completo da OS passando pelos microsserviços, a Saga Pattern e o tratamento de falhas.
+- Demonstrar deploy automatizado de ao menos um microsserviço, com validação dos testes.
+- Demonstrar monitoramento e rastreamento dos fluxos distribuídos.
+
+### PDF final — página 6
+
+- Nome e identificação dos participantes.
+- Links dos repositórios e do vídeo.
+- Diagrama geral com microsserviços, bancos e comunicação.
+- Descrição da estratégia Saga.
+- Justificativa da divisão dos microsserviços e das tecnologias utilizadas.
 
 ## Registros de arquitetura
 
