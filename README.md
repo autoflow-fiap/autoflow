@@ -5,7 +5,14 @@ organizado em Clean Architecture. Implementa cadastro e consulta operacional de 
 ordens de serviço, além de orçamento público e acompanhamento de status. O schema PostgreSQL é mantido por migrations
 Flyway neste repositório.
 
+Visão geral da [arquitetura-alvo aprovada da Fase 4 e seus diagramas oficiais](docs/diagramas/fase-4/README.md).
+
 ## Tecnologias e papel na arquitetura
+
+### Fase 3 — baseline implementada
+
+Esta seção descreve a aplicação existente da Fase 3. O diagrama abaixo permanece como registro do baseline e não representa a arquitetura-alvo da Fase 4.
+O login serverless consulta credenciais no DynamoDB por uma chave derivada com HMAC; o backend usa RDS PostgreSQL para os dados de negócio. A configuração versionada está representada abaixo; recursos ativos na AWS não foram verificados.
 
 - Backend: Java 21, Spring Boot 3.5, Spring Security, JPA e Flyway.
 - Frontend: Angular 17, TypeScript e Angular Material.
@@ -23,7 +30,7 @@ flowchart LR
   API -->|VPC Link| ALB[ALB interno]
   ALB --> FE[Nginx / frontend no EKS]
   ALB --> BE[Spring Boot no EKS]
-  Lambda --> DB[(RDS PostgreSQL)]
+  Lambda -->|consulta por HMAC| Credenciais[(DynamoDB de credenciais)]
   BE --> DB
   BE -.->|APM, logs e métricas — se habilitados| NR[New Relic]
 ```
@@ -31,6 +38,30 @@ flowchart LR
 Para a arquitetura C4, rede, autenticação e integração entre os serviços, consulte
 [arquitetura do API Gateway](https://github.com/autoflow-fiap/autoflow-infra/blob/develop/docs/api-gateway/arquitetura.md).
 O fluxo de abertura da OS está em [fluxo_principal.md](docs/diagramas-sequencia/fluxo_principal.md).
+
+## Arquitetura-alvo aprovada da Fase 4
+
+A arquitetura aprovada separa o negócio em três serviços independentes: Atendimento/OS mantém a autoridade global e a coordenação Saga; Billing mantém os fatos comerciais e financeiros; Execution mantém os fatos operacionais. A SPA Angular permanece única. Durante a transição, este repositório mantém o frontend Angular, a integração local e o monólito da Fase 3 como legado; os serviços estão nos repositórios existentes [`autoflow-ordemservico`](https://github.com/autoflow-fiap/autoflow-ordemservico), [`autoflow-billing`](https://github.com/autoflow-fiap/autoflow-billing) e [`autoflow-execucao`](https://github.com/autoflow-fiap/autoflow-execucao). O mapa completo de ownership está em [01 — Arquitetura](docs/diagramas/fase-4/01-arquitetura.md). A fundação local foi preparada, ainda não publicada e segue em validação complementar; os microsserviços ainda não estão funcionalmente completos nem implantados na AWS. A arquitetura *as built* será documentada após estabilização, em F4-12.
+
+### Fundação local preparada
+
+A stack local integrada usa Java 21, Spring Boot 3.5.14, Maven Wrapper 3.9.15, instâncias PostgreSQL 16 independentes para Atendimento e Billing, ExtendDB 1.0.0 como emulador compatível com DynamoDB e ElasticMQ 1.7.1 como emulador SQS, com quatro destinos lógicos e DLQs. Os perfis preparados são `local`, `test`, `homolog` e `production`.
+
+| Serviço ou dependência | Porta local |
+|---|---:|
+| Atendimento/OS | 8083 |
+| Billing | 8082 |
+| Execution | 8084 |
+| PostgreSQL de Atendimento | 5433 |
+| PostgreSQL de Billing | 5434 |
+| ExtendDB | 8000 |
+| ElasticMQ | 9324 |
+
+Os testes iniciais de conectividade, inicialização, mensageria e persistência passaram; builds Docker e a verificação Maven ainda estão em validação. ExtendDB e ElasticMQ são ferramentas de desenvolvimento local e não equivalem integralmente a DynamoDB e SQS gerenciados. DynamoDB e SQS permanecem preferências de implantação condicionadas à validação operacional; MongoDB e RabbitMQ continuam alternativas de contingência. Nada nesta fundação comprova completude funcional ou infraestrutura AWS implantada.
+
+A seção [Executar e validar localmente](#executar-e-validar-localmente) abaixo descreve a baseline da Fase 3. A fundação integrada da Fase 4 permanece preparada em trabalho técnico não publicado e em validação complementar.
+
+A Saga orquestrada foi escolhida para tornar checkpoints, esperas por decisão humana, execução por orçamento aprovado e fechamento por OS explícitos e recuperáveis. O módulo coordenador fica dentro de Atendimento/OS porque esse serviço é autoridade do ciclo global; os demais serviços continuam donos de seus dados e efeitos.
 
 ## Executar e validar localmente
 
@@ -105,6 +136,16 @@ dashboards, alertas e Synthetic são gerenciados pelo root `autoflow-infra` conf
 
 ## Documentação relacionada
 
+- [Regras funcionais oficiais da Fase 4](docs/requisitos-funcionais-fase-4.md)
+- [RFC-003 — análise arquitetural consolidada da Fase 4](docs/rfc/RFC-003-microsservicos-fase-4.md)
+- [ADR-003 — fronteiras dos microsserviços da Fase 4 (aceita pelo time)](docs/adr/ADR-003-fronteiras-microsservicos-fase-4.md)
+- [ADR-004 — cobrança única por OS (aceita pelo time)](docs/adr/ADR-004-cobranca-unica-por-os.md)
+- [ADR-005 — Saga orquestrada (aceita pelo time)](docs/adr/ADR-005-saga-orquestrada.md)
+- [ADR-006 — coordenador hospedado em Atendimento/OS (aceita pelo time)](docs/adr/ADR-006-coordenador-no-atendimento-os.md)
+- [ADR-007 — ciclo global e fechamento comercial](docs/adr/ADR-007-ciclo-global-e-fechamento-comercial.md)
+- [ADR-008 — Sagas e recuperação](docs/adr/ADR-008-sagas-e-recuperacao.md)
+- [ADR-009 — persistência, integração e pagamento (preferências condicionadas)](docs/adr/ADR-009-persistencia-integracao-pagamento.md)
+- [ADR-010 — identidade e isolamento por filial](docs/adr/ADR-010-identidade-e-isolamento-filial.md)
 - [Arquitetura e limites das camadas](docs/architecture.md)
 - [Diagrama de sequência da abertura de OS](docs/diagramas-sequencia/fluxo_principal.md)
 - [Fluxo de orçamento público](docs/fluxo-orcamento-publico.md)
