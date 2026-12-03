@@ -1,6 +1,6 @@
 # Fluxos funcionais da Fase 4
 
-**Status:** visão funcional proposta conforme regras aprovadas. Estados globais, operações, comandos e fatos aqui representados não constituem contratos de API. F4-02 formalizará os contratos técnicos.
+**Status:** visão funcional alinhada às regras aprovadas. Estados globais, operações, comandos e fatos aqui representados não constituem contratos de API. F4-02 formalizará os contratos técnicos.
 
 ## 1. Máquina de estados global da OS
 

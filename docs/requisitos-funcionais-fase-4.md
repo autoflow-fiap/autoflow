@@ -6,7 +6,7 @@
 
 Este documento é a referência versionável para a equipe. Contratos de API, comandos, eventos e schemas devem detalhar estas regras sem criar uma segunda autoridade. O documento de investigação, a especificação interna completa e os handoffs ficam no repositório privado de artefatos de IA e não são necessários para implementar o produto. O PDF oficial da FIAP é a fonte primária do enunciado; a transcrição Markdown do workspace pode ser usada como referência textual.
 
-A visão visual complementar está no [índice dos diagramas oficiais da arquitetura-alvo](diagramas/fase-4/README.md). Os diagramas distinguem o baseline existente da Fase 3, a proposta da Fase 4 ainda não implementada e a futura documentação *as built* de F4-12. Operações, eventos e mensagens são conceituais enquanto F4-02 não formalizar os contratos.
+A visão visual complementar está no [índice dos diagramas oficiais da arquitetura-alvo aprovada](diagramas/fase-4/README.md). Os diagramas distinguem a baseline existente da Fase 3, o alvo aprovado da Fase 4 e a fundação local preparada, ainda em validação complementar, da futura documentação *as built* de F4-12. A preparação não comprova serviços funcionalmente completos nem implantação AWS. Operações, eventos e mensagens são conceituais enquanto F4-02 não formalizar os contratos.
 
 ## 1. Fronteiras e autoridades
 

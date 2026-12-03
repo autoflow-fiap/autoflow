@@ -28,7 +28,7 @@ O momento do pagamento já definido pelo time é após concluir o reparo e antes
 
 Cada serviço será responsável por suas operações e dados, sem acesso direto ao banco de outro serviço, conforme o requisito. Identificadores compartilhados, cópias necessárias a documentos e consultas compostas devem ser definidos por contratos posteriores.
 
-Os nomes acima identificam responsabilidades de negócio; não definem nomes de repositórios ou recursos. O componente de autenticação existente não foi removido, incorporado a um desses serviços nem contado como um dos três serviços de negócio. D-07 define Atendimento como autoridade de contas, credenciais e perfis; a arquitetura aprovada está registrada na ADR-010.
+Na decisão original, os nomes acima identificavam responsabilidades de negócio e não definiam nomes de repositórios ou recursos. A nomenclatura concreta dos repositórios foi confirmada posteriormente e está mapeada na [RFC-003](../rfc/RFC-003-microsservicos-fase-4.md), sem alterar as fronteiras desta ADR. O componente de autenticação existente não foi removido, incorporado a um desses serviços nem contado como um dos três serviços de negócio. D-07 define Atendimento como autoridade de contas, credenciais e perfis; a arquitetura aprovada está registrada na ADR-010.
 
 ## Justificativa
 

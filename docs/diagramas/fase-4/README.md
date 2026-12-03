@@ -1,11 +1,11 @@
-# Diagramas oficiais — arquitetura-alvo da Fase 4
+# Diagramas oficiais — arquitetura-alvo aprovada da Fase 4
 
 ## Estado documental
 
-Este conjunto representa a arquitetura-alvo proposta para a Fase 4, derivada de decisões aprovadas e preferências explicitamente condicionadas. **Não descreve serviços, contratos ou recursos já implementados ou implantados.**
+Este conjunto representa a arquitetura-alvo da Fase 4, derivada de decisões aprovadas e preferências explicitamente condicionadas. A fundação local foi preparada e segue em validação complementar; isso não significa que os microsserviços estejam funcionalmente completos ou que recursos estejam implantados na AWS. O mapa de repositórios existentes está em [01 — Arquitetura](01-arquitetura.md).
 
-- **Fase 3 — baseline existente:** os diagramas já presentes nos quatro repositórios permanecem preservados como registros históricos da aplicação, configuração e processos da Fase 3. O inventário abaixo identifica esses documentos sem substituí-los.
-- **Fase 4 — arquitetura-alvo proposta:** os diagramas canônicos deste diretório descrevem limites, fluxos e diretrizes aprovadas, sem antecipar endpoints, payloads, schemas ou topologia de filas.
+- **Fase 3 — baseline existente:** os diagramas já presentes nos quatro repositórios originais permanecem preservados como registros históricos da aplicação, configuração e processos da Fase 3. O inventário abaixo identifica esses documentos sem substituí-los.
+- **Fase 4 — arquitetura-alvo aprovada:** os diagramas canônicos deste diretório descrevem limites, fluxos e diretrizes aprovadas, sem antecipar endpoints, payloads, schemas ou topologia de filas.
 - **Arquitetura efetivamente implementada:** será documentada como *as built* após a estabilização, em F4-12, a partir do código, contratos e evidências finais.
 
 F4-02 formalizará contratos REST, comandos, fatos, eventos e schemas. Até lá, os nomes de operações e mensagens nos diagramas são conceituais. Nenhum arquivo depende de `ai-assets`; os documentos versionáveis do `autoflow` e as ADRs vinculadas contêm o contexto necessário.

@@ -1,6 +1,6 @@
 # Segurança e operação
 
-**Status:** arquitetura-alvo proposta; mecanismos de credencial, claims e identidade de workload permanecem pendentes de detalhamento técnico. F4-02 formalizará os contratos entre serviços.
+**Status:** arquitetura-alvo aprovada; mecanismos de credencial, claims e identidade de workload permanecem pendentes de detalhamento técnico. F4-02 formalizará os contratos entre serviços.
 
 ## 1. Autenticação Lambda/JWT
 
@@ -81,21 +81,21 @@ flowchart LR
     end
 
     subgraph OSDelivery[Entrega independente — Atendimento/OS]
-        OSRepo[Repositório Atendimento/OS]
+        OSRepo[autoflow-ordemservico<br/>Atendimento/OS]
         OSCI[Pipeline próprio<br/>build, testes e qualidade]
         OSArtifact[Artefato próprio]
         OSRepo --> OSCI --> OSArtifact
     end
 
     subgraph BillDelivery[Entrega independente — Billing]
-        BillRepo[Repositório Billing]
+        BillRepo[autoflow-billing<br/>Orçamento/Cobrança]
         BillCI[Pipeline próprio<br/>build, testes e qualidade]
         BillArtifact[Artefato próprio]
         BillRepo --> BillCI --> BillArtifact
     end
 
     subgraph ExecDelivery[Entrega independente — Execution]
-        ExecRepo[Repositório Execution]
+        ExecRepo[autoflow-execucao<br/>Diagnóstico/Execução]
         ExecCI[Pipeline próprio<br/>build, testes e qualidade]
         ExecArtifact[Artefato próprio]
         ExecRepo --> ExecCI --> ExecArtifact
@@ -108,6 +108,8 @@ flowchart LR
 ```
 
 Cada serviço tem repositório, pipeline, artefato, configuração, migrations e deploy independentes, sem exigir cluster, VPC ou conta exclusivos. Pull requests executam build, testes e qualidade sem credenciais de deploy; operações que dependem da AWS aguardam os gates e a validação F4-16. O desenho não fixa ferramenta, registry, credencial ou topologia de ambientes.
+
+O desenvolvimento da aplicação também mantém o frontend Angular e o monólito legado da Fase 3 em [`autoflow`](https://github.com/autoflow-fiap/autoflow), e a autenticação/JWT em [`autoflow-lambda`](https://github.com/autoflow-fiap/autoflow-lambda). A trilha de infraestrutura cobre Terraform, AWS, RDS/DynamoDB/SQS, Kubernetes/EKS, API Gateway, IAM/secrets, padrões de CI/CD e quality gates, proteção de branches/deploy e operação da observabilidade; seus repositórios incluem [`autoflow-infra`](https://github.com/autoflow-fiap/autoflow-infra) e [`autoflow-db`](https://github.com/autoflow-fiap/autoflow-db). Os pipelines próprios são mantidos nos repositórios de aplicação; o ownership específico de recursos de persistência F4 ainda será delimitado. Instrumentação na aplicação e configuração operacional de observabilidade exigem colaboração. Esta divisão não afirma que pipelines F4, serviços ou recursos AWS já estejam implantados.
 
 ## Referências
 

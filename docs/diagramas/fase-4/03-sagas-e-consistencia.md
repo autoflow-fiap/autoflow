@@ -1,6 +1,6 @@
 # Sagas e consistência distribuída
 
-**Status:** proposta conforme ADRs aprovadas. Mensagens, operações e correlações são conceituais; F4-02 formalizará os contratos. Checkpoints pertencem ao módulo interno de Atendimento/OS e são distintos do estado global.
+**Status:** representação das Sagas aprovadas. Mensagens, operações e correlações são conceituais; F4-02 formalizará os contratos. Checkpoints pertencem ao módulo interno de Atendimento/OS e são distintos do estado global.
 
 ## 1. Saga de publicação do orçamento principal e checkpoint de decisão humana
 

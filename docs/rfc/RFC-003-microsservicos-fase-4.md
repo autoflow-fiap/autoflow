@@ -1,6 +1,6 @@
 # RFC-003 — Arquitetura e integração dos microsserviços da Fase 4
 
-- **Estado:** decisões arquiteturais e funcionais consolidadas; implementação pendente; escolhas técnicas marcadas como condicionadas.
+- **Estado:** decisões arquiteturais e funcionais consolidadas; fundação local preparada, serviços ainda sem completude funcional; validação AWS e escolhas técnicas condicionadas permanecem pendentes.
 - **Criada em:** 22/11/2026.
 - **Consolidada em:** 02/12/2026.
 - **Origem:** [F4-01 no Trello](https://trello.com/c/dg5ozfVf).
@@ -10,7 +10,7 @@
 
 A Fase 3 entrega uma aplicação única com backend Java/Spring Boot, Angular, Lambda, Terraform, Kubernetes, API Gateway e observabilidade New Relic. A Fase 4 exige decomposição em ao menos três serviços independentes, com dados próprios, consistência distribuída, testes e entrega independente.
 
-As fronteiras de negócio, o ciclo funcional da OS, as Sagas e algumas preferências de tecnologia foram aprovadas pelo time. Esta RFC consolida o contexto e os trade-offs. A implementação física, a escolha final de produtos condicionados e a validação AWS permanecem pendentes.
+As fronteiras de negócio, o ciclo funcional da OS, as Sagas e algumas preferências de tecnologia foram aprovadas pelo time. Esta RFC consolida o contexto e os trade-offs. A fundação local foi preparada, mas ainda não publicada e em validação complementar; a implementação funcional completa, a escolha final de produtos condicionados e a validação AWS permanecem pendentes.
 
 ## 2. Requisitos e restrições
 
@@ -35,6 +35,12 @@ As fronteiras de negócio, o ciclo funcional da OS, as Sagas e algumas preferên
 
 A separação mantém a cobrança junto aos orçamentos e o estoque junto à execução. Serviços adicionais de Pagamento ou Estoque não foram selecionados. Atendimento/OS mantém o estado global sem assumir os fatos financeiros ou operacionais dos demais serviços.
 
+### Repositórios e fundação local — atualização de estado em 02/12/2026
+
+A organização dos repositórios existentes foi confirmada sem alterar as fronteiras de negócio desta RFC. [`autoflow`](https://github.com/autoflow-fiap/autoflow) mantém Angular, Compose integrado e o monólito Fase 3 durante a transição; [`autoflow-ordemservico`](https://github.com/autoflow-fiap/autoflow-ordemservico) implementa a trilha de Atendimento/OS, identidade de negócio e coordenador da Saga; [`autoflow-billing`](https://github.com/autoflow-fiap/autoflow-billing) concentra orçamento, decisões comerciais, cobrança e pagamento; [`autoflow-execucao`](https://github.com/autoflow-fiap/autoflow-execucao) concentra diagnóstico, catálogo, estoque e execução. [`autoflow-lambda`](https://github.com/autoflow-fiap/autoflow-lambda) mantém autenticação e JWT; [`autoflow-infra`](https://github.com/autoflow-fiap/autoflow-infra) é a plataforma compartilhada de implantação; [`autoflow-db`](https://github.com/autoflow-fiap/autoflow-db) trata infraestrutura de persistência, com a divisão específica de ownership F4 a delimitar na implementação; [`ai-assets`](https://github.com/macalsr/ai-assets) mantém contexto e especificações internas, sem dependência de runtime.
+
+A fundação local preparada usa Java 21, Spring Boot 3.5.14, Maven Wrapper 3.9.15, PostgreSQL 16 em instâncias independentes para Atendimento e Billing, ExtendDB 1.0.0 como emulador compatível com DynamoDB e ElasticMQ 1.7.1 como emulador SQS com quatro destinos lógicos e DLQs, com perfis `local`, `test`, `homolog` e `production`. Verificações iniciais locais de conectividade, inicialização, persistência e mensageria passaram; builds Docker e a verificação Maven seguem em validação complementar. Os serviços ainda não são funcionalmente completos e não há validação AWS nesta atualização. Os emuladores locais não são equivalentes integrais aos serviços gerenciados; DynamoDB e SQS permanecem preferências de implantação condicionadas, e MongoDB/RabbitMQ seguem contingências.
+
 ## 4. Decisões consolidadas e referências
 
 | Tema | Decisão e estado | Registro |
@@ -49,7 +55,7 @@ A separação mantém a cobrança junto aos orçamentos e o estoque junto à exe
 
 O guia funcional oficial contém estados, transições, guardas, causalidade, filiais, pagamento, recuperação e critérios de aceite. Não há uma ADR por estado, endpoint, evento ou decisão rotineira de implementação.
 
-Os [diagramas oficiais da arquitetura-alvo da Fase 4](../diagramas/fase-4/README.md) representam somente decisões aprovadas e preferências identificadas como condicionadas. Eles são uma proposta ainda não implementada; os contratos conceituais, eventos, mensagens e operações serão formalizados em F4-02. A arquitetura existente da Fase 3 permanece registrada separadamente em [`architecture.md`](../architecture.md).
+Os [diagramas oficiais da arquitetura-alvo aprovada da Fase 4](../diagramas/fase-4/README.md) representam somente decisões aprovadas e preferências identificadas como condicionadas. A fundação local foi preparada, mas a implementação funcional completa e a validação operacional AWS ainda não ocorreram; os contratos conceituais, eventos, mensagens e operações serão formalizados em F4-02. A arquitetura existente da Fase 3 permanece registrada separadamente em [`architecture.md`](../architecture.md).
 
 ## 5. Alternativas e trade-offs
 

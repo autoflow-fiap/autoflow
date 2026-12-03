@@ -1,6 +1,6 @@
-# Arquitetura-alvo proposta
+# Arquitetura-alvo aprovada
 
-**Status:** proposta da Fase 4 derivada de decisões aprovadas; implementação e validação operacional AWS pendentes. As setas representam relações lógicas. F4-02 formalizará os contratos e os mecanismos concretos.
+**Status:** fronteiras e responsabilidades da arquitetura-alvo aprovadas; a fundação local está em validação complementar e a operação AWS permanece pendente. As setas representam relações lógicas. F4-02 formalizará os contratos e os mecanismos concretos.
 
 ## 1. C4 — contexto
 
@@ -154,17 +154,17 @@ O desenho reaproveita a plataforma declarada na Fase 3, sujeita à compatibilida
 
 ```mermaid
 flowchart TB
-    subgraph Existing[Repositórios existentes — baseline e plataforma compartilhada]
-        AutoFlow[autoflow<br/>SPA Angular e documentação oficial<br/>baseline do backend Fase 3 preservada]
-        Infra[autoflow-infra<br/>Terraform da plataforma compartilhada<br/>VPC/EKS, API Gateway e observabilidade]
-        DB[autoflow-db<br/>Terraform e modelo de dados da Fase 3<br/>papel futuro de provisionamento não presumido]
-        Lambda[autoflow-lambda<br/>Lambda Auth/JWT reaproveitada]
+    subgraph Existing[Repositórios existentes — frontend, baseline e plataforma]
+        AutoFlow[autoflow<br/>frontend Angular e integração local<br/>monólito Fase 3 preservado na transição]
+        Infra[autoflow-infra<br/>plataforma compartilhada de implantação<br/>Terraform, EKS, API Gateway e observabilidade]
+        DB[autoflow-db<br/>infraestrutura de persistência<br/>ownership específico F4 a delimitar]
+        Lambda[autoflow-lambda<br/>autenticação e emissão JWT<br/>reuso sujeito ao contrato F4]
     end
 
-    subgraph ServiceRepos[Repositórios independentes da Fase 4 — nomes ainda não fixados]
-        OSRepo[Repositório Atendimento/OS]
-        BillRepo[Repositório Billing]
-        ExecRepo[Repositório Execution]
+    subgraph ServiceRepos[Repositórios existentes dos serviços Fase 4]
+        OSRepo[autoflow-ordemservico<br/>Atendimento/OS e coordenador interno da Saga]
+        BillRepo[autoflow-billing<br/>Orçamento, decisões comerciais e cobrança]
+        ExecRepo[autoflow-execucao<br/>Diagnóstico, catálogo, estoque e execução]
     end
 
     Docs[Referência oficial: guia, RFC e diagramas Fase 4]
@@ -176,7 +176,7 @@ flowchart TB
 
     AutoFlow --> Docs
     Infra --> Platform
-    Lambda -->|função reaproveitada| Platform
+    Lambda -->|função reaproveitada por contrato| Platform
     DB --> F3Database
 
     Docs -.->|documentação normativa| OSRepo
@@ -190,7 +190,20 @@ flowchart TB
     ExecResources -->|usa, sem possuir a plataforma| Platform
 ```
 
-Os nomes dos três novos repositórios não são definidos por este desenho. Cada serviço mantém seus próprios dados e ciclo de entrega; a plataforma de ambiente pode ser compartilhada. `autoflow-db` e os demais repositórios existentes continuam documentando baseline/configuração da Fase 3 até mudanças autorizadas. O mapa não determina como o provisionamento final de cada recurso será distribuído entre repositórios.
+Os três repositórios de serviços já existem e a nomenclatura está confirmada. Cada serviço mantém seu código, dados, migrations, contratos, testes, imagem e ciclo de entrega; o desenvolvimento da aplicação também inclui Angular e Lambda. `autoflow-infra` mantém a plataforma compartilhada de implantação. `autoflow-db` mantém infraestrutura de persistência, mas a divisão específica de ownership dos recursos F4 será delimitada durante a implementação. A organização não altera os limites de negócio nem presume que os serviços estejam completos ou implantados.
+
+| Repositório | Papel confirmado |
+|---|---|
+| [autoflow](https://github.com/autoflow-fiap/autoflow) | Frontend Angular, Docker Compose integrado e monólito da Fase 3 preservado durante a transição. |
+| [autoflow-ordemservico](https://github.com/autoflow-fiap/autoflow-ordemservico) | Atendimento/OS, identidade de negócio e coordenador interno da Saga. |
+| [autoflow-billing](https://github.com/autoflow-fiap/autoflow-billing) | Orçamentos, decisões comerciais, cobrança e pagamento. |
+| [autoflow-execucao](https://github.com/autoflow-fiap/autoflow-execucao) | Diagnóstico, catálogo, estoque e execução. |
+| [autoflow-infra](https://github.com/autoflow-fiap/autoflow-infra) | Plataforma compartilhada de implantação e operação. |
+| [autoflow-db](https://github.com/autoflow-fiap/autoflow-db) | Infraestrutura de persistência; ownership específico dos recursos F4 a delimitar. |
+| [autoflow-lambda](https://github.com/autoflow-fiap/autoflow-lambda) | Autenticação e emissão JWT; no baseline F3 consulta DynamoDB por HMAC, enquanto o alvo F4 usa contrato autenticado com Atendimento. |
+| [ai-assets](https://github.com/macalsr/ai-assets) | Contexto e especificações internas de IA; não é dependência de runtime dos produtos. |
+
+Na fundação local preparada, Atendimento usa a porta 8083 e PostgreSQL local na 5433; Billing, 8082 e PostgreSQL na 5434; Execution, 8084 e ExtendDB na 8000; ElasticMQ atende a mensageria local na 9324. Essa preparação passou por verificações iniciais de conectividade, inicialização, persistência e mensageria; builds Docker e a verificação Maven seguem em validação complementar. A configuração é local e não comprova implementação funcional completa ou estado implantado na AWS.
 
 ## Referências
 
