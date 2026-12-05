@@ -1,6 +1,7 @@
 package com.autoflow.infrastructure.persistence.adapters;
 
 import com.autoflow.application.gateway.UsuarioGateway;
+import com.autoflow.application.gateway.UserAuthGateway;
 import com.autoflow.domain.usuario.RoleEnum;
 import com.autoflow.domain.usuario.Usuario;
 import com.autoflow.infrastructure.persistence.entity.usuario.UsuarioEntity;
@@ -8,6 +9,7 @@ import com.autoflow.infrastructure.persistence.mapper.UsuarioPersistenceMapper;
 import com.autoflow.infrastructure.persistence.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -18,6 +20,7 @@ public class UsuarioRepositoryAdapter implements UsuarioGateway {
 
     private final UsuarioRepository usuarioRepository;
     private final UsuarioPersistenceMapper usuarioPersistenceMapper;
+    private final UserAuthGateway userAuthGateway;
 
     @Override
     public List<Usuario> findAll() {
@@ -56,9 +59,13 @@ public class UsuarioRepositoryAdapter implements UsuarioGateway {
         return usuarioRepository.existsByEmail(email);
     }
 
+    @Transactional
     @Override
     public Usuario save(Usuario usuario) {
         UsuarioEntity entity = usuarioPersistenceMapper.toEntity(usuario);
-        return usuarioPersistenceMapper.toDomain(usuarioRepository.save(entity));
+        UsuarioEntity saved = usuarioRepository.save(entity);
+        Usuario savedUsuario = usuarioPersistenceMapper.toDomain(saved);
+        userAuthGateway.save(savedUsuario);
+        return savedUsuario;
     }
 }

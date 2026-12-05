@@ -2,10 +2,13 @@ package com.autoflow.infrastructure.persistence.adapters;
 
 import com.autoflow.application.input.cliente.ClienteInput;
 import com.autoflow.application.output.cliente.ClienteOutput;
+import com.autoflow.application.gateway.UserAuthGateway;
 import com.autoflow.domain.cliente.ClienteStatus;
+import com.autoflow.domain.usuario.Usuario;
 import com.autoflow.infrastructure.persistence.entity.cliente.ClienteEntity;
 import com.autoflow.infrastructure.persistence.entity.usuario.UsuarioEntity;
 import com.autoflow.infrastructure.persistence.mapper.ClienteMapper;
+import com.autoflow.infrastructure.persistence.mapper.UsuarioPersistenceMapper;
 import com.autoflow.infrastructure.persistence.repository.ClienteRepository;
 import com.autoflow.infrastructure.persistence.repository.UsuarioRepository;
 import org.junit.jupiter.api.Test;
@@ -29,6 +32,8 @@ class ClienteRepositoryAdapterTest {
     private UsuarioRepository usuarioRepository;
     @Mock
     private ClienteMapper clienteMapper;
+    @Mock
+    private UserAuthGateway userAuthGateway;
 
     @Test
     void deveSalvarClienteSemUsuarioAssociado() {
@@ -43,6 +48,7 @@ class ClienteRepositoryAdapterTest {
 
         assertEquals(output, adapter.save(input));
         verifyNoInteractions(usuarioRepository);
+        verifyNoInteractions(userAuthGateway);
     }
 
     @Test
@@ -61,6 +67,7 @@ class ClienteRepositoryAdapterTest {
 
         assertEquals(output, adapter.save(input));
         assertEquals(usuario, entity.getUsuario());
+        verify(userAuthGateway).save(any(Usuario.class), eq(ClienteStatus.ATIVO));
     }
 
     @Test
@@ -69,6 +76,7 @@ class ClienteRepositoryAdapterTest {
         ClienteInput input = new ClienteInput("Novo Nome", "12345678901", "11999999999", "novo@email.com");
         ClienteEntity entity = new ClienteEntity();
         UsuarioEntity usuario = new UsuarioEntity();
+        usuario.setCpfCnpj("11122233344");
         entity.setUsuario(usuario);
         ClienteOutput output = ClienteOutput.builder().id(1L).nome("Novo Nome").status(ClienteStatus.ATIVO).build();
 
@@ -79,6 +87,8 @@ class ClienteRepositoryAdapterTest {
         assertEquals(output, adapter.update(1L, input));
         verify(usuarioRepository).save(usuario);
         assertEquals("novo@email.com", usuario.getEmail());
+        assertEquals(input.cpfCnpj(), usuario.getCpfCnpj());
+        verify(userAuthGateway).save(any(Usuario.class), eq(ClienteStatus.ATIVO), eq("11122233344"));
     }
 
     @Test
@@ -94,12 +104,15 @@ class ClienteRepositoryAdapterTest {
 
         assertEquals(output, adapter.update(1L, input));
         verifyNoInteractions(usuarioRepository);
+        verifyNoInteractions(userAuthGateway);
     }
 
     @Test
     void deveAtualizarSomenteStatusPreservandoRelacionamentos() {
         ClienteRepositoryAdapter adapter = adapter();
         ClienteEntity entity = new ClienteEntity();
+        UsuarioEntity usuario = new UsuarioEntity();
+        entity.setUsuario(usuario);
         var veiculos = List.of(new com.autoflow.infrastructure.persistence.entity.veiculo.VeiculoEntity());
         entity.setVeiculos(veiculos);
         ClienteOutput output = ClienteOutput.builder().id(1L).status(ClienteStatus.INATIVO).build();
@@ -112,6 +125,7 @@ class ClienteRepositoryAdapterTest {
         assertEquals(ClienteStatus.INATIVO, entity.getStatus());
         assertSame(veiculos, entity.getVeiculos());
         verify(clienteMapper, never()).updateEntity(any(), any());
+        verify(userAuthGateway).save(any(Usuario.class), eq(ClienteStatus.INATIVO));
     }
 
     @Test
@@ -136,7 +150,26 @@ class ClienteRepositoryAdapterTest {
         verify(clienteRepository).deleteById(1L);
     }
 
+    @Test
+    void deveRemoverCredencialDynamoAoExcluirClienteAssociado() {
+        ClienteRepositoryAdapter adapter = adapter();
+        ClienteEntity entity = new ClienteEntity();
+        UsuarioEntity usuario = new UsuarioEntity();
+        entity.setUsuario(usuario);
+        when(clienteRepository.findById(1L)).thenReturn(Optional.of(entity));
+
+        adapter.deleteById(1L);
+
+        verify(clienteRepository).deleteById(1L);
+        verify(userAuthGateway).delete(any(Usuario.class));
+    }
+
     private ClienteRepositoryAdapter adapter() {
-        return new ClienteRepositoryAdapter(clienteRepository, usuarioRepository, clienteMapper);
+        return new ClienteRepositoryAdapter(
+                clienteRepository,
+                usuarioRepository,
+                clienteMapper,
+                org.mapstruct.factory.Mappers.getMapper(UsuarioPersistenceMapper.class),
+                userAuthGateway);
     }
 }
