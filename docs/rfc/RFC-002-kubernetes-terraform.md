@@ -42,7 +42,7 @@ flowchart LR
   ALB -->|target groups / NodePorts 30080 e 30081| K8S[Services e Deployments no EKS]
   K8S --> Backend[Spring Boot]
   K8S --> Frontend[Nginx / Angular]
-  Lambda --> RDS[(RDS PostgreSQL)]
+  Lambda -->|consulta credencial por HMAC| Credenciais[(DynamoDB de credenciais)]
   Backend --> RDS
   Backend -. APM / logs / eventos se habilitados .-> NR[New Relic SaaS]
 ```
