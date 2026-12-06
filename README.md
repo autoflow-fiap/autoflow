@@ -136,6 +136,7 @@ dashboards, alertas e Synthetic são gerenciados pelo root `autoflow-infra` conf
 
 ## Documentação relacionada
 
+- [Contratos técnicos de integração da Fase 4](docs/contracts/fase-4/README.md)
 - [Regras funcionais oficiais da Fase 4](docs/requisitos-funcionais-fase-4.md)
 - [RFC-003 — análise arquitetural consolidada da Fase 4](docs/rfc/RFC-003-microsservicos-fase-4.md)
 - [ADR-003 — fronteiras dos microsserviços da Fase 4 (aceita pelo time)](docs/adr/ADR-003-fronteiras-microsservicos-fase-4.md)
