@@ -29,6 +29,8 @@ Responsabilidades observadas nos quatro repositórios:
 
 São seis roots lógicos distribuídos por quatro repositórios; não há orquestração automática única entre eles. Os workflows selecionam `homolog` em `develop` e `production` em `main`, usam States S3 distintos por root/ambiente e têm dependências que impõem uma ordem operacional. Terraform Plan descreve alterações propostas; apenas Apply autorizado altera recursos.
 
+Este mapa descreve a topologia e os quatro repositórios da baseline implementada da Fase 3. A organização dos repositórios da Fase 4 foi confirmada posteriormente e está mapeada na [RFC-003](../rfc/RFC-003-microsservicos-fase-4.md); ela não substitui a decisão registrada nesta ADR sobre Terraform e Kubernetes/EKS.
+
 O HPA `autoscaling/v2` do backend é gerenciado como manifest pelo Terraform, de 1 a 3 réplicas, com utilização média alvo de CPU de 50%. O Deployment entrega requests de CPU e memória e o Terraform ignora `spec.replicas` para permitir que o HPA ajuste esse campo. A escala exige API `metrics.k8s.io` funcional e capacidade do node group; a configuração não comprova que tais métricas ou escalonamentos foram observados em runtime.
 
 ## Alternativas consideradas

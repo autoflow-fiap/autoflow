@@ -1,0 +1,1847 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:autoflow:fase-4:messages:v1",
+  "title": "Envelope e contratos de mensagens assíncronas da Fase 4 do AutoFlow",
+  "description": "schemaVersion, aggregateVersion e publicationSequence são dimensões independentes. occurredAt é dado de auditoria, não uma chave de ordenação.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/executionDiagnosisStart"
+    },
+    {
+      "$ref": "#/$defs/executionDiagnosisStarted"
+    },
+    {
+      "$ref": "#/$defs/executionDiagnosisCompleted"
+    },
+    {
+      "$ref": "#/$defs/executionAdditionalWorkProposed"
+    },
+    {
+      "$ref": "#/$defs/billingQuotePublish"
+    },
+    {
+      "$ref": "#/$defs/billingQuoteAvailable"
+    },
+    {
+      "$ref": "#/$defs/billingQuoteDecisionRecorded"
+    },
+    {
+      "$ref": "#/$defs/executionCommitmentPrepare"
+    },
+    {
+      "$ref": "#/$defs/executionPreparationResult"
+    },
+    {
+      "$ref": "#/$defs/executionReservationRelease"
+    },
+    {
+      "$ref": "#/$defs/executionReservationReleaseResult"
+    },
+    {
+      "$ref": "#/$defs/executionWorkStarted"
+    },
+    {
+      "$ref": "#/$defs/executionInventoryConsumed"
+    },
+    {
+      "$ref": "#/$defs/executionCommitmentCompleted"
+    },
+    {
+      "$ref": "#/$defs/billingClosureFreeze"
+    },
+    {
+      "$ref": "#/$defs/billingClosureResult"
+    },
+    {
+      "$ref": "#/$defs/billingPaymentOutcome"
+    }
+  ],
+  "$defs": {
+    "envelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "messageKind",
+        "messageType",
+        "schemaVersion",
+        "messageId",
+        "producer",
+        "osId",
+        "branchId",
+        "correlationId",
+        "causationId",
+        "sagaId",
+        "aggregateType",
+        "aggregateId",
+        "aggregateVersion",
+        "publicationSequence",
+        "occurredAt",
+        "payload"
+      ],
+      "properties": {
+        "messageKind": {
+          "type": "string",
+          "enum": [
+            "command",
+            "event"
+          ]
+        },
+        "messageType": {
+          "type": "string"
+        },
+        "schemaVersion": {
+          "type": "integer",
+          "const": 1,
+          "description": "Versão do contrato/schema; independente de aggregateVersion e publicationSequence."
+        },
+        "messageId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "producer": {
+          "type": "string",
+          "enum": [
+            "atendimento",
+            "billing",
+            "execution"
+          ]
+        },
+        "osId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "branchId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Contexto de negócio não confiável até autorização pelo serviço proprietário receptor."
+        },
+        "correlationId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "causationId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "sagaId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "commitmentId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "commitmentRevision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "closureId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128
+        },
+        "aggregateType": {
+          "type": "string",
+          "enum": [
+            "serviceOrder",
+            "diagnosis",
+            "quote",
+            "commitment",
+            "reservation",
+            "obligation",
+            "paymentAttempt"
+          ]
+        },
+        "aggregateId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "aggregateVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Versão do agregado de negócio confirmada no commit do produtor."
+        },
+        "publicationSequence": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Sequência monotônica da Outbox por produtor e identidade de agregado; consumidores não devem presumir ausência de lacunas nem entrega ordenada."
+        },
+        "occurredAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp UTC para auditoria; não garante ordenação."
+        },
+        "payload": {
+          "type": "object"
+        }
+      }
+    },
+    "executionDiagnosisStart": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "messageKind": {
+              "const": "command"
+            },
+            "messageType": {
+              "const": "execution.diagnosis.start.v1"
+            },
+            "producer": {
+              "const": "atendimento"
+            },
+            "aggregateType": {
+              "const": "serviceOrder"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "payload": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "diagnosisId"
+              ],
+              "properties": {
+                "diagnosisId": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "required": [
+            "idempotencyKey"
+          ]
+        }
+      ]
+    },
+    "executionDiagnosisStarted": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "messageKind": {
+              "const": "event"
+            },
+            "messageType": {
+              "const": "execution.diagnosis.started.v1"
+            },
+            "producer": {
+              "const": "execution"
+            },
+            "aggregateType": {
+              "const": "diagnosis"
+            },
+            "payload": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "diagnosisId",
+                "diagnosisRevision",
+                "startedAt"
+              ],
+              "properties": {
+                "diagnosisId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "diagnosisRevision": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "startedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "executionDiagnosisCompleted": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "messageKind": {
+              "const": "event"
+            },
+            "messageType": {
+              "const": "execution.diagnosis.completed.v1"
+            },
+            "producer": {
+              "const": "execution"
+            },
+            "aggregateType": {
+              "const": "diagnosis"
+            },
+            "payload": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "diagnosisId",
+                "diagnosisRevision",
+                "reportReference",
+                "findings",
+                "proposedWork",
+                "completedAt"
+              ],
+              "properties": {
+                "diagnosisId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "diagnosisRevision": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "reportReference": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "findings": {
+                  "type": "string"
+                },
+                "proposedWork": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "catalogItemId",
+                      "descriptionSnapshot",
+                      "quantity",
+                      "referenceUnitAmount",
+                      "currency"
+                    ],
+                    "properties": {
+                      "catalogItemId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "descriptionSnapshot": {
+                        "type": "string"
+                      },
+                      "quantity": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      },
+                      "referenceUnitAmount": {
+                        "type": "string",
+                        "pattern": "^\\d+\\.\\d{2}$"
+                      },
+                      "currency": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{3}$"
+                      }
+                    }
+                  }
+                },
+                "completedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "billingQuotePublish": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "messageKind": {
+              "const": "command"
+            },
+            "messageType": {
+              "const": "billing.quote.publish.v1"
+            },
+            "producer": {
+              "const": "atendimento"
+            },
+            "aggregateType": {
+              "const": "quote"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "payload": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "quoteId",
+                "quoteRevision",
+                "kind",
+                "sourceReference",
+                "lines"
+              ],
+              "properties": {
+                "quoteId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "quoteRevision": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "MAIN",
+                    "ADDITIONAL"
+                  ]
+                },
+                "lines": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "description",
+                      "quantity",
+                      "referenceUnitAmount",
+                      "currency"
+                    ],
+                    "properties": {
+                      "description": {
+                        "type": "string"
+                      },
+                      "quantity": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      },
+                      "referenceUnitAmount": {
+                        "type": "string",
+                        "pattern": "^\\d+\\.\\d{2}$"
+                      },
+                      "currency": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{3}$"
+                      }
+                    }
+                  }
+                },
+                "sourceReference": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "kind",
+                    "id",
+                    "revision"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "DIAGNOSIS",
+                        "ADDITIONAL_WORK"
+                      ]
+                    },
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "required": [
+            "idempotencyKey"
+          ],
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "payload": {
+                    "properties": {
+                      "kind": {
+                        "const": "MAIN"
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "payload"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "payload": {
+                    "properties": {
+                      "sourceReference": {
+                        "properties": {
+                          "kind": {
+                            "const": "DIAGNOSIS"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "payload": {
+                    "properties": {
+                      "kind": {
+                        "const": "ADDITIONAL"
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "payload"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "payload": {
+                    "properties": {
+                      "sourceReference": {
+                        "properties": {
+                          "kind": {
+                            "const": "ADDITIONAL_WORK"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "billingQuoteAvailable": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "messageKind": {
+              "const": "event"
+            },
+            "messageType": {
+              "const": "billing.quote.available.v1"
+            },
+            "producer": {
+              "const": "billing"
+            },
+            "aggregateType": {
+              "const": "quote"
+            },
+            "payload": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "quoteId",
+                "quoteRevision",
+                "kind",
+                "total",
+                "currency",
+                "availableAt"
+              ],
+              "properties": {
+                "quoteId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "quoteRevision": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "MAIN",
+                    "ADDITIONAL"
+                  ]
+                },
+                "total": {
+                  "type": "string",
+                  "pattern": "^\\d+\\.\\d{2}$"
+                },
+                "currency": {
+                  "type": "string",
+                  "pattern": "^[A-Z]{3}$"
+                },
+                "availableAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "billingQuoteDecisionRecorded": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "messageKind": {
+              "const": "event"
+            },
+            "messageType": {
+              "const": "billing.quote.decision-recorded.v1"
+            },
+            "producer": {
+              "const": "billing"
+            },
+            "aggregateType": {
+              "const": "quote"
+            },
+            "payload": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "decisionId",
+                "quoteId",
+                "quoteRevision",
+                "decision",
+                "decidedAt",
+                "commitmentId",
+                "commitmentRevision"
+              ],
+              "properties": {
+                "decisionId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "quoteId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "quoteRevision": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "decision": {
+                  "type": "string",
+                  "enum": [
+                    "APPROVE",
+                    "REJECT"
+                  ]
+                },
+                "commitmentId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
+                },
+                "commitmentRevision": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 1
+                },
+                "decidedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "payload": {
+                    "properties": {
+                      "decision": {
+                        "const": "APPROVE"
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "payload"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "payload": {
+                    "properties": {
+                      "commitmentId": {
+                        "type": "string"
+                      },
+                      "commitmentRevision": {
+                        "type": "integer"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "payload": {
+                    "properties": {
+                      "decision": {
+                        "const": "REJECT"
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "payload"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "payload": {
+                    "properties": {
+                      "commitmentId": {
+                        "type": "null"
+                      },
+                      "commitmentRevision": {
+                        "type": "null"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "executionCommitmentPrepare": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "messageKind": {
+              "const": "command"
+            },
+            "messageType": {
+              "const": "execution.commitment.prepare.v1"
+            },
+            "producer": {
+              "const": "atendimento"
+            },
+            "aggregateType": {
+              "const": "commitment"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "commitmentId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "commitmentRevision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "payload": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "reservationId",
+                "quoteId",
+                "quoteRevision",
+                "lines"
+              ],
+              "properties": {
+                "reservationId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "quoteId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "quoteRevision": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "lines": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "workItemId",
+                      "catalogItemId",
+                      "quantity"
+                    ],
+                    "properties": {
+                      "workItemId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "catalogItemId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "quantity": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "required": [
+            "commitmentId",
+            "commitmentRevision",
+            "idempotencyKey"
+          ]
+        }
+      ]
+    },
+    "executionPreparationResult": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "messageKind": {
+              "const": "event"
+            },
+            "messageType": {
+              "const": "execution.commitment.preparation-result.v1"
+            },
+            "producer": {
+              "const": "execution"
+            },
+            "aggregateType": {
+              "const": "reservation"
+            },
+            "commitmentId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "commitmentRevision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "payload": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "reservationId",
+                "outcome",
+                "allocations",
+                "confirmedAt",
+                "reasonCode"
+              ],
+              "properties": {
+                "reservationId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "outcome": {
+                  "type": "string",
+                  "enum": [
+                    "PREPARED",
+                    "REJECTED"
+                  ]
+                },
+                "reasonCode": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "INSUFFICIENT_STOCK",
+                    "INVALID_COMMITMENT",
+                    null
+                  ]
+                },
+                "allocations": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "workItemId",
+                      "inventoryItemId",
+                      "quantity"
+                    ],
+                    "properties": {
+                      "workItemId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "inventoryItemId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "quantity": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      }
+                    }
+                  }
+                },
+                "confirmedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "required": [
+            "commitmentId",
+            "commitmentRevision"
+          ],
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "payload": {
+                    "properties": {
+                      "outcome": {
+                        "const": "PREPARED"
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "payload"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "payload": {
+                    "properties": {
+                      "reasonCode": {
+                        "type": "null"
+                      },
+                      "allocations": {
+                        "minItems": 1
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "payload": {
+                    "properties": {
+                      "outcome": {
+                        "const": "REJECTED"
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "payload"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "payload": {
+                    "properties": {
+                      "reasonCode": {
+                        "type": "string"
+                      },
+                      "allocations": {
+                        "maxItems": 0
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "executionReservationRelease": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "messageKind": {
+              "const": "command"
+            },
+            "messageType": {
+              "const": "execution.reservation.release.v1"
+            },
+            "producer": {
+              "const": "atendimento"
+            },
+            "aggregateType": {
+              "const": "reservation"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "commitmentId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "commitmentRevision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "payload": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "reservationId",
+                "reasonCode"
+              ],
+              "properties": {
+                "reservationId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "reasonCode": {
+                  "type": "string",
+                  "enum": [
+                    "DEFINITIVE_ABORT_BEFORE_WORK"
+                  ]
+                }
+              }
+            }
+          },
+          "required": [
+            "commitmentId",
+            "commitmentRevision",
+            "idempotencyKey"
+          ]
+        }
+      ]
+    },
+    "executionReservationReleaseResult": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "messageKind": {
+              "const": "event"
+            },
+            "messageType": {
+              "const": "execution.reservation.release-result.v1"
+            },
+            "producer": {
+              "const": "execution"
+            },
+            "aggregateType": {
+              "const": "reservation"
+            },
+            "commitmentId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "commitmentRevision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "payload": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "reservationId",
+                "outcome",
+                "confirmedAt",
+                "reasonCode"
+              ],
+              "properties": {
+                "reservationId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "outcome": {
+                  "type": "string",
+                  "enum": [
+                    "RELEASED",
+                    "REJECTED"
+                  ]
+                },
+                "reasonCode": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "WORK_ALREADY_STARTED",
+                    "CONSUMPTION_RECORDED",
+                    "RESERVATION_NOT_FOUND",
+                    null
+                  ]
+                },
+                "confirmedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "required": [
+            "commitmentId",
+            "commitmentRevision"
+          ],
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "payload": {
+                    "properties": {
+                      "outcome": {
+                        "const": "RELEASED"
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "payload"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "payload": {
+                    "properties": {
+                      "reasonCode": {
+                        "type": "null"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "payload": {
+                    "properties": {
+                      "outcome": {
+                        "const": "REJECTED"
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "payload"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "payload": {
+                    "properties": {
+                      "reasonCode": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "executionWorkStarted": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "messageKind": {
+              "const": "event"
+            },
+            "messageType": {
+              "const": "execution.work.started.v1"
+            },
+            "producer": {
+              "const": "execution"
+            },
+            "aggregateType": {
+              "const": "commitment"
+            },
+            "commitmentId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "commitmentRevision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "payload": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "startId",
+                "workItemId",
+                "startedAt",
+                "firstPhysicalStart"
+              ],
+              "properties": {
+                "startId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "workItemId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "startedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "firstPhysicalStart": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "required": [
+            "commitmentId",
+            "commitmentRevision"
+          ]
+        }
+      ]
+    },
+    "executionInventoryConsumed": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "messageKind": {
+              "const": "event"
+            },
+            "messageType": {
+              "const": "execution.inventory.consumed.v1"
+            },
+            "producer": {
+              "const": "execution"
+            },
+            "aggregateType": {
+              "const": "commitment"
+            },
+            "commitmentId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "commitmentRevision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "payload": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "consumptionId",
+                "items",
+                "consumedAt"
+              ],
+              "properties": {
+                "consumptionId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "items": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "inventoryItemId",
+                      "quantity"
+                    ],
+                    "properties": {
+                      "inventoryItemId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "quantity": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      }
+                    }
+                  }
+                },
+                "consumedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "required": [
+            "commitmentId",
+            "commitmentRevision"
+          ]
+        }
+      ]
+    },
+    "executionCommitmentCompleted": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "messageKind": {
+              "const": "event"
+            },
+            "messageType": {
+              "const": "execution.commitment.completed.v1"
+            },
+            "producer": {
+              "const": "execution"
+            },
+            "aggregateType": {
+              "const": "commitment"
+            },
+            "commitmentId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "commitmentRevision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "payload": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "completionId",
+                "reservationId",
+                "evidence",
+                "completedAt"
+              ],
+              "properties": {
+                "completionId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "reservationId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "evidence": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "evidenceId",
+                      "kind",
+                      "reference",
+                      "capturedAt"
+                    ],
+                    "properties": {
+                      "evidenceId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "WORK_REPORT",
+                          "TEST_RESULT",
+                          "PHOTO_REFERENCE"
+                        ]
+                      },
+                      "reference": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "capturedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    }
+                  }
+                },
+                "completedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "required": [
+            "commitmentId",
+            "commitmentRevision"
+          ]
+        }
+      ]
+    },
+    "billingClosureFreeze": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "messageKind": {
+              "const": "command"
+            },
+            "messageType": {
+              "const": "billing.closure.freeze.v1"
+            },
+            "producer": {
+              "const": "atendimento"
+            },
+            "aggregateType": {
+              "const": "serviceOrder"
+            },
+            "closureId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "idempotencyKey": {
+              "type": "string"
+            },
+            "payload": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "expectedCommitments"
+              ],
+              "properties": {
+                "expectedCommitments": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "commitmentId",
+                      "commitmentRevision",
+                      "quoteId",
+                      "quoteRevision"
+                    ],
+                    "properties": {
+                      "commitmentId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "commitmentRevision": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "quoteId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "quoteRevision": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "required": [
+            "closureId",
+            "idempotencyKey"
+          ]
+        }
+      ]
+    },
+    "billingClosureResult": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "messageKind": {
+              "const": "event"
+            },
+            "messageType": {
+              "const": "billing.closure.result.v1"
+            },
+            "producer": {
+              "const": "billing"
+            },
+            "aggregateType": {
+              "const": "serviceOrder"
+            },
+            "closureId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "payload": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "outcome",
+                "reasonCode",
+                "obligationId",
+                "amount",
+                "currency",
+                "confirmedAt"
+              ],
+              "properties": {
+                "outcome": {
+                  "type": "string",
+                  "enum": [
+                    "CONFIRMED",
+                    "CONFLICTED",
+                    "DEFERRED"
+                  ]
+                },
+                "reasonCode": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "PENDING_ADDITIONAL",
+                    "COMMITMENT_SET_CHANGED",
+                    "EVIDENCE_NOT_OBSERVED",
+                    "ALREADY_CLOSED",
+                    null
+                  ]
+                },
+                "obligationId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
+                },
+                "amount": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^\\d+\\.\\d{2}$"
+                },
+                "currency": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^[A-Z]{3}$"
+                },
+                "confirmedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "required": [
+            "closureId"
+          ],
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "payload": {
+                    "properties": {
+                      "outcome": {
+                        "const": "CONFIRMED"
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "payload"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "payload": {
+                    "properties": {
+                      "reasonCode": {
+                        "type": "null"
+                      },
+                      "obligationId": {
+                        "type": "string"
+                      },
+                      "amount": {
+                        "type": "string"
+                      },
+                      "currency": {
+                        "type": "string"
+                      },
+                      "confirmedAt": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "payload": {
+                    "properties": {
+                      "outcome": {
+                        "enum": [
+                          "CONFLICTED",
+                          "DEFERRED"
+                        ]
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "payload"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "payload": {
+                    "properties": {
+                      "obligationId": {
+                        "type": "null"
+                      },
+                      "amount": {
+                        "type": "null"
+                      },
+                      "currency": {
+                        "type": "null"
+                      },
+                      "confirmedAt": {
+                        "type": "null"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "billingPaymentOutcome": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "messageKind": {
+              "const": "event"
+            },
+            "messageType": {
+              "const": "billing.payment.outcome.v1"
+            },
+            "producer": {
+              "const": "billing"
+            },
+            "aggregateType": {
+              "const": "paymentAttempt"
+            },
+            "payload": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "paymentAttemptId",
+                "obligationId",
+                "outcome",
+                "amount",
+                "currency",
+                "changedAt"
+              ],
+              "properties": {
+                "paymentAttemptId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "obligationId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "outcome": {
+                  "type": "string",
+                  "enum": [
+                    "PENDING",
+                    "UNKNOWN",
+                    "CONFIRMED",
+                    "DECLINED",
+                    "RECONCILIATION_REQUIRED"
+                  ]
+                },
+                "amount": {
+                  "type": "string",
+                  "pattern": "^\\d+\\.\\d{2}$"
+                },
+                "currency": {
+                  "type": "string",
+                  "pattern": "^[A-Z]{3}$"
+                },
+                "changedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "executionAdditionalWorkProposed": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "messageKind": {
+              "const": "event"
+            },
+            "messageType": {
+              "const": "execution.additional-work.proposed.v1"
+            },
+            "producer": {
+              "const": "execution"
+            },
+            "aggregateType": {
+              "const": "diagnosis"
+            },
+            "payload": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "additionalRequestId",
+                "additionalRevision",
+                "diagnosisId",
+                "diagnosisRevision",
+                "reason",
+                "proposedWork",
+                "proposedAt"
+              ],
+              "properties": {
+                "additionalRequestId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "additionalRevision": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "diagnosisId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "diagnosisRevision": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "proposedWork": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "catalogItemId",
+                      "descriptionSnapshot",
+                      "quantity",
+                      "referenceUnitAmount",
+                      "currency"
+                    ],
+                    "properties": {
+                      "catalogItemId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "descriptionSnapshot": {
+                        "type": "string"
+                      },
+                      "quantity": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      },
+                      "referenceUnitAmount": {
+                        "type": "string",
+                        "pattern": "^\\d+\\.\\d{2}$"
+                      },
+                      "currency": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{3}$"
+                      }
+                    }
+                  }
+                },
+                "proposedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

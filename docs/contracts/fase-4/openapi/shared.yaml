@@ -1,0 +1,111 @@
+components:
+  schemas:
+    Problem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, correlationId, outcome, resolution]
+      properties:
+        type: { type: string, format: uri-reference }
+        title: { type: string }
+        status: { type: integer, minimum: 400, maximum: 599 }
+        code: { type: string, pattern: '^[a-z][a-z0-9_.-]+$' }
+        detail: { type: string }
+        correlationId: { type: string, format: uuid }
+        outcome:
+          type: string
+          enum: [NOT_APPLIED, UNKNOWN]
+          description: NOT_APPLIED é conclusivo; UNKNOWN exige consulta ao serviço proprietário usando o mesmo identificador estável.
+        resolution:
+          type: string
+          enum: [CORRECT_REQUEST, RETRY_SAME_ID, RECONCILE, NONE]
+        violations:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [field, code]
+            properties:
+              field: { type: string }
+              code: { type: string }
+      example:
+        type: about:blank
+        title: Conflito de revisão
+        status: 409
+        code: quote_revision_conflict
+        detail: A revisão apresentada não é mais a revisão disponível para decisão.
+        correlationId: 81e9228d-56b8-46b1-aa42-78582e37a194
+        outcome: NOT_APPLIED
+        resolution: RECONCILE
+  parameters:
+    BranchId:
+      name: X-Branch-Id
+      in: header
+      required: true
+      description: Contexto solicitado; é dado não confiável até autorização no serviço proprietário.
+      schema: { type: string, format: uuid }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Reutilizar o mesmo valor e corpo lógico em todo retry/resultado desconhecido.
+      schema: { type: string, minLength: 16, maxLength: 128 }
+    CorrelationId:
+      name: X-Correlation-ID
+      in: header
+      required: false
+      description: Identidade de correlação recebida; se ausente, o serviço cria uma e a devolve.
+      schema: { type: string, format: uuid }
+  headers:
+    CorrelationId:
+      description: ID de correlação da requisição; ecoado ou gerado pelo serviço e igual a Problem.correlationId.
+      schema: { type: string, format: uuid }
+  responses:
+    BadRequest:
+      description: JSON ou parâmetro inválido; operação não aplicada.
+      headers:
+        X-Correlation-ID: { $ref: '#/components/headers/CorrelationId' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unauthorized:
+      description: Identidade ausente, inválida ou credencial não aceita.
+      headers:
+        X-Correlation-ID: { $ref: '#/components/headers/CorrelationId' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Forbidden:
+      description: Identidade válida sem autorização para recurso/filial.
+      headers:
+        X-Correlation-ID: { $ref: '#/components/headers/CorrelationId' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: Recurso de negócio não encontrado ou não visível neste escopo.
+      headers:
+        X-Correlation-ID: { $ref: '#/components/headers/CorrelationId' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Conflict:
+      description: Revisão, estado, duplicidade incompatível ou guarda comercial; nenhuma mutação conflitante aplicada.
+      headers:
+        X-Correlation-ID: { $ref: '#/components/headers/CorrelationId' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unprocessable:
+      description: Estrutura válida, mas regra de negócio não permite a operação.
+      headers:
+        X-Correlation-ID: { $ref: '#/components/headers/CorrelationId' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unavailable:
+      description: Resultado não pôde ser confirmado; reconciliar no serviço proprietário antes de tentar outra identidade.
+      headers:
+        X-Correlation-ID: { $ref: '#/components/headers/CorrelationId' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }

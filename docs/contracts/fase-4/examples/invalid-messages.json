@@ -1,0 +1,96 @@
+{
+  "missing-message-id": {
+    "messageKind": "command",
+    "messageType": "execution.diagnosis.start.v1",
+    "schemaVersion": 1,
+    "producer": "atendimento",
+    "osId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "branchId": "331297ee-4d18-42a1-aa8f-110cf702fd77",
+    "correlationId": "81e9228d-56b8-46b1-aa42-78582e37a194",
+    "causationId": "e353ceac-8bea-487c-a74e-d55f7cbfe1f1",
+    "sagaId": "ebc4a29f-b72f-4122-bca2-1babf48b21f9",
+    "idempotencyKey": "diagnosis-start-0b86de52-1",
+    "aggregateType": "serviceOrder",
+    "aggregateId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "aggregateVersion": 1,
+    "publicationSequence": 1,
+    "occurredAt": "2026-12-02T18:30:00Z",
+    "payload": {
+      "diagnosisId": "d4ce0f95-5a1b-4799-a68d-495de4e5ad9b"
+    }
+  },
+  "unsupported-schema-version": {
+    "messageKind": "event",
+    "messageType": "execution.diagnosis.started.v1",
+    "schemaVersion": 2,
+    "messageId": "0caa05fc-ade0-4302-a50d-31fbef7b61a1",
+    "producer": "execution",
+    "osId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "branchId": "331297ee-4d18-42a1-aa8f-110cf702fd77",
+    "correlationId": "81e9228d-56b8-46b1-aa42-78582e37a194",
+    "causationId": "621cfe89-7412-4c60-b8a3-3558cf056f11",
+    "sagaId": "ebc4a29f-b72f-4122-bca2-1babf48b21f9",
+    "aggregateType": "diagnosis",
+    "aggregateId": "d4ce0f95-5a1b-4799-a68d-495de4e5ad9b",
+    "aggregateVersion": 1,
+    "publicationSequence": 1,
+    "occurredAt": "2026-12-02T18:31:00Z",
+    "payload": {
+      "diagnosisId": "d4ce0f95-5a1b-4799-a68d-495de4e5ad9b",
+      "diagnosisRevision": 1,
+      "startedAt": "2026-12-02T18:31:00Z"
+    }
+  },
+  "invalid-closure-outcome": {
+    "messageKind": "event",
+    "messageType": "billing.closure.result.v1",
+    "schemaVersion": 1,
+    "messageId": "86c6d2cb-38c4-4cde-a2fc-8d757fc679b0",
+    "producer": "billing",
+    "osId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "branchId": "331297ee-4d18-42a1-aa8f-110cf702fd77",
+    "correlationId": "81e9228d-56b8-46b1-aa42-78582e37a194",
+    "causationId": "690c08cf-5181-4a75-8a18-5cc226d1d1bc",
+    "sagaId": "8caa8886-a557-4f11-b581-5005308b0826",
+    "closureId": "f132468b-9a60-4e2e-8ded-3d3e59cf4935",
+    "aggregateType": "serviceOrder",
+    "aggregateId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "aggregateVersion": 9,
+    "publicationSequence": 1,
+    "occurredAt": "2026-12-02T18:57:00Z",
+    "payload": {
+      "outcome": "RETRYABLE_FAILURE",
+      "reasonCode": null,
+      "obligationId": "5da90a45-9ba5-449a-9fea-b00d55fc2ae6",
+      "amount": "428.00",
+      "currency": "BRL",
+      "confirmedAt": "2026-12-02T18:57:00Z"
+    }
+  },
+  "unexpected-persistence-field": {
+    "messageKind": "event",
+    "messageType": "billing.quote.available.v1",
+    "schemaVersion": 1,
+    "messageId": "69b4b963-c890-4da4-ad9b-589cdb0dccb9",
+    "producer": "billing",
+    "osId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "branchId": "331297ee-4d18-42a1-aa8f-110cf702fd77",
+    "correlationId": "81e9228d-56b8-46b1-aa42-78582e37a194",
+    "causationId": "3b3be90f-eb4e-4365-8bf9-fba03e66028e",
+    "sagaId": "ebc4a29f-b72f-4122-bca2-1babf48b21f9",
+    "aggregateType": "quote",
+    "aggregateId": "88a90c0a-29ac-4cad-8854-b66149c955c0",
+    "aggregateVersion": 1,
+    "publicationSequence": 1,
+    "occurredAt": "2026-12-02T18:37:00Z",
+    "payload": {
+      "quoteId": "88a90c0a-29ac-4cad-8854-b66149c955c0",
+      "quoteRevision": 1,
+      "kind": "MAIN",
+      "total": "428.00",
+      "currency": "BRL",
+      "availableAt": "2026-12-02T18:37:00Z",
+      "persistenceId": "must-not-leak-storage-id"
+    }
+  }
+}
