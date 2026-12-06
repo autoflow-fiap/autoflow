@@ -1,0 +1,73 @@
+name: autoflow-f4-local
+
+services:
+  atendimento-postgres:
+    image: postgres:16.16-alpine3.24@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+    environment:
+      POSTGRES_DB: ${ATENDIMENTO_DATABASE_NAME:-autoflow_atendimento}
+      POSTGRES_USER: ${ATENDIMENTO_DATABASE_USERNAME:-autoflow_atendimento}
+      POSTGRES_PASSWORD: ${ATENDIMENTO_DATABASE_PASSWORD:-atendimento_local}
+    ports:
+      - "127.0.0.1:${ATENDIMENTO_POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - atendimento-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+    networks:
+      - autoflow-local
+
+  billing-postgres:
+    image: postgres:16.16-alpine3.24@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+    environment:
+      POSTGRES_DB: ${BILLING_DATABASE_NAME:-autoflow_billing}
+      POSTGRES_USER: ${BILLING_DATABASE_USERNAME:-autoflow_billing}
+      POSTGRES_PASSWORD: ${BILLING_DATABASE_PASSWORD:-billing_local}
+    ports:
+      - "127.0.0.1:${BILLING_POSTGRES_PORT:-5434}:5432"
+    volumes:
+      - billing-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+    networks:
+      - autoflow-local
+
+  dynamodb-local:
+    image: extenddb/extenddb-dev:1.0.0@sha256:f5f2ef92c8fe89da8ed87e0ae5e8c277d861acda27fd1503e6c3eac3bb308059
+    ports:
+      - "127.0.0.1:${DYNAMODB_PORT:-8000}:18080"
+    volumes:
+      - dynamodb-local-data:/var/lib/extenddb
+    networks:
+      - autoflow-local
+
+  elasticmq:
+    image: softwaremill/elasticmq-native:1.7.1@sha256:e4580ab9ad1bd5cd37b4ba04911bc5ccc8cd2d9ab4de56ece65acee71c24e05c
+    ports:
+      - "127.0.0.1:${SQS_PORT:-9324}:9324"
+    volumes:
+      - ./elasticmq.conf:/opt/elasticmq.conf:ro
+      - elasticmq-data:/data
+    networks:
+      - autoflow-local
+
+volumes:
+  atendimento-postgres-data:
+    name: autoflow-f4-atendimento-postgres-data
+  billing-postgres-data:
+    name: autoflow-f4-billing-postgres-data
+  dynamodb-local-data:
+    name: autoflow-f4-dynamodb-data
+  elasticmq-data:
+    name: autoflow-f4-elasticmq-data
+
+networks:
+  autoflow-local:
+    name: autoflow-f4-local-network
