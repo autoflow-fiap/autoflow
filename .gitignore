@@ -51,6 +51,8 @@ backend/.m2
 !docs/terraform.md
 
 /docs/*
+!/docs/handoffs/
+!/docs/handoffs/fase-4-local-foundation.md
 !/docs/contracts/
 !/docs/contracts/fase-4/
 !/docs/contracts/fase-4/**
@@ -95,6 +97,7 @@ crash.*.log
 .aws/
 credentials
 .env.*
+!local/.env.example
 # Manifests Secret com conteúdo sensível não devem ser versionados
 /k8s/secret.yaml
 /k8s-local/secret.yaml
