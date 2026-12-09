@@ -2,9 +2,11 @@ package com.autoflow.infrastructure.persistence.adapters;
 
 import com.autoflow.application.exception.ClienteNaoEncontradoException;
 import com.autoflow.application.gateway.ClienteGateway;
+import com.autoflow.application.gateway.UserAuthGateway;
 import com.autoflow.application.input.cliente.ClienteInput;
 import com.autoflow.application.output.cliente.ClienteOutput;
 import com.autoflow.domain.cliente.ClienteStatus;
+import com.autoflow.infrastructure.persistence.mapper.UsuarioPersistenceMapper;
 import com.autoflow.infrastructure.persistence.entity.cliente.ClienteEntity;
 import com.autoflow.infrastructure.persistence.entity.usuario.UsuarioEntity;
 import com.autoflow.infrastructure.persistence.mapper.ClienteMapper;
@@ -24,12 +26,19 @@ public class ClienteRepositoryAdapter implements ClienteGateway {
     private final ClienteRepository clienteRepository;
     private final UsuarioRepository usuarioRepository;
     private final ClienteMapper clienteMapper;
+    private final UsuarioPersistenceMapper usuarioPersistenceMapper;
+    private final UserAuthGateway userAuthGateway;
 
     @Override
+    @Transactional
     public ClienteOutput save(ClienteInput input) {
         ClienteEntity cliente = clienteMapper.mapToEntity(input);
         associarUsuario(input, cliente);
-        return clienteMapper.mapToOutput(clienteRepository.save(cliente));
+        ClienteEntity saved = clienteRepository.save(cliente);
+        if (saved.getUsuario() != null) {
+            userAuthGateway.save(usuarioPersistenceMapper.toDomain(saved.getUsuario()), saved.getStatus());
+        }
+        return clienteMapper.mapToOutput(saved);
     }
 
     @Override
@@ -38,12 +47,20 @@ public class ClienteRepositoryAdapter implements ClienteGateway {
         ClienteEntity cliente = clienteRepository.findById(id)
                 .orElseThrow(() -> new ClienteNaoEncontradoException("Cliente não encontrado com o ID: " + id));
         clienteMapper.updateEntity(input, cliente);
+        String previousCpfCnpj = null;
         if (cliente.getUsuario() != null) {
+            previousCpfCnpj = cliente.getUsuario().getCpfCnpj();
             cliente.getUsuario().setNome(input.nome());
             cliente.getUsuario().setEmail(input.email());
+            cliente.getUsuario().setCpfCnpj(input.cpfCnpj());
             usuarioRepository.save(cliente.getUsuario());
         }
-        return clienteMapper.mapToOutput(clienteRepository.save(cliente));
+        ClienteEntity saved = clienteRepository.save(cliente);
+        if (saved.getUsuario() != null) {
+            userAuthGateway.save(
+                    usuarioPersistenceMapper.toDomain(saved.getUsuario()), saved.getStatus(), previousCpfCnpj);
+        }
+        return clienteMapper.mapToOutput(saved);
     }
 
     @Override
@@ -52,7 +69,11 @@ public class ClienteRepositoryAdapter implements ClienteGateway {
         ClienteEntity cliente = clienteRepository.findById(id)
                 .orElseThrow(() -> new ClienteNaoEncontradoException("Cliente não encontrado com o ID: " + id));
         cliente.setStatus(status);
-        return clienteMapper.mapToOutput(clienteRepository.save(cliente));
+        ClienteEntity saved = clienteRepository.save(cliente);
+        if (saved.getUsuario() != null) {
+            userAuthGateway.save(usuarioPersistenceMapper.toDomain(saved.getUsuario()), saved.getStatus());
+        }
+        return clienteMapper.mapToOutput(saved);
     }
 
     @Override
@@ -92,9 +113,15 @@ public class ClienteRepositoryAdapter implements ClienteGateway {
         return clienteMapper.mapToListOutput(clienteRepository.findAll());
     }
 
+    @Transactional
     @Override
     public void deleteById(Long id) {
+        ClienteEntity cliente = clienteRepository.findById(id)
+                .orElseThrow(() -> new ClienteNaoEncontradoException("Cliente não encontrado com o ID: " + id));
         clienteRepository.deleteById(id);
+        if (cliente.getUsuario() != null) {
+            userAuthGateway.delete(usuarioPersistenceMapper.toDomain(cliente.getUsuario()));
+        }
     }
 
     @Override
