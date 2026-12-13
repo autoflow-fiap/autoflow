@@ -2,6 +2,7 @@ package com.autoflow.application.usecases.ordemservico;
 
 import com.autoflow.application.exception.ApplicationException;
 import com.autoflow.application.gateway.OrdemServicoGateway;
+import com.autoflow.application.gateway.BillingGateway;
 import com.autoflow.domain.ordemservico.OrdemServico;
 import com.autoflow.domain.ordemservico.StatusOrdemServico;
 import org.junit.jupiter.api.Test;
@@ -30,13 +31,20 @@ class EntregarOrdemServicoUseCaseTest {
     @Mock
     private RegistrarHistoricoStatusOsService registrarHistoricoStatusOs;
 
+    @Mock
+    private BillingGateway billingGateway;
+
     @Test
     void deveEntregarOsERegistrarHistorico() {
         var os = ordemFinalizada();
         when(ordemServicoGateway.findByNumeroOs("OS-1")).thenReturn(Optional.of(os));
+        when(ordemServicoGateway.findByIdForUpdate(1L)).thenReturn(Optional.of(os));
         when(ordemServicoGateway.save(os)).thenReturn(os);
+        when(billingGateway.consultarStatus(1L))
+                .thenReturn(BillingGateway.StatusPagamento.SETTLED);
 
-        var resultado = new EntregarOrdemServicoUseCaseImpl(ordemServicoGateway, registrarHistoricoStatusOs, CLOCK)
+        var resultado = new EntregarOrdemServicoUseCaseImpl(
+                        ordemServicoGateway, registrarHistoricoStatusOs, billingGateway, CLOCK)
                 .execute("OS-1");
 
         assertEquals(StatusOrdemServico.ENTREGUE, resultado.getStatus());
@@ -46,7 +54,8 @@ class EntregarOrdemServicoUseCaseTest {
     @Test
     void deveRetornar404QuandoOsNaoExiste() {
         when(ordemServicoGateway.findByNumeroOs("OS-1")).thenReturn(Optional.empty());
-        var useCase = new EntregarOrdemServicoUseCaseImpl(ordemServicoGateway, registrarHistoricoStatusOs, CLOCK);
+        var useCase = new EntregarOrdemServicoUseCaseImpl(
+                ordemServicoGateway, registrarHistoricoStatusOs, billingGateway, CLOCK);
 
         var exception = assertThrows(ApplicationException.class,
                 () -> useCase.execute("OS-1"));
@@ -59,10 +68,65 @@ class EntregarOrdemServicoUseCaseTest {
         var os = ordemFinalizada();
         os.setStatus(StatusOrdemServico.EM_EXECUCAO);
         when(ordemServicoGateway.findByNumeroOs("OS-1")).thenReturn(Optional.of(os));
-        var useCase = new EntregarOrdemServicoUseCaseImpl(ordemServicoGateway, registrarHistoricoStatusOs, CLOCK);
+        when(ordemServicoGateway.findByIdForUpdate(1L)).thenReturn(Optional.of(os));
+        when(billingGateway.consultarStatus(1L))
+                .thenReturn(BillingGateway.StatusPagamento.SETTLED);
+        var useCase = new EntregarOrdemServicoUseCaseImpl(
+                ordemServicoGateway, registrarHistoricoStatusOs, billingGateway, CLOCK);
 
         assertThrows(IllegalStateException.class,
                 () -> useCase.execute("OS-1"));
+    }
+
+    @Test
+    void deveRetirarSemReparoSemConsultarBilling() {
+        var os = ordemFinalizada();
+        os.setStatus(StatusOrdemServico.ENCERRADA_SEM_REPARO);
+        when(ordemServicoGateway.findByNumeroOs("OS-1")).thenReturn(Optional.of(os));
+        when(ordemServicoGateway.save(os)).thenReturn(os);
+
+        var resultado = new EntregarOrdemServicoUseCaseImpl(
+                        ordemServicoGateway, registrarHistoricoStatusOs, billingGateway, CLOCK)
+                .executarRetiradaSemReparo("OS-1");
+
+        assertEquals(StatusOrdemServico.ENTREGUE_SEM_REPARO, resultado.getStatus());
+        verify(billingGateway, org.mockito.Mockito.never()).consultarStatus(org.mockito.ArgumentMatchers.anyLong());
+    }
+
+    @Test
+    void consultaAoBillingOcorreAntesEDelegaARegistroTransacionalSomenteQuandoSettled() {
+        var os = ordemFinalizada();
+        when(ordemServicoGateway.findByNumeroOs("OS-1")).thenReturn(Optional.of(os));
+        when(billingGateway.consultarStatus(1L)).thenReturn(BillingGateway.StatusPagamento.SETTLED);
+        var registrar = org.mockito.Mockito.mock(RegistrarEntregaOrdemServicoService.class);
+        when(registrar.registrar(1L)).thenReturn(os);
+
+        new EntregarOrdemServicoUseCaseImpl(ordemServicoGateway, registrarHistoricoStatusOs, billingGateway,
+                registrar, CLOCK).execute("OS-1");
+
+        var ordem = org.mockito.Mockito.inOrder(billingGateway, registrar);
+        ordem.verify(billingGateway).consultarStatus(1L);
+        ordem.verify(registrar).registrar(1L);
+    }
+
+    @Test
+    void pagamentoNaoLiquidadoOuIndisponivelBloqueiaSemAbrirTransacaoDeEntrega() {
+        var os = ordemFinalizada();
+        when(ordemServicoGateway.findByNumeroOs("OS-1")).thenReturn(Optional.of(os));
+        when(billingGateway.consultarStatus(1L)).thenReturn(BillingGateway.StatusPagamento.PENDING);
+        var registrar = org.mockito.Mockito.mock(RegistrarEntregaOrdemServicoService.class);
+        var useCase = new EntregarOrdemServicoUseCaseImpl(ordemServicoGateway, registrarHistoricoStatusOs,
+                billingGateway, registrar, CLOCK);
+
+        var bloqueada = assertThrows(ApplicationException.class, () -> useCase.execute("OS-1"));
+        assertEquals(ApplicationException.ErrorType.CONFLICT, bloqueada.type());
+
+        when(billingGateway.consultarStatus(1L))
+                .thenThrow(ApplicationException.serviceUnavailable("Billing indisponivel"));
+        var indisponivel = assertThrows(ApplicationException.class, () -> useCase.execute("OS-1"));
+        assertEquals(ApplicationException.ErrorType.SERVICE_UNAVAILABLE, indisponivel.type());
+
+        org.mockito.Mockito.verifyNoInteractions(registrar);
     }
 
     private OrdemServico ordemFinalizada() {

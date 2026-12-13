@@ -48,7 +48,7 @@ class RecusarOrcamentoUseCaseTest {
         assertEquals("Nao quero", resultado.getRecusaMotivo());
         assertEquals("Maria", resultado.getAssinaturaNome());
         assertNotNull(resultado.getReprovadoEm());
-        assertEquals(StatusOrdemServico.FINALIZADA, os.getStatus());
+        assertEquals(StatusOrdemServico.ENCERRADA_SEM_REPARO, os.getStatus());
         verify(ordemServicoGateway).save(os);
     }
 
@@ -74,7 +74,7 @@ class RecusarOrcamentoUseCaseTest {
         useCase.execute(orcamento, null, "Maria");
 
         assertNull(orcamento.getRecusaMotivo());
-        assertEquals(StatusOrdemServico.FINALIZADA, os.getStatus());
+        assertEquals(StatusOrdemServico.ENCERRADA_SEM_REPARO, os.getStatus());
     }
 
     @Test

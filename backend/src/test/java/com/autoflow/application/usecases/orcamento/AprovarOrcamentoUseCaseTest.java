@@ -47,7 +47,7 @@ class AprovarOrcamentoUseCaseTest {
         assertEquals(StatusOrcamento.APROVADO, resultado.getStatus());
         assertEquals("Maria", resultado.getAssinaturaNome());
         assertNotNull(resultado.getAprovadoEm());
-        assertEquals(StatusOrdemServico.EM_EXECUCAO, os.getStatus());
+        assertEquals(StatusOrdemServico.AGUARDANDO_EXECUCAO, os.getStatus());
         verify(ordemServicoGateway).save(os);
     }
 

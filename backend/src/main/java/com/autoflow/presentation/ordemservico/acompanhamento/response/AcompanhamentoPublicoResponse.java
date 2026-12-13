@@ -2,12 +2,13 @@ package com.autoflow.presentation.ordemservico.acompanhamento.response;
 
 import com.autoflow.application.output.ordemservico.acompanhamento.AcompanhamentoPublicoOutput;
 import com.autoflow.domain.ordemservico.StatusOrdemServico;
+import com.autoflow.domain.ordemservico.StatusOrdemServicoLegado;
 
 import java.time.LocalDateTime;
 
 public record AcompanhamentoPublicoResponse(
         String numeroOs,
-        StatusOrdemServico status,
+        StatusOrdemServicoLegado status,
         LocalDateTime dataAbertura,
         LocalDateTime execucaoIniciadaEm,
         LocalDateTime finalizadaEm,
@@ -20,7 +21,7 @@ public record AcompanhamentoPublicoResponse(
     ) {
         return new AcompanhamentoPublicoResponse(
                 resultado.numeroOs(),
-                resultado.status(),
+                resultado.status().projetarLegado(),
                 resultado.dataAbertura(),
                 resultado.execucaoIniciadaEm(),
                 resultado.finalizadaEm(),

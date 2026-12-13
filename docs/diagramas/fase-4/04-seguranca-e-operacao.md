@@ -81,7 +81,7 @@ flowchart LR
     end
 
     subgraph OSDelivery[Entrega independente — Atendimento/OS]
-        OSRepo[autoflow-ordemservico<br/>Atendimento/OS]
+        OSRepo[autoflow<br/>Atendimento/OS]
         OSCI[Pipeline próprio<br/>build, testes e qualidade]
         OSArtifact[Artefato próprio]
         OSRepo --> OSCI --> OSArtifact

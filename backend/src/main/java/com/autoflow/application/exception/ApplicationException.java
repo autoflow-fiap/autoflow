@@ -28,6 +28,10 @@ public class ApplicationException extends RuntimeException {
         return forbidden("Acesso negado.");
     }
 
+    public static ApplicationException serviceUnavailable(String message) {
+        return new ApplicationException(ErrorType.SERVICE_UNAVAILABLE, message);
+    }
+
     public static ApplicationException unauthorized(String message) {
         return new ApplicationException(ErrorType.UNAUTHORIZED, message);
     }
@@ -37,6 +41,6 @@ public class ApplicationException extends RuntimeException {
     }
 
     public enum ErrorType {
-        BAD_REQUEST, NOT_FOUND, CONFLICT, FORBIDDEN, UNAUTHORIZED
+        BAD_REQUEST, NOT_FOUND, CONFLICT, FORBIDDEN, UNAUTHORIZED, SERVICE_UNAVAILABLE
     }
 }

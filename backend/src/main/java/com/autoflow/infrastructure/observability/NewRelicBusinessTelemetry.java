@@ -22,7 +22,7 @@ public class NewRelicBusinessTelemetry {
     private static final Logger log = LoggerFactory.getLogger(NewRelicBusinessTelemetry.class);
     private static final Set<String> ORDER_OPERATIONS = Set.of(
             "CriarOrdemServicoUseCaseImpl", "FinalizarDiagnosticoUseCaseImpl",
-            "FinalizarServicoUseCaseImpl", "EntregarOrdemServicoUseCaseImpl",
+            "FinalizarServicoUseCaseImpl", "EntregarOrdemServicoUseCaseImpl", "RegistrarEntregaOrdemServicoService",
             "IniciarDiagnosticoUseCaseImpl", "IniciarServicoUseCaseImpl");
     private final String environment;
     private final String serviceName;
@@ -61,7 +61,8 @@ public class NewRelicBusinessTelemetry {
         } else if ("FinalizarServicoUseCaseImpl".equals(operation)
                 && os.getFinalizadaEm() != null) {
             recordStage("EXECUCAO", os.getExecucaoIniciadaEm(), os.getFinalizadaEm());
-        } else if ("EntregarOrdemServicoUseCaseImpl".equals(operation)) {
+        } else if ("EntregarOrdemServicoUseCaseImpl".equals(operation)
+                || "RegistrarEntregaOrdemServicoService".equals(operation)) {
             recordStage("FINALIZACAO", os.getFinalizadaEm(), os.getEntregueEm());
         }
     }
@@ -110,7 +111,7 @@ public class NewRelicBusinessTelemetry {
             case "CriarOrdemServicoUseCaseImpl" -> "CREATE_ORDER";
             case "FinalizarDiagnosticoUseCaseImpl" -> "COMPLETE_DIAGNOSIS";
             case "FinalizarServicoUseCaseImpl" -> "COMPLETE_EXECUTION";
-            case "EntregarOrdemServicoUseCaseImpl" -> "DELIVER_ORDER";
+            case "EntregarOrdemServicoUseCaseImpl", "RegistrarEntregaOrdemServicoService" -> "DELIVER_ORDER";
             case "IniciarDiagnosticoUseCaseImpl" -> "START_DIAGNOSIS";
             case "IniciarServicoUseCaseImpl" -> "START_EXECUTION";
             default -> "ORDER_PROCESSING";

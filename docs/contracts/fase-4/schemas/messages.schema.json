@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:autoflow:fase-4:messages:v1",
   "title": "Envelope e contratos de mensagens assíncronas da Fase 4 do AutoFlow",
-  "description": "schemaVersion, aggregateVersion e publicationSequence são dimensões independentes. occurredAt é dado de auditoria, não uma chave de ordenação.",
+  "description": "versaoEsquema, versaoAgregado e sequenciaPublicacao s?o dimens?es independentes. ocorridoEm ? dado de auditoria, n?o uma chave de ordena??o.",
   "oneOf": [
     {
       "$ref": "#/$defs/executionDiagnosisStart"
@@ -61,44 +61,44 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "messageKind",
-        "messageType",
-        "schemaVersion",
-        "messageId",
-        "producer",
-        "osId",
-        "branchId",
+        "naturezaMensagem",
+        "tipoMensagem",
+        "versaoEsquema",
+        "idMensagem",
+        "servicoOrigem",
+        "ordemServicoId",
+        "filialId",
         "correlationId",
-        "causationId",
-        "sagaId",
-        "aggregateType",
-        "aggregateId",
-        "aggregateVersion",
-        "publicationSequence",
-        "occurredAt",
-        "payload"
+        "idCausadora",
+        "idSaga",
+        "tipoAgregado",
+        "idAgregado",
+        "versaoAgregado",
+        "sequenciaPublicacao",
+        "ocorridoEm",
+        "dados"
       ],
       "properties": {
-        "messageKind": {
+        "naturezaMensagem": {
           "type": "string",
           "enum": [
             "command",
             "event"
           ]
         },
-        "messageType": {
+        "tipoMensagem": {
           "type": "string"
         },
-        "schemaVersion": {
+        "versaoEsquema": {
           "type": "integer",
           "const": 1,
           "description": "Versão do contrato/schema; independente de aggregateVersion e publicationSequence."
         },
-        "messageId": {
+        "idMensagem": {
           "type": "string",
           "format": "uuid"
         },
-        "producer": {
+        "servicoOrigem": {
           "type": "string",
           "enum": [
             "atendimento",
@@ -106,11 +106,11 @@
             "execution"
           ]
         },
-        "osId": {
+        "ordemServicoId": {
           "type": "string",
           "format": "uuid"
         },
-        "branchId": {
+        "filialId": {
           "type": "string",
           "format": "uuid",
           "description": "Contexto de negócio não confiável até autorização pelo serviço proprietário receptor."
@@ -119,32 +119,32 @@
           "type": "string",
           "format": "uuid"
         },
-        "causationId": {
+        "idCausadora": {
           "type": "string",
           "format": "uuid"
         },
-        "sagaId": {
+        "idSaga": {
           "type": "string",
           "format": "uuid"
         },
-        "commitmentId": {
+        "idCompromisso": {
           "type": "string",
           "format": "uuid"
         },
-        "commitmentRevision": {
+        "revisaoCompromisso": {
           "type": "integer",
           "minimum": 1
         },
-        "closureId": {
+        "idFechamento": {
           "type": "string",
           "format": "uuid"
         },
-        "idempotencyKey": {
+        "chaveIdempotencia": {
           "type": "string",
           "minLength": 16,
           "maxLength": 128
         },
-        "aggregateType": {
+        "tipoAgregado": {
           "type": "string",
           "enum": [
             "serviceOrder",
@@ -156,26 +156,26 @@
             "paymentAttempt"
           ]
         },
-        "aggregateId": {
+        "idAgregado": {
           "type": "string",
           "format": "uuid"
         },
-        "aggregateVersion": {
+        "versaoAgregado": {
           "type": "integer",
           "minimum": 1,
           "description": "Versão do agregado de negócio confirmada no commit do produtor."
         },
-        "publicationSequence": {
+        "sequenciaPublicacao": {
           "type": "integer",
           "minimum": 1,
           "description": "Sequência monotônica da Outbox por produtor e identidade de agregado; consumidores não devem presumir ausência de lacunas nem entrega ordenada."
         },
-        "occurredAt": {
+        "ocorridoEm": {
           "type": "string",
           "format": "date-time",
           "description": "Timestamp UTC para auditoria; não garante ordenação."
         },
-        "payload": {
+        "dados": {
           "type": "object"
         }
       }
@@ -188,29 +188,29 @@
         {
           "type": "object",
           "properties": {
-            "messageKind": {
+            "naturezaMensagem": {
               "const": "command"
             },
-            "messageType": {
+            "tipoMensagem": {
               "const": "execution.diagnosis.start.v1"
             },
-            "producer": {
+            "servicoOrigem": {
               "const": "atendimento"
             },
-            "aggregateType": {
+            "tipoAgregado": {
               "const": "serviceOrder"
             },
-            "idempotencyKey": {
+            "chaveIdempotencia": {
               "type": "string"
             },
-            "payload": {
+            "dados": {
               "type": "object",
               "additionalProperties": false,
               "required": [
-                "diagnosisId"
+                "diagnosticoId"
               ],
               "properties": {
-                "diagnosisId": {
+                "diagnosticoId": {
                   "type": "string",
                   "format": "uuid"
                 }
@@ -218,7 +218,7 @@
             }
           },
           "required": [
-            "idempotencyKey"
+            "chaveIdempotencia"
           ]
         }
       ]
@@ -231,36 +231,36 @@
         {
           "type": "object",
           "properties": {
-            "messageKind": {
+            "naturezaMensagem": {
               "const": "event"
             },
-            "messageType": {
+            "tipoMensagem": {
               "const": "execution.diagnosis.started.v1"
             },
-            "producer": {
+            "servicoOrigem": {
               "const": "execution"
             },
-            "aggregateType": {
+            "tipoAgregado": {
               "const": "diagnosis"
             },
-            "payload": {
+            "dados": {
               "type": "object",
               "additionalProperties": false,
               "required": [
-                "diagnosisId",
-                "diagnosisRevision",
-                "startedAt"
+                "diagnosticoId",
+                "revisaoDiagnostico",
+                "iniciadoEm"
               ],
               "properties": {
-                "diagnosisId": {
+                "diagnosticoId": {
                   "type": "string",
                   "format": "uuid"
                 },
-                "diagnosisRevision": {
+                "revisaoDiagnostico": {
                   "type": "integer",
                   "minimum": 1
                 },
-                "startedAt": {
+                "iniciadoEm": {
                   "type": "string",
                   "format": "date-time"
                 }
@@ -278,82 +278,82 @@
         {
           "type": "object",
           "properties": {
-            "messageKind": {
+            "naturezaMensagem": {
               "const": "event"
             },
-            "messageType": {
+            "tipoMensagem": {
               "const": "execution.diagnosis.completed.v1"
             },
-            "producer": {
+            "servicoOrigem": {
               "const": "execution"
             },
-            "aggregateType": {
+            "tipoAgregado": {
               "const": "diagnosis"
             },
-            "payload": {
+            "dados": {
               "type": "object",
               "additionalProperties": false,
               "required": [
-                "diagnosisId",
-                "diagnosisRevision",
-                "reportReference",
-                "findings",
-                "proposedWork",
-                "completedAt"
+                "diagnosticoId",
+                "revisaoDiagnostico",
+                "referenciaLaudo",
+                "constatacoes",
+                "trabalhoProposto",
+                "concluidoEm"
               ],
               "properties": {
-                "diagnosisId": {
+                "diagnosticoId": {
                   "type": "string",
                   "format": "uuid"
                 },
-                "diagnosisRevision": {
+                "revisaoDiagnostico": {
                   "type": "integer",
                   "minimum": 1
                 },
-                "reportReference": {
+                "referenciaLaudo": {
                   "type": "string",
                   "minLength": 1
                 },
-                "findings": {
+                "constatacoes": {
                   "type": "string"
                 },
-                "proposedWork": {
+                "trabalhoProposto": {
                   "type": "array",
                   "minItems": 1,
                   "items": {
                     "type": "object",
                     "additionalProperties": false,
                     "required": [
-                      "catalogItemId",
-                      "descriptionSnapshot",
-                      "quantity",
-                      "referenceUnitAmount",
-                      "currency"
+                      "itemCatalogoId",
+                      "descricaoCongelada",
+                      "quantidade",
+                      "valorUnitarioReferencia",
+                      "moeda"
                     ],
                     "properties": {
-                      "catalogItemId": {
+                      "itemCatalogoId": {
                         "type": "string",
                         "format": "uuid"
                       },
-                      "descriptionSnapshot": {
+                      "descricaoCongelada": {
                         "type": "string"
                       },
-                      "quantity": {
+                      "quantidade": {
                         "type": "number",
                         "exclusiveMinimum": 0
                       },
-                      "referenceUnitAmount": {
+                      "valorUnitarioReferencia": {
                         "type": "string",
                         "pattern": "^\\d+\\.\\d{2}$"
                       },
-                      "currency": {
+                      "moeda": {
                         "type": "string",
                         "pattern": "^[A-Z]{3}$"
                       }
                     }
                   }
                 },
-                "completedAt": {
+                "concluidoEm": {
                   "type": "string",
                   "format": "date-time"
                 }
@@ -371,99 +371,99 @@
         {
           "type": "object",
           "properties": {
-            "messageKind": {
+            "naturezaMensagem": {
               "const": "command"
             },
-            "messageType": {
+            "tipoMensagem": {
               "const": "billing.quote.publish.v1"
             },
-            "producer": {
+            "servicoOrigem": {
               "const": "atendimento"
             },
-            "aggregateType": {
+            "tipoAgregado": {
               "const": "quote"
             },
-            "idempotencyKey": {
+            "chaveIdempotencia": {
               "type": "string"
             },
-            "payload": {
+            "dados": {
               "type": "object",
               "additionalProperties": false,
               "required": [
-                "quoteId",
-                "quoteRevision",
-                "kind",
-                "sourceReference",
-                "lines"
+                "idOrcamento",
+                "revisaoOrcamento",
+                "tipo",
+                "referenciaOrigem",
+                "linhas"
               ],
               "properties": {
-                "quoteId": {
+                "idOrcamento": {
                   "type": "string",
                   "format": "uuid"
                 },
-                "quoteRevision": {
+                "revisaoOrcamento": {
                   "type": "integer",
                   "minimum": 1
                 },
-                "kind": {
+                "tipo": {
                   "type": "string",
                   "enum": [
                     "MAIN",
                     "ADDITIONAL"
                   ]
                 },
-                "lines": {
+                "linhas": {
                   "type": "array",
                   "minItems": 1,
                   "items": {
                     "type": "object",
                     "additionalProperties": false,
                     "required": [
-                      "description",
-                      "quantity",
-                      "referenceUnitAmount",
-                      "currency"
+                      "descricao",
+                      "quantidade",
+                      "valorUnitarioReferencia",
+                      "moeda"
                     ],
                     "properties": {
-                      "description": {
+                      "descricao": {
                         "type": "string"
                       },
-                      "quantity": {
+                      "quantidade": {
                         "type": "number",
                         "exclusiveMinimum": 0
                       },
-                      "referenceUnitAmount": {
+                      "valorUnitarioReferencia": {
                         "type": "string",
                         "pattern": "^\\d+\\.\\d{2}$"
                       },
-                      "currency": {
+                      "moeda": {
                         "type": "string",
                         "pattern": "^[A-Z]{3}$"
                       }
                     }
                   }
                 },
-                "sourceReference": {
+                "referenciaOrigem": {
                   "type": "object",
                   "additionalProperties": false,
                   "required": [
-                    "kind",
-                    "id",
-                    "revision"
+                    "tipo",
+                    "identificador",
+                    "revisao"
                   ],
                   "properties": {
-                    "kind": {
+                    "tipo": {
                       "type": "string",
                       "enum": [
                         "DIAGNOSIS",
                         "ADDITIONAL_WORK"
                       ]
                     },
-                    "id": {
+                    "identificador": {
                       "type": "string",
                       "format": "uuid"
                     },
-                    "revision": {
+                    "revisao": {
                       "type": "integer",
                       "minimum": 1
                     }
@@ -473,31 +473,31 @@
             }
           },
           "required": [
-            "idempotencyKey"
+            "chaveIdempotencia"
           ],
           "allOf": [
             {
               "if": {
                 "properties": {
-                  "payload": {
+                  "dados": {
                     "properties": {
-                      "kind": {
+                      "tipo": {
                         "const": "MAIN"
                       }
                     }
                   }
                 },
                 "required": [
-                  "payload"
+                  "dados"
                 ]
               },
               "then": {
                 "properties": {
-                  "payload": {
+                  "dados": {
                     "properties": {
-                      "sourceReference": {
+                      "referenciaOrigem": {
                         "properties": {
-                          "kind": {
+                          "tipo": {
                             "const": "DIAGNOSIS"
                           }
                         }
@@ -510,25 +510,25 @@
             {
               "if": {
                 "properties": {
-                  "payload": {
+                  "dados": {
                     "properties": {
-                      "kind": {
+                      "tipo": {
                         "const": "ADDITIONAL"
                       }
                     }
                   }
                 },
                 "required": [
-                  "payload"
+                  "dados"
                 ]
               },
               "then": {
                 "properties": {
-                  "payload": {
+                  "dados": {
                     "properties": {
-                      "sourceReference": {
+                      "referenciaOrigem": {
                         "properties": {
-                          "kind": {
+                          "tipo": {
                             "const": "ADDITIONAL_WORK"
                           }
                         }
@@ -550,39 +550,39 @@
         {
           "type": "object",
           "properties": {
-            "messageKind": {
+            "naturezaMensagem": {
               "const": "event"
             },
-            "messageType": {
+            "tipoMensagem": {
               "const": "billing.quote.available.v1"
             },
-            "producer": {
+            "servicoOrigem": {
               "const": "billing"
             },
-            "aggregateType": {
+            "tipoAgregado": {
               "const": "quote"
             },
-            "payload": {
+            "dados": {
               "type": "object",
               "additionalProperties": false,
               "required": [
-                "quoteId",
-                "quoteRevision",
-                "kind",
+                "idOrcamento",
+                "revisaoOrcamento",
+                "tipo",
                 "total",
-                "currency",
-                "availableAt"
+                "moeda",
+                "disponivelEm"
               ],
               "properties": {
-                "quoteId": {
+                "idOrcamento": {
                   "type": "string",
                   "format": "uuid"
                 },
-                "quoteRevision": {
+                "revisaoOrcamento": {
                   "type": "integer",
                   "minimum": 1
                 },
-                "kind": {
+                "tipo": {
                   "type": "string",
                   "enum": [
                     "MAIN",
@@ -593,11 +593,11 @@
                   "type": "string",
                   "pattern": "^\\d+\\.\\d{2}$"
                 },
-                "currency": {
+                "moeda": {
                   "type": "string",
                   "pattern": "^[A-Z]{3}$"
                 },
-                "availableAt": {
+                "disponivelEm": {
                   "type": "string",
                   "format": "date-time"
                 }
@@ -615,65 +615,65 @@
         {
           "type": "object",
           "properties": {
-            "messageKind": {
+            "naturezaMensagem": {
               "const": "event"
             },
-            "messageType": {
+            "tipoMensagem": {
               "const": "billing.quote.decision-recorded.v1"
             },
-            "producer": {
+            "servicoOrigem": {
               "const": "billing"
             },
-            "aggregateType": {
+            "tipoAgregado": {
               "const": "quote"
             },
-            "payload": {
+            "dados": {
               "type": "object",
               "additionalProperties": false,
               "required": [
-                "decisionId",
-                "quoteId",
-                "quoteRevision",
-                "decision",
-                "decidedAt",
-                "commitmentId",
-                "commitmentRevision"
+                "idDecisao",
+                "idOrcamento",
+                "revisaoOrcamento",
+                "decisao",
+                "decididoEm",
+                "idCompromisso",
+                "revisaoCompromisso"
               ],
               "properties": {
-                "decisionId": {
+                "idDecisao": {
                   "type": "string",
                   "format": "uuid"
                 },
-                "quoteId": {
+                "idOrcamento": {
                   "type": "string",
                   "format": "uuid"
                 },
-                "quoteRevision": {
+                "revisaoOrcamento": {
                   "type": "integer",
                   "minimum": 1
                 },
-                "decision": {
+                "decisao": {
                   "type": "string",
                   "enum": [
                     "APPROVE",
                     "REJECT"
                   ]
                 },
-                "commitmentId": {
+                "idCompromisso": {
                   "type": [
                     "string",
                     "null"
                   ],
                   "format": "uuid"
                 },
-                "commitmentRevision": {
+                "revisaoCompromisso": {
                   "type": [
                     "integer",
                     "null"
                   ],
                   "minimum": 1
                 },
-                "decidedAt": {
+                "decididoEm": {
                   "type": "string",
                   "format": "date-time"
                 }
@@ -684,26 +684,26 @@
             {
               "if": {
                 "properties": {
-                  "payload": {
+                  "dados": {
                     "properties": {
-                      "decision": {
+                      "decisao": {
                         "const": "APPROVE"
                       }
                     }
                   }
                 },
                 "required": [
-                  "payload"
+                  "dados"
                 ]
               },
               "then": {
                 "properties": {
-                  "payload": {
+                  "dados": {
                     "properties": {
-                      "commitmentId": {
+                      "idCompromisso": {
                         "type": "string"
                       },
-                      "commitmentRevision": {
+                      "revisaoCompromisso": {
                         "type": "integer"
                       }
                     }
@@ -714,26 +714,26 @@
             {
               "if": {
                 "properties": {
-                  "payload": {
+                  "dados": {
                     "properties": {
-                      "decision": {
+                      "decisao": {
                         "const": "REJECT"
                       }
                     }
                   }
                 },
                 "required": [
-                  "payload"
+                  "dados"
                 ]
               },
               "then": {
                 "properties": {
-                  "payload": {
+                  "dados": {
                     "properties": {
-                      "commitmentId": {
+                      "idCompromisso": {
                         "type": "null"
                       },
-                      "commitmentRevision": {
+                      "revisaoCompromisso": {
                         "type": "null"
                       }
                     }
@@ -753,72 +753,72 @@
         {
           "type": "object",
           "properties": {
-            "messageKind": {
+            "naturezaMensagem": {
               "const": "command"
             },
-            "messageType": {
+            "tipoMensagem": {
               "const": "execution.commitment.prepare.v1"
             },
-            "producer": {
+            "servicoOrigem": {
               "const": "atendimento"
             },
-            "aggregateType": {
+            "tipoAgregado": {
               "const": "commitment"
             },
-            "idempotencyKey": {
+            "chaveIdempotencia": {
               "type": "string"
             },
-            "commitmentId": {
+            "idCompromisso": {
               "type": "string",
               "format": "uuid"
             },
-            "commitmentRevision": {
+            "revisaoCompromisso": {
               "type": "integer",
               "minimum": 1
             },
-            "payload": {
+            "dados": {
               "type": "object",
               "additionalProperties": false,
               "required": [
-                "reservationId",
-                "quoteId",
-                "quoteRevision",
-                "lines"
+                "idReserva",
+                "idOrcamento",
+                "revisaoOrcamento",
+                "linhas"
               ],
               "properties": {
-                "reservationId": {
+                "idReserva": {
                   "type": "string",
                   "format": "uuid"
                 },
-                "quoteId": {
+                "idOrcamento": {
                   "type": "string",
                   "format": "uuid"
                 },
-                "quoteRevision": {
+                "revisaoOrcamento": {
                   "type": "integer",
                   "minimum": 1
                 },
-                "lines": {
+                "linhas": {
                   "type": "array",
                   "minItems": 1,
                   "items": {
                     "type": "object",
                     "additionalProperties": false,
                     "required": [
-                      "workItemId",
-                      "catalogItemId",
-                      "quantity"
+                      "idItemTrabalho",
+                      "itemCatalogoId",
+                      "quantidade"
                     ],
                     "properties": {
-                      "workItemId": {
+                      "idItemTrabalho": {
                         "type": "string",
                         "format": "uuid"
                       },
-                      "catalogItemId": {
+                      "itemCatalogoId": {
                         "type": "string",
                         "format": "uuid"
                       },
-                      "quantity": {
+                      "quantidade": {
                         "type": "number",
                         "exclusiveMinimum": 0
                       }
@@ -829,9 +829,9 @@
             }
           },
           "required": [
-            "commitmentId",
-            "commitmentRevision",
-            "idempotencyKey"
+            "idCompromisso",
+            "revisaoCompromisso",
+            "chaveIdempotencia"
           ]
         }
       ]
@@ -844,49 +844,49 @@
         {
           "type": "object",
           "properties": {
-            "messageKind": {
+            "naturezaMensagem": {
               "const": "event"
             },
-            "messageType": {
+            "tipoMensagem": {
               "const": "execution.commitment.preparation-result.v1"
             },
-            "producer": {
+            "servicoOrigem": {
               "const": "execution"
             },
-            "aggregateType": {
+            "tipoAgregado": {
               "const": "reservation"
             },
-            "commitmentId": {
+            "idCompromisso": {
               "type": "string",
               "format": "uuid"
             },
-            "commitmentRevision": {
+            "revisaoCompromisso": {
               "type": "integer",
               "minimum": 1
             },
-            "payload": {
+            "dados": {
               "type": "object",
               "additionalProperties": false,
               "required": [
-                "reservationId",
-                "outcome",
-                "allocations",
-                "confirmedAt",
-                "reasonCode"
+                "idReserva",
+                "resultado",
+                "alocacoes",
+                "confirmadoEm",
+                "codigoMotivo"
               ],
               "properties": {
-                "reservationId": {
+                "idReserva": {
                   "type": "string",
                   "format": "uuid"
                 },
-                "outcome": {
+                "resultado": {
                   "type": "string",
                   "enum": [
                     "PREPARED",
                     "REJECTED"
                   ]
                 },
-                "reasonCode": {
+                "codigoMotivo": {
                   "type": [
                     "string",
                     "null"
@@ -897,33 +897,33 @@
                     null
                   ]
                 },
-                "allocations": {
+                "alocacoes": {
                   "type": "array",
                   "items": {
                     "type": "object",
                     "additionalProperties": false,
                     "required": [
-                      "workItemId",
-                      "inventoryItemId",
-                      "quantity"
+                      "idItemTrabalho",
+                      "itemEstoqueId",
+                      "quantidade"
                     ],
                     "properties": {
-                      "workItemId": {
+                      "idItemTrabalho": {
                         "type": "string",
                         "format": "uuid"
                       },
-                      "inventoryItemId": {
+                      "itemEstoqueId": {
                         "type": "string",
                         "format": "uuid"
                       },
-                      "quantity": {
+                      "quantidade": {
                         "type": "number",
                         "exclusiveMinimum": 0
                       }
                     }
                   }
                 },
-                "confirmedAt": {
+                "confirmadoEm": {
                   "type": "string",
                   "format": "date-time"
                 }
@@ -931,33 +931,33 @@
             }
           },
           "required": [
-            "commitmentId",
-            "commitmentRevision"
+            "idCompromisso",
+            "revisaoCompromisso"
           ],
           "allOf": [
             {
               "if": {
                 "properties": {
-                  "payload": {
+                  "dados": {
                     "properties": {
-                      "outcome": {
+                      "resultado": {
                         "const": "PREPARED"
                       }
                     }
                   }
                 },
                 "required": [
-                  "payload"
+                  "dados"
                 ]
               },
               "then": {
                 "properties": {
-                  "payload": {
+                  "dados": {
                     "properties": {
-                      "reasonCode": {
+                      "codigoMotivo": {
                         "type": "null"
                       },
-                      "allocations": {
+                      "alocacoes": {
                         "minItems": 1
                       }
                     }
@@ -968,26 +968,26 @@
             {
               "if": {
                 "properties": {
-                  "payload": {
+                  "dados": {
                     "properties": {
-                      "outcome": {
+                      "resultado": {
                         "const": "REJECTED"
                       }
                     }
                   }
                 },
                 "required": [
-                  "payload"
+                  "dados"
                 ]
               },
               "then": {
                 "properties": {
-                  "payload": {
+                  "dados": {
                     "properties": {
-                      "reasonCode": {
+                      "codigoMotivo": {
                         "type": "string"
                       },
-                      "allocations": {
+                      "alocacoes": {
                         "maxItems": 0
                       }
                     }
@@ -1007,42 +1007,42 @@
         {
           "type": "object",
           "properties": {
-            "messageKind": {
+            "naturezaMensagem": {
               "const": "command"
             },
-            "messageType": {
+            "tipoMensagem": {
               "const": "execution.reservation.release.v1"
             },
-            "producer": {
+            "servicoOrigem": {
               "const": "atendimento"
             },
-            "aggregateType": {
+            "tipoAgregado": {
               "const": "reservation"
             },
-            "idempotencyKey": {
+            "chaveIdempotencia": {
               "type": "string"
             },
-            "commitmentId": {
+            "idCompromisso": {
               "type": "string",
               "format": "uuid"
             },
-            "commitmentRevision": {
+            "revisaoCompromisso": {
               "type": "integer",
               "minimum": 1
             },
-            "payload": {
+            "dados": {
               "type": "object",
               "additionalProperties": false,
               "required": [
-                "reservationId",
-                "reasonCode"
+                "idReserva",
+                "codigoMotivo"
               ],
               "properties": {
-                "reservationId": {
+                "idReserva": {
                   "type": "string",
                   "format": "uuid"
                 },
-                "reasonCode": {
+                "codigoMotivo": {
                   "type": "string",
                   "enum": [
                     "DEFINITIVE_ABORT_BEFORE_WORK"
@@ -1052,9 +1052,9 @@
             }
           },
           "required": [
-            "commitmentId",
-            "commitmentRevision",
-            "idempotencyKey"
+            "idCompromisso",
+            "revisaoCompromisso",
+            "chaveIdempotencia"
           ]
         }
       ]
@@ -1067,48 +1067,48 @@
         {
           "type": "object",
           "properties": {
-            "messageKind": {
+            "naturezaMensagem": {
               "const": "event"
             },
-            "messageType": {
+            "tipoMensagem": {
               "const": "execution.reservation.release-result.v1"
             },
-            "producer": {
+            "servicoOrigem": {
               "const": "execution"
             },
-            "aggregateType": {
+            "tipoAgregado": {
               "const": "reservation"
             },
-            "commitmentId": {
+            "idCompromisso": {
               "type": "string",
               "format": "uuid"
             },
-            "commitmentRevision": {
+            "revisaoCompromisso": {
               "type": "integer",
               "minimum": 1
             },
-            "payload": {
+            "dados": {
               "type": "object",
               "additionalProperties": false,
               "required": [
-                "reservationId",
-                "outcome",
-                "confirmedAt",
-                "reasonCode"
+                "idReserva",
+                "resultado",
+                "confirmadoEm",
+                "codigoMotivo"
               ],
               "properties": {
-                "reservationId": {
+                "idReserva": {
                   "type": "string",
                   "format": "uuid"
                 },
-                "outcome": {
+                "resultado": {
                   "type": "string",
                   "enum": [
                     "RELEASED",
                     "REJECTED"
                   ]
                 },
-                "reasonCode": {
+                "codigoMotivo": {
                   "type": [
                     "string",
                     "null"
@@ -1120,7 +1120,7 @@
                     null
                   ]
                 },
-                "confirmedAt": {
+                "confirmadoEm": {
                   "type": "string",
                   "format": "date-time"
                 }
@@ -1128,30 +1128,30 @@
             }
           },
           "required": [
-            "commitmentId",
-            "commitmentRevision"
+            "idCompromisso",
+            "revisaoCompromisso"
           ],
           "allOf": [
             {
               "if": {
                 "properties": {
-                  "payload": {
+                  "dados": {
                     "properties": {
-                      "outcome": {
+                      "resultado": {
                         "const": "RELEASED"
                       }
                     }
                   }
                 },
                 "required": [
-                  "payload"
+                  "dados"
                 ]
               },
               "then": {
                 "properties": {
-                  "payload": {
+                  "dados": {
                     "properties": {
-                      "reasonCode": {
+                      "codigoMotivo": {
                         "type": "null"
                       }
                     }
@@ -1162,23 +1162,23 @@
             {
               "if": {
                 "properties": {
-                  "payload": {
+                  "dados": {
                     "properties": {
-                      "outcome": {
+                      "resultado": {
                         "const": "REJECTED"
                       }
                     }
                   }
                 },
                 "required": [
-                  "payload"
+                  "dados"
                 ]
               },
               "then": {
                 "properties": {
-                  "payload": {
+                  "dados": {
                     "properties": {
-                      "reasonCode": {
+                      "codigoMotivo": {
                         "type": "string"
                       }
                     }
@@ -1198,57 +1198,57 @@
         {
           "type": "object",
           "properties": {
-            "messageKind": {
+            "naturezaMensagem": {
               "const": "event"
             },
-            "messageType": {
+            "tipoMensagem": {
               "const": "execution.work.started.v1"
             },
-            "producer": {
+            "servicoOrigem": {
               "const": "execution"
             },
-            "aggregateType": {
+            "tipoAgregado": {
               "const": "commitment"
             },
-            "commitmentId": {
+            "idCompromisso": {
               "type": "string",
               "format": "uuid"
             },
-            "commitmentRevision": {
+            "revisaoCompromisso": {
               "type": "integer",
               "minimum": 1
             },
-            "payload": {
+            "dados": {
               "type": "object",
               "additionalProperties": false,
               "required": [
-                "startId",
-                "workItemId",
-                "startedAt",
-                "firstPhysicalStart"
+                "idInicio",
+                "idItemTrabalho",
+                "iniciadoEm",
+                "primeiroInicioFisico"
               ],
               "properties": {
-                "startId": {
+                "idInicio": {
                   "type": "string",
                   "format": "uuid"
                 },
-                "workItemId": {
+                "idItemTrabalho": {
                   "type": "string",
                   "format": "uuid"
                 },
-                "startedAt": {
+                "iniciadoEm": {
                   "type": "string",
                   "format": "date-time"
                 },
-                "firstPhysicalStart": {
+                "primeiroInicioFisico": {
                   "type": "boolean"
                 }
               }
             }
           },
           "required": [
-            "commitmentId",
-            "commitmentRevision"
+            "idCompromisso",
+            "revisaoCompromisso"
           ]
         }
       ]
@@ -1261,62 +1261,62 @@
         {
           "type": "object",
           "properties": {
-            "messageKind": {
+            "naturezaMensagem": {
               "const": "event"
             },
-            "messageType": {
+            "tipoMensagem": {
               "const": "execution.inventory.consumed.v1"
             },
-            "producer": {
+            "servicoOrigem": {
               "const": "execution"
             },
-            "aggregateType": {
+            "tipoAgregado": {
               "const": "commitment"
             },
-            "commitmentId": {
+            "idCompromisso": {
               "type": "string",
               "format": "uuid"
             },
-            "commitmentRevision": {
+            "revisaoCompromisso": {
               "type": "integer",
               "minimum": 1
             },
-            "payload": {
+            "dados": {
               "type": "object",
               "additionalProperties": false,
               "required": [
-                "consumptionId",
-                "items",
-                "consumedAt"
+                "idConsumo",
+                "itens",
+                "consumidoEm"
               ],
               "properties": {
-                "consumptionId": {
+                "idConsumo": {
                   "type": "string",
                   "format": "uuid"
                 },
-                "items": {
+                "itens": {
                   "type": "array",
                   "minItems": 1,
                   "items": {
                     "type": "object",
                     "additionalProperties": false,
                     "required": [
-                      "inventoryItemId",
-                      "quantity"
+                      "itemEstoqueId",
+                      "quantidade"
                     ],
                     "properties": {
-                      "inventoryItemId": {
+                      "itemEstoqueId": {
                         "type": "string",
                         "format": "uuid"
                       },
-                      "quantity": {
+                      "quantidade": {
                         "type": "number",
                         "exclusiveMinimum": 0
                       }
                     }
                   }
                 },
-                "consumedAt": {
+                "consumidoEm": {
                   "type": "string",
                   "format": "date-time"
                 }
@@ -1324,8 +1324,8 @@
             }
           },
           "required": [
-            "commitmentId",
-            "commitmentRevision"
+            "idCompromisso",
+            "revisaoCompromisso"
           ]
         }
       ]
@@ -1338,62 +1338,62 @@
         {
           "type": "object",
           "properties": {
-            "messageKind": {
+            "naturezaMensagem": {
               "const": "event"
             },
-            "messageType": {
+            "tipoMensagem": {
               "const": "execution.commitment.completed.v1"
             },
-            "producer": {
+            "servicoOrigem": {
               "const": "execution"
             },
-            "aggregateType": {
+            "tipoAgregado": {
               "const": "commitment"
             },
-            "commitmentId": {
+            "idCompromisso": {
               "type": "string",
               "format": "uuid"
             },
-            "commitmentRevision": {
+            "revisaoCompromisso": {
               "type": "integer",
               "minimum": 1
             },
-            "payload": {
+            "dados": {
               "type": "object",
               "additionalProperties": false,
               "required": [
-                "completionId",
-                "reservationId",
-                "evidence",
-                "completedAt"
+                "idConclusao",
+                "idReserva",
+                "evidencias",
+                "concluidoEm"
               ],
               "properties": {
-                "completionId": {
+                "idConclusao": {
                   "type": "string",
                   "format": "uuid"
                 },
-                "reservationId": {
+                "idReserva": {
                   "type": "string",
                   "format": "uuid"
                 },
-                "evidence": {
+                "evidencias": {
                   "type": "array",
                   "minItems": 1,
                   "items": {
                     "type": "object",
                     "additionalProperties": false,
                     "required": [
-                      "evidenceId",
-                      "kind",
-                      "reference",
-                      "capturedAt"
+                      "idEvidencia",
+                      "tipo",
+                      "referencia",
+                      "capturadoEm"
                     ],
                     "properties": {
-                      "evidenceId": {
+                      "idEvidencia": {
                         "type": "string",
                         "format": "uuid"
                       },
-                      "kind": {
+                      "tipo": {
                         "type": "string",
                         "enum": [
                           "WORK_REPORT",
@@ -1401,18 +1401,18 @@
                           "PHOTO_REFERENCE"
                         ]
                       },
-                      "reference": {
+                      "referencia": {
                         "type": "string",
                         "minLength": 1
                       },
-                      "capturedAt": {
+                      "capturadoEm": {
                         "type": "string",
                         "format": "date-time"
                       }
                     }
                   }
                 },
-                "completedAt": {
+                "concluidoEm": {
                   "type": "string",
                   "format": "date-time"
                 }
@@ -1420,8 +1420,8 @@
             }
           },
           "required": [
-            "commitmentId",
-            "commitmentRevision"
+            "idCompromisso",
+            "revisaoCompromisso"
           ]
         }
       ]
@@ -1434,58 +1434,58 @@
         {
           "type": "object",
           "properties": {
-            "messageKind": {
+            "naturezaMensagem": {
               "const": "command"
             },
-            "messageType": {
+            "tipoMensagem": {
               "const": "billing.closure.freeze.v1"
             },
-            "producer": {
+            "servicoOrigem": {
               "const": "atendimento"
             },
-            "aggregateType": {
+            "tipoAgregado": {
               "const": "serviceOrder"
             },
-            "closureId": {
+            "idFechamento": {
               "type": "string",
               "format": "uuid"
             },
-            "idempotencyKey": {
+            "chaveIdempotencia": {
               "type": "string"
             },
-            "payload": {
+            "dados": {
               "type": "object",
               "additionalProperties": false,
               "required": [
-                "expectedCommitments"
+                "compromissosEsperados"
               ],
               "properties": {
-                "expectedCommitments": {
+                "compromissosEsperados": {
                   "type": "array",
                   "minItems": 1,
                   "items": {
                     "type": "object",
                     "additionalProperties": false,
                     "required": [
-                      "commitmentId",
-                      "commitmentRevision",
-                      "quoteId",
-                      "quoteRevision"
+                      "idCompromisso",
+                      "revisaoCompromisso",
+                      "idOrcamento",
+                      "revisaoOrcamento"
                     ],
                     "properties": {
-                      "commitmentId": {
+                      "idCompromisso": {
                         "type": "string",
                         "format": "uuid"
                       },
-                      "commitmentRevision": {
+                      "revisaoCompromisso": {
                         "type": "integer",
                         "minimum": 1
                       },
-                      "quoteId": {
+                      "idOrcamento": {
                         "type": "string",
                         "format": "uuid"
                       },
-                      "quoteRevision": {
+                      "revisaoOrcamento": {
                         "type": "integer",
                         "minimum": 1
                       }
@@ -1496,8 +1496,8 @@
             }
           },
           "required": [
-            "closureId",
-            "idempotencyKey"
+            "idFechamento",
+            "chaveIdempotencia"
           ]
         }
       ]
@@ -1510,35 +1510,35 @@
         {
           "type": "object",
           "properties": {
-            "messageKind": {
+            "naturezaMensagem": {
               "const": "event"
             },
-            "messageType": {
+            "tipoMensagem": {
               "const": "billing.closure.result.v1"
             },
-            "producer": {
+            "servicoOrigem": {
               "const": "billing"
             },
-            "aggregateType": {
+            "tipoAgregado": {
               "const": "serviceOrder"
             },
-            "closureId": {
+            "idFechamento": {
               "type": "string",
               "format": "uuid"
             },
-            "payload": {
+            "dados": {
               "type": "object",
               "additionalProperties": false,
               "required": [
-                "outcome",
-                "reasonCode",
-                "obligationId",
-                "amount",
-                "currency",
-                "confirmedAt"
+                "resultado",
+                "codigoMotivo",
+                "idObrigacao",
+                "valor",
+                "moeda",
+                "confirmadoEm"
               ],
               "properties": {
-                "outcome": {
+                "resultado": {
                   "type": "string",
                   "enum": [
                     "CONFIRMED",
@@ -1546,7 +1546,7 @@
                     "DEFERRED"
                   ]
                 },
-                "reasonCode": {
+                "codigoMotivo": {
                   "type": [
                     "string",
                     "null"
@@ -1559,28 +1559,28 @@
                     null
                   ]
                 },
-                "obligationId": {
+                "idObrigacao": {
                   "type": [
                     "string",
                     "null"
                   ],
                   "format": "uuid"
                 },
-                "amount": {
+                "valor": {
                   "type": [
                     "string",
                     "null"
                   ],
                   "pattern": "^\\d+\\.\\d{2}$"
                 },
-                "currency": {
+                "moeda": {
                   "type": [
                     "string",
                     "null"
                   ],
                   "pattern": "^[A-Z]{3}$"
                 },
-                "confirmedAt": {
+                "confirmadoEm": {
                   "type": [
                     "string",
                     "null"
@@ -1591,41 +1591,41 @@
             }
           },
           "required": [
-            "closureId"
+            "idFechamento"
           ],
           "allOf": [
             {
               "if": {
                 "properties": {
-                  "payload": {
+                  "dados": {
                     "properties": {
-                      "outcome": {
+                      "resultado": {
                         "const": "CONFIRMED"
                       }
                     }
                   }
                 },
                 "required": [
-                  "payload"
+                  "dados"
                 ]
               },
               "then": {
                 "properties": {
-                  "payload": {
+                  "dados": {
                     "properties": {
-                      "reasonCode": {
+                      "codigoMotivo": {
                         "type": "null"
                       },
-                      "obligationId": {
+                      "idObrigacao": {
                         "type": "string"
                       },
-                      "amount": {
+                      "valor": {
                         "type": "string"
                       },
-                      "currency": {
+                      "moeda": {
                         "type": "string"
                       },
-                      "confirmedAt": {
+                      "confirmadoEm": {
                         "type": "string"
                       }
                     }
@@ -1636,9 +1636,9 @@
             {
               "if": {
                 "properties": {
-                  "payload": {
+                  "dados": {
                     "properties": {
-                      "outcome": {
+                      "resultado": {
                         "enum": [
                           "CONFLICTED",
                           "DEFERRED"
@@ -1648,23 +1648,23 @@
                   }
                 },
                 "required": [
-                  "payload"
+                  "dados"
                 ]
               },
               "then": {
                 "properties": {
-                  "payload": {
+                  "dados": {
                     "properties": {
-                      "obligationId": {
+                      "idObrigacao": {
                         "type": "null"
                       },
-                      "amount": {
+                      "valor": {
                         "type": "null"
                       },
-                      "currency": {
+                      "moeda": {
                         "type": "null"
                       },
-                      "confirmedAt": {
+                      "confirmadoEm": {
                         "type": "null"
                       }
                     }
@@ -1684,39 +1684,39 @@
         {
           "type": "object",
           "properties": {
-            "messageKind": {
+            "naturezaMensagem": {
               "const": "event"
             },
-            "messageType": {
+            "tipoMensagem": {
               "const": "billing.payment.outcome.v1"
             },
-            "producer": {
+            "servicoOrigem": {
               "const": "billing"
             },
-            "aggregateType": {
+            "tipoAgregado": {
               "const": "paymentAttempt"
             },
-            "payload": {
+            "dados": {
               "type": "object",
               "additionalProperties": false,
               "required": [
-                "paymentAttemptId",
-                "obligationId",
-                "outcome",
-                "amount",
-                "currency",
-                "changedAt"
+                "idTentativaPagamento",
+                "idObrigacao",
+                "resultado",
+                "valor",
+                "moeda",
+                "alteradoEm"
               ],
               "properties": {
-                "paymentAttemptId": {
+                "idTentativaPagamento": {
                   "type": "string",
                   "format": "uuid"
                 },
-                "obligationId": {
+                "idObrigacao": {
                   "type": "string",
                   "format": "uuid"
                 },
-                "outcome": {
+                "resultado": {
                   "type": "string",
                   "enum": [
                     "PENDING",
@@ -1726,15 +1726,15 @@
                     "RECONCILIATION_REQUIRED"
                   ]
                 },
-                "amount": {
+                "valor": {
                   "type": "string",
                   "pattern": "^\\d+\\.\\d{2}$"
                 },
-                "currency": {
+                "moeda": {
                   "type": "string",
                   "pattern": "^[A-Z]{3}$"
                 },
-                "changedAt": {
+                "alteradoEm": {
                   "type": "string",
                   "format": "date-time"
                 }
@@ -1752,88 +1752,88 @@
         {
           "type": "object",
           "properties": {
-            "messageKind": {
+            "naturezaMensagem": {
               "const": "event"
             },
-            "messageType": {
+            "tipoMensagem": {
               "const": "execution.additional-work.proposed.v1"
             },
-            "producer": {
+            "servicoOrigem": {
               "const": "execution"
             },
-            "aggregateType": {
+            "tipoAgregado": {
               "const": "diagnosis"
             },
-            "payload": {
+            "dados": {
               "type": "object",
               "additionalProperties": false,
               "required": [
-                "additionalRequestId",
-                "additionalRevision",
-                "diagnosisId",
-                "diagnosisRevision",
-                "reason",
-                "proposedWork",
-                "proposedAt"
+                "idSolicitacaoAdicional",
+                "revisaoAdicional",
+                "diagnosticoId",
+                "revisaoDiagnostico",
+                "motivo",
+                "trabalhoProposto",
+                "propostoEm"
               ],
               "properties": {
-                "additionalRequestId": {
+                "idSolicitacaoAdicional": {
                   "type": "string",
                   "format": "uuid"
                 },
-                "additionalRevision": {
+                "revisaoAdicional": {
                   "type": "integer",
                   "minimum": 1
                 },
-                "diagnosisId": {
+                "diagnosticoId": {
                   "type": "string",
                   "format": "uuid"
                 },
-                "diagnosisRevision": {
+                "revisaoDiagnostico": {
                   "type": "integer",
                   "minimum": 1
                 },
-                "reason": {
+                "motivo": {
                   "type": "string",
                   "minLength": 1
                 },
-                "proposedWork": {
+                "trabalhoProposto": {
                   "type": "array",
                   "minItems": 1,
                   "items": {
                     "type": "object",
                     "additionalProperties": false,
                     "required": [
-                      "catalogItemId",
-                      "descriptionSnapshot",
-                      "quantity",
-                      "referenceUnitAmount",
-                      "currency"
+                      "itemCatalogoId",
+                      "descricaoCongelada",
+                      "quantidade",
+                      "valorUnitarioReferencia",
+                      "moeda"
                     ],
                     "properties": {
-                      "catalogItemId": {
+                      "itemCatalogoId": {
                         "type": "string",
                         "format": "uuid"
                       },
-                      "descriptionSnapshot": {
+                      "descricaoCongelada": {
                         "type": "string"
                       },
-                      "quantity": {
+                      "quantidade": {
                         "type": "number",
                         "exclusiveMinimum": 0
                       },
-                      "referenceUnitAmount": {
+                      "valorUnitarioReferencia": {
                         "type": "string",
                         "pattern": "^\\d+\\.\\d{2}$"
                       },
-                      "currency": {
+                      "moeda": {
                         "type": "string",
                         "pattern": "^[A-Z]{3}$"
                       }
                     }
                   }
                 },
-                "proposedAt": {
+                "propostoEm": {
                   "type": "string",
                   "format": "date-time"
                 }

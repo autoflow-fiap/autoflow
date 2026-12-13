@@ -6,10 +6,9 @@ Documento operacional inicial para a frente de infraestrutura. Descreve o que es
 
 | Repositório | Responsabilidade do serviço ou plataforma | Aplicação / dados |
 | --- | --- | --- |
-| `autoflow-ordemservico` | Atendimento/OS, status oficial e coordenador interno da Saga | Atendimento é dono do seu banco PostgreSQL e das migrations em `backend/src/main/resources/db/migration/fase4/`. |
+| `autoflow` | Atendimento/OS, status oficial e coordenador interno da Saga | Atendimento é dono do seu banco PostgreSQL e das migrations em `backend/src/main/resources/db/migration/fase4/`. |
 | `autoflow-billing` | Orçamento, decisões comerciais, cobrança e fatos financeiros | Billing é dono do seu banco PostgreSQL e das migrations em `backend/src/main/resources/db/migration/fase4/`. |
 | `autoflow-execucao` | Diagnóstico, reparo, peças, insumos e execução operacional | Execution é dono dos modelos/tabelas DynamoDB e seus adaptadores; chaves e índices ainda não foram modelados. |
-| `autoflow` | Baseline funcional Fase 3 preservada, frontend Angular e Compose legado; contém o Compose local de dependências da Fase 4 | O backend legado não foi removido nem declarado como extraído. |
 | `autoflow-infra` | Plataforma AWS compartilhada: rede/EKS, API Gateway e configuração operacional New Relic | Ownership operacional do colega responsável por infraestrutura. |
 | `autoflow-db` | Infraestrutura relacional existente, atualmente ligada ao RDS da baseline | Não define schema comum para todos os serviços; schema/migrations pertencem a cada serviço. |
 | `autoflow-lambda` | Autenticação existente e emissão JWT | Integração final de autenticação entre APIs segue pendente. |
@@ -24,7 +23,7 @@ Cada serviço terá seu código, persistência, artefato, pipeline e infraestrut
 | Repositório / worktree | Branch desta fundação | SHA-base exato | Situação/dependência |
 | --- | --- | --- | --- |
 | `autoflow` — `F:\dev\FIAP-POS-ARCH\autoflow-f4-08-local-foundation` | `feature/f4-08-local-foundation` | `fcd82396bc765f1213e9dab88247221c227ae367` | Baseia-se no commit publicado dos contratos F4-02 enquanto PRs documentais seguem independentes. |
-| `autoflow-ordemservico` — `F:\dev\FIAP-POS-ARCH\autoflow-ordemservico-f4-08-foundation` | `feature/f4-08-atendimento-foundation-setup-app` | `49fe3f16f7482abe72cedd03da19f23e2e7a5220` | Derivada da `feature/setup-app` de Bruno; PR #5 aberto para `develop`, base original `34ec7efd72516816529c56220738cf28b17c7464`. |
+| `autoflow` — `F:\dev\FIAP-POS-ARCH\autoflow-f4-08-foundation` | `feature/f4-08-atendimento-foundation-setup-app` | `49fe3f16f7482abe72cedd03da19f23e2e7a5220` | Derivada da `feature/setup-app` de Bruno; PR #5 aberto para `develop`, base original `34ec7efd72516816529c56220738cf28b17c7464`. |
 | `autoflow-billing` — `F:\dev\FIAP-POS-ARCH\autoflow-billing-f4-04-foundation` | `feature/f4-04-billing-foundation` | `35d11fe3cc0da835c58d72f45ba1051ddbe214f5` | Base `develop`; PR #6 de `feature/setup-app` já está integrado por este commit. |
 | `autoflow-execucao` — `F:\dev\FIAP-POS-ARCH\autoflow-execucao-f4-05-foundation` | `feature/f4-05-execution-foundation-setup-app` | `97c645a0e175231cdf30e7124505678e6d0f7bc7` | Derivada da `feature/setup-app` de Bruno; PR #3 aberto para `develop`, base original `a2dd041a9b9a17c6617f011a762c1734fcf82ff9`. |
 
@@ -36,7 +35,7 @@ Os três serviços reaproveitam o Maven existente em `backend/`; não foi criada
 
 | Repositório | Entrada Fase 4 no projeto existente | Build / testes | Dockerfile existente |
 | --- | --- | --- | --- |
-| `autoflow-ordemservico` | `com.autoflow.fase4.atendimento.AtendimentoFase4Application` | `cd backend; .\mvnw.cmd -B -ntp "-Dspring.profiles.active=test" verify` | `backend/Dockerfile` |
+| `autoflow` | `com.autoflow.fase4.atendimento.AtendimentoFase4Application` | `cd backend; .\mvnw.cmd -B -ntp "-Dspring.profiles.active=test" verify` | `backend/Dockerfile` |
 | `autoflow-billing` | `com.autoflow.fase4.billing.BillingFase4Application` | `cd backend; .\mvnw.cmd -B -ntp "-Dspring.profiles.active=test" verify` | `backend/Dockerfile` |
 | `autoflow-execucao` | `com.autoflow.fase4.execution.ExecutionFase4Application` | `cd backend; .\mvnw.cmd -B -ntp "-Dspring.profiles.active=test" verify`; emuladores: acrescentar `-Dautoflow.local.emulators=true` | `backend/Dockerfile` |
 
@@ -167,4 +166,4 @@ A prova de persistência de Execution exige `-Dautoflow.local.persistence=write`
 **Pendente:** integração dos PRs existentes por revisão posterior, remoção incremental do legado em F4-03/04/05, suíte de consumidores e primeira fatia distribuída F4-02, dados reais de casos de uso, integração de identidade e todas as validações AWS.
 ## Referências que a sessão documental deve revisar
 
-Nenhum diagrama, ADR, RFC ou arquivo dos PRs documentais foi alterado aqui. Com a organização confirmada, revisar no fluxo documental: mapa de repositórios/ownership no README e contexto canônico; diagramas oficiais e seus índices para refletir `autoflow-ordemservico`, `autoflow-billing` e `autoflow-execucao`; referências de ownership em RFC-003, ADRs 003/005/006 e guia de requisitos Fase 4, se aplicáveis; índice/matriz de integração junto aos OpenAPI; contexto canônico `ai-assets/autoflow/`. A SPA permanece em `autoflow/frontend` e o Compose de dependências, em `autoflow/local/compose.yml`.
+Nenhum diagrama, ADR, RFC ou arquivo dos PRs documentais foi alterado aqui. Com a organização confirmada, revisar no fluxo documental: mapa de repositórios/ownership no README e contexto canônico; diagramas oficiais e seus índices para refletir `autoflow`, `autoflow-billing` e `autoflow-execucao`; referências de ownership em RFC-003, ADRs 003/005/006 e guia de requisitos Fase 4, se aplicáveis; índice/matriz de integração junto aos OpenAPI; contexto canônico `ai-assets/autoflow/`. A SPA permanece em `autoflow/frontend` e o Compose de dependências, em `autoflow/local/compose.yml`.

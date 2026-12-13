@@ -24,6 +24,10 @@ public interface OrdemServicoRepository extends JpaRepository<OrdemServicoEntity
     @Query("select os from OrdemServicoEntity os where os.numeroOs = :numeroOs")
     Optional<OrdemServicoEntity> findByNumeroOsForUpdate(@Param("numeroOs") String numeroOs);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select os from OrdemServicoEntity os where os.id = :id")
+    Optional<OrdemServicoEntity> findByIdForUpdate(@Param("id") Long id);
+
     @Query(value = """
             SELECT
                 COUNT(*) AS quantidadeOrdensFinalizadas,

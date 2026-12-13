@@ -155,14 +155,13 @@ O desenho reaproveita a plataforma declarada na Fase 3, sujeita à compatibilida
 ```mermaid
 flowchart TB
     subgraph Existing[Repositórios existentes — frontend, baseline e plataforma]
-        AutoFlow[autoflow<br/>frontend Angular e integração local<br/>monólito Fase 3 preservado na transição]
         Infra[autoflow-infra<br/>plataforma compartilhada de implantação<br/>Terraform, EKS, API Gateway e observabilidade]
         DB[autoflow-db<br/>infraestrutura de persistência<br/>ownership específico F4 a delimitar]
         Lambda[autoflow-lambda<br/>autenticação e emissão JWT<br/>reuso sujeito ao contrato F4]
     end
 
     subgraph ServiceRepos[Repositórios existentes dos serviços Fase 4]
-        OSRepo[autoflow-ordemservico<br/>Atendimento/OS e coordenador interno da Saga]
+        OSRepo[autoflow<br/>Atendimento/OS e coordenador interno da Saga]
         BillRepo[autoflow-billing<br/>Orçamento, decisões comerciais e cobrança]
         ExecRepo[autoflow-execucao<br/>Diagnóstico, catálogo, estoque e execução]
     end
@@ -194,8 +193,7 @@ Os três repositórios de serviços já existem e a nomenclatura está confirmad
 
 | Repositório | Papel confirmado |
 |---|---|
-| [autoflow](https://github.com/autoflow-fiap/autoflow) | Frontend Angular, Docker Compose integrado e monólito da Fase 3 preservado durante a transição. |
-| [autoflow-ordemservico](https://github.com/autoflow-fiap/autoflow-ordemservico) | Atendimento/OS, identidade de negócio e coordenador interno da Saga. |
+| [autoflow](https://github.com/autoflow-fiap/autoflow) | Atendimento/OS, identidade de negócio e coordenador interno da Saga. |
 | [autoflow-billing](https://github.com/autoflow-fiap/autoflow-billing) | Orçamentos, decisões comerciais, cobrança e pagamento. |
 | [autoflow-execucao](https://github.com/autoflow-fiap/autoflow-execucao) | Diagnóstico, catálogo, estoque e execução. |
 | [autoflow-infra](https://github.com/autoflow-fiap/autoflow-infra) | Plataforma compartilhada de implantação e operação. |
