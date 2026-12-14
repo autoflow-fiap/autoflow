@@ -3,6 +3,7 @@ kind: ConfigMap
 metadata: 
   name: autoflow-config
 data:
+  BILLING_BASE_URL: "http://autoflow-billing-internal.default.svc.cluster.local"
   SPRING_DATASOURCE_URL: jdbc:postgresql://${rds_address}:5432/autoflow_db
   JWT_EXPIRATION: "3600000"
   MAIL_USERNAME: autoflow.sistema@gmail.com

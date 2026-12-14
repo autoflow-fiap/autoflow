@@ -54,13 +54,17 @@ public class OrdemServicoAdministracaoController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAnyRole('ATENDENTE', 'ADMIN')")
-    public OrdemServicoResponse criar(@Valid @RequestBody CriarOrdemServicoRequest request) {
+    public OrdemServicoResponse criar(
+            @Valid @RequestBody CriarOrdemServicoRequest request,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
         OrdemServicoCriadaOutput criada = criarOrdemServico.execute(new CriarOrdemServicoCommand(
                 request.cpfCnpj(),
                 new VeiculoInput(request.veiculo().marca(), request.veiculo().ano(),
                         request.veiculo().placa(), request.veiculo().modelo()),
-                request.servicosSolicitados().stream().map(ServicoSolicitadoRequest::servicoId).toList()));
-        return OrdemServicoResponse.fromDomain(criada, acompanhamentoUrl.gerar(criada.tokenAcompanhamento()));
+                request.servicosSolicitados().stream().map(ServicoSolicitadoRequest::servicoId).toList(),
+                idempotencyKey));
+        String url = criada.tokenAcompanhamento() == null ? null : acompanhamentoUrl.gerar(criada.tokenAcompanhamento());
+        return OrdemServicoResponse.fromDomain(criada, url);
     }
 
     @Operation(summary = "Incluir serviços na ordem de serviço",

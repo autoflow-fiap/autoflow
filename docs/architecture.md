@@ -1,5 +1,7 @@
 # Arquitetura da aplicação
 
+> **Escopo:** este documento descreve o monólito Spring Boot existente da Fase 3 como baseline. Não representa a arquitetura-alvo proposta da Fase 4 nem comprova o estado de recursos implantados. Consulte o [índice dos diagramas da arquitetura-alvo da Fase 4](diagramas/fase-4/README.md). A documentação *as built* da Fase 4 será atualizada posteriormente em F4-12.
+
 O AutoFlow é um monólito Spring Boot organizado segundo Clean Architecture. A aplicação permanece implantável como uma
 unidade, mas separa regras de negócio, casos de uso, adapters técnicos e HTTP.
 

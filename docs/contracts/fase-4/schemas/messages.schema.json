@@ -1,0 +1,1847 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:autoflow:fase-4:messages:v1",
+  "title": "Envelope e contratos de mensagens assíncronas da Fase 4 do AutoFlow",
+  "description": "versaoEsquema, versaoAgregado e sequenciaPublicacao s?o dimens?es independentes. ocorridoEm ? dado de auditoria, n?o uma chave de ordena??o.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/executionDiagnosisStart"
+    },
+    {
+      "$ref": "#/$defs/executionDiagnosisStarted"
+    },
+    {
+      "$ref": "#/$defs/executionDiagnosisCompleted"
+    },
+    {
+      "$ref": "#/$defs/executionAdditionalWorkProposed"
+    },
+    {
+      "$ref": "#/$defs/billingQuotePublish"
+    },
+    {
+      "$ref": "#/$defs/billingQuoteAvailable"
+    },
+    {
+      "$ref": "#/$defs/billingQuoteDecisionRecorded"
+    },
+    {
+      "$ref": "#/$defs/executionCommitmentPrepare"
+    },
+    {
+      "$ref": "#/$defs/executionPreparationResult"
+    },
+    {
+      "$ref": "#/$defs/executionReservationRelease"
+    },
+    {
+      "$ref": "#/$defs/executionReservationReleaseResult"
+    },
+    {
+      "$ref": "#/$defs/executionWorkStarted"
+    },
+    {
+      "$ref": "#/$defs/executionInventoryConsumed"
+    },
+    {
+      "$ref": "#/$defs/executionCommitmentCompleted"
+    },
+    {
+      "$ref": "#/$defs/billingClosureFreeze"
+    },
+    {
+      "$ref": "#/$defs/billingClosureResult"
+    },
+    {
+      "$ref": "#/$defs/billingPaymentOutcome"
+    }
+  ],
+  "$defs": {
+    "envelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "naturezaMensagem",
+        "tipoMensagem",
+        "versaoEsquema",
+        "idMensagem",
+        "servicoOrigem",
+        "ordemServicoId",
+        "filialId",
+        "correlationId",
+        "idCausadora",
+        "idSaga",
+        "tipoAgregado",
+        "idAgregado",
+        "versaoAgregado",
+        "sequenciaPublicacao",
+        "ocorridoEm",
+        "dados"
+      ],
+      "properties": {
+        "naturezaMensagem": {
+          "type": "string",
+          "enum": [
+            "command",
+            "event"
+          ]
+        },
+        "tipoMensagem": {
+          "type": "string"
+        },
+        "versaoEsquema": {
+          "type": "integer",
+          "const": 1,
+          "description": "Versão do contrato/schema; independente de aggregateVersion e publicationSequence."
+        },
+        "idMensagem": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "servicoOrigem": {
+          "type": "string",
+          "enum": [
+            "atendimento",
+            "billing",
+            "execution"
+          ]
+        },
+        "ordemServicoId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "filialId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Contexto de negócio não confiável até autorização pelo serviço proprietário receptor."
+        },
+        "correlationId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "idCausadora": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "idSaga": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "idCompromisso": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "revisaoCompromisso": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "idFechamento": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "chaveIdempotencia": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128
+        },
+        "tipoAgregado": {
+          "type": "string",
+          "enum": [
+            "serviceOrder",
+            "diagnosis",
+            "quote",
+            "commitment",
+            "reservation",
+            "obligation",
+            "paymentAttempt"
+          ]
+        },
+        "idAgregado": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "versaoAgregado": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Versão do agregado de negócio confirmada no commit do produtor."
+        },
+        "sequenciaPublicacao": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Sequência monotônica da Outbox por produtor e identidade de agregado; consumidores não devem presumir ausência de lacunas nem entrega ordenada."
+        },
+        "ocorridoEm": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp UTC para auditoria; não garante ordenação."
+        },
+        "dados": {
+          "type": "object"
+        }
+      }
+    },
+    "executionDiagnosisStart": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "naturezaMensagem": {
+              "const": "command"
+            },
+            "tipoMensagem": {
+              "const": "execution.diagnosis.start.v1"
+            },
+            "servicoOrigem": {
+              "const": "atendimento"
+            },
+            "tipoAgregado": {
+              "const": "serviceOrder"
+            },
+            "chaveIdempotencia": {
+              "type": "string"
+            },
+            "dados": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "diagnosticoId"
+              ],
+              "properties": {
+                "diagnosticoId": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "required": [
+            "chaveIdempotencia"
+          ]
+        }
+      ]
+    },
+    "executionDiagnosisStarted": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "naturezaMensagem": {
+              "const": "event"
+            },
+            "tipoMensagem": {
+              "const": "execution.diagnosis.started.v1"
+            },
+            "servicoOrigem": {
+              "const": "execution"
+            },
+            "tipoAgregado": {
+              "const": "diagnosis"
+            },
+            "dados": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "diagnosticoId",
+                "revisaoDiagnostico",
+                "iniciadoEm"
+              ],
+              "properties": {
+                "diagnosticoId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "revisaoDiagnostico": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "iniciadoEm": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "executionDiagnosisCompleted": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "naturezaMensagem": {
+              "const": "event"
+            },
+            "tipoMensagem": {
+              "const": "execution.diagnosis.completed.v1"
+            },
+            "servicoOrigem": {
+              "const": "execution"
+            },
+            "tipoAgregado": {
+              "const": "diagnosis"
+            },
+            "dados": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "diagnosticoId",
+                "revisaoDiagnostico",
+                "referenciaLaudo",
+                "constatacoes",
+                "trabalhoProposto",
+                "concluidoEm"
+              ],
+              "properties": {
+                "diagnosticoId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "revisaoDiagnostico": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "referenciaLaudo": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "constatacoes": {
+                  "type": "string"
+                },
+                "trabalhoProposto": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "itemCatalogoId",
+                      "descricaoCongelada",
+                      "quantidade",
+                      "valorUnitarioReferencia",
+                      "moeda"
+                    ],
+                    "properties": {
+                      "itemCatalogoId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "descricaoCongelada": {
+                        "type": "string"
+                      },
+                      "quantidade": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      },
+                      "valorUnitarioReferencia": {
+                        "type": "string",
+                        "pattern": "^\\d+\\.\\d{2}$"
+                      },
+                      "moeda": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{3}$"
+                      }
+                    }
+                  }
+                },
+                "concluidoEm": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "billingQuotePublish": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "naturezaMensagem": {
+              "const": "command"
+            },
+            "tipoMensagem": {
+              "const": "billing.quote.publish.v1"
+            },
+            "servicoOrigem": {
+              "const": "atendimento"
+            },
+            "tipoAgregado": {
+              "const": "quote"
+            },
+            "chaveIdempotencia": {
+              "type": "string"
+            },
+            "dados": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "idOrcamento",
+                "revisaoOrcamento",
+                "tipo",
+                "referenciaOrigem",
+                "linhas"
+              ],
+              "properties": {
+                "idOrcamento": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "revisaoOrcamento": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "tipo": {
+                  "type": "string",
+                  "enum": [
+                    "MAIN",
+                    "ADDITIONAL"
+                  ]
+                },
+                "linhas": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "descricao",
+                      "quantidade",
+                      "valorUnitarioReferencia",
+                      "moeda"
+                    ],
+                    "properties": {
+                      "descricao": {
+                        "type": "string"
+                      },
+                      "quantidade": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      },
+                      "valorUnitarioReferencia": {
+                        "type": "string",
+                        "pattern": "^\\d+\\.\\d{2}$"
+                      },
+                      "moeda": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{3}$"
+                      }
+                    }
+                  }
+                },
+                "referenciaOrigem": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "tipo",
+                    "identificador",
+                    "revisao"
+                  ],
+                  "properties": {
+                    "tipo": {
+                      "type": "string",
+                      "enum": [
+                        "DIAGNOSIS",
+                        "ADDITIONAL_WORK"
+                      ]
+                    },
+                    "identificador": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "revisao": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "required": [
+            "chaveIdempotencia"
+          ],
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "dados": {
+                    "properties": {
+                      "tipo": {
+                        "const": "MAIN"
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "dados"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "dados": {
+                    "properties": {
+                      "referenciaOrigem": {
+                        "properties": {
+                          "tipo": {
+                            "const": "DIAGNOSIS"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "dados": {
+                    "properties": {
+                      "tipo": {
+                        "const": "ADDITIONAL"
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "dados"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "dados": {
+                    "properties": {
+                      "referenciaOrigem": {
+                        "properties": {
+                          "tipo": {
+                            "const": "ADDITIONAL_WORK"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "billingQuoteAvailable": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "naturezaMensagem": {
+              "const": "event"
+            },
+            "tipoMensagem": {
+              "const": "billing.quote.available.v1"
+            },
+            "servicoOrigem": {
+              "const": "billing"
+            },
+            "tipoAgregado": {
+              "const": "quote"
+            },
+            "dados": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "idOrcamento",
+                "revisaoOrcamento",
+                "tipo",
+                "total",
+                "moeda",
+                "disponivelEm"
+              ],
+              "properties": {
+                "idOrcamento": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "revisaoOrcamento": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "tipo": {
+                  "type": "string",
+                  "enum": [
+                    "MAIN",
+                    "ADDITIONAL"
+                  ]
+                },
+                "total": {
+                  "type": "string",
+                  "pattern": "^\\d+\\.\\d{2}$"
+                },
+                "moeda": {
+                  "type": "string",
+                  "pattern": "^[A-Z]{3}$"
+                },
+                "disponivelEm": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "billingQuoteDecisionRecorded": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "naturezaMensagem": {
+              "const": "event"
+            },
+            "tipoMensagem": {
+              "const": "billing.quote.decision-recorded.v1"
+            },
+            "servicoOrigem": {
+              "const": "billing"
+            },
+            "tipoAgregado": {
+              "const": "quote"
+            },
+            "dados": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "idDecisao",
+                "idOrcamento",
+                "revisaoOrcamento",
+                "decisao",
+                "decididoEm",
+                "idCompromisso",
+                "revisaoCompromisso"
+              ],
+              "properties": {
+                "idDecisao": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "idOrcamento": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "revisaoOrcamento": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "decisao": {
+                  "type": "string",
+                  "enum": [
+                    "APPROVE",
+                    "REJECT"
+                  ]
+                },
+                "idCompromisso": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
+                },
+                "revisaoCompromisso": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 1
+                },
+                "decididoEm": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "dados": {
+                    "properties": {
+                      "decisao": {
+                        "const": "APPROVE"
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "dados"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "dados": {
+                    "properties": {
+                      "idCompromisso": {
+                        "type": "string"
+                      },
+                      "revisaoCompromisso": {
+                        "type": "integer"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "dados": {
+                    "properties": {
+                      "decisao": {
+                        "const": "REJECT"
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "dados"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "dados": {
+                    "properties": {
+                      "idCompromisso": {
+                        "type": "null"
+                      },
+                      "revisaoCompromisso": {
+                        "type": "null"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "executionCommitmentPrepare": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "naturezaMensagem": {
+              "const": "command"
+            },
+            "tipoMensagem": {
+              "const": "execution.commitment.prepare.v1"
+            },
+            "servicoOrigem": {
+              "const": "atendimento"
+            },
+            "tipoAgregado": {
+              "const": "commitment"
+            },
+            "chaveIdempotencia": {
+              "type": "string"
+            },
+            "idCompromisso": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "revisaoCompromisso": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "dados": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "idReserva",
+                "idOrcamento",
+                "revisaoOrcamento",
+                "linhas"
+              ],
+              "properties": {
+                "idReserva": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "idOrcamento": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "revisaoOrcamento": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "linhas": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "idItemTrabalho",
+                      "itemCatalogoId",
+                      "quantidade"
+                    ],
+                    "properties": {
+                      "idItemTrabalho": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "itemCatalogoId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "quantidade": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "required": [
+            "idCompromisso",
+            "revisaoCompromisso",
+            "chaveIdempotencia"
+          ]
+        }
+      ]
+    },
+    "executionPreparationResult": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "naturezaMensagem": {
+              "const": "event"
+            },
+            "tipoMensagem": {
+              "const": "execution.commitment.preparation-result.v1"
+            },
+            "servicoOrigem": {
+              "const": "execution"
+            },
+            "tipoAgregado": {
+              "const": "reservation"
+            },
+            "idCompromisso": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "revisaoCompromisso": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "dados": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "idReserva",
+                "resultado",
+                "alocacoes",
+                "confirmadoEm",
+                "codigoMotivo"
+              ],
+              "properties": {
+                "idReserva": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "resultado": {
+                  "type": "string",
+                  "enum": [
+                    "PREPARED",
+                    "REJECTED"
+                  ]
+                },
+                "codigoMotivo": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "INSUFFICIENT_STOCK",
+                    "INVALID_COMMITMENT",
+                    null
+                  ]
+                },
+                "alocacoes": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "idItemTrabalho",
+                      "itemEstoqueId",
+                      "quantidade"
+                    ],
+                    "properties": {
+                      "idItemTrabalho": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "itemEstoqueId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "quantidade": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      }
+                    }
+                  }
+                },
+                "confirmadoEm": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "required": [
+            "idCompromisso",
+            "revisaoCompromisso"
+          ],
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "dados": {
+                    "properties": {
+                      "resultado": {
+                        "const": "PREPARED"
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "dados"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "dados": {
+                    "properties": {
+                      "codigoMotivo": {
+                        "type": "null"
+                      },
+                      "alocacoes": {
+                        "minItems": 1
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "dados": {
+                    "properties": {
+                      "resultado": {
+                        "const": "REJECTED"
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "dados"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "dados": {
+                    "properties": {
+                      "codigoMotivo": {
+                        "type": "string"
+                      },
+                      "alocacoes": {
+                        "maxItems": 0
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "executionReservationRelease": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "naturezaMensagem": {
+              "const": "command"
+            },
+            "tipoMensagem": {
+              "const": "execution.reservation.release.v1"
+            },
+            "servicoOrigem": {
+              "const": "atendimento"
+            },
+            "tipoAgregado": {
+              "const": "reservation"
+            },
+            "chaveIdempotencia": {
+              "type": "string"
+            },
+            "idCompromisso": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "revisaoCompromisso": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "dados": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "idReserva",
+                "codigoMotivo"
+              ],
+              "properties": {
+                "idReserva": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "codigoMotivo": {
+                  "type": "string",
+                  "enum": [
+                    "DEFINITIVE_ABORT_BEFORE_WORK"
+                  ]
+                }
+              }
+            }
+          },
+          "required": [
+            "idCompromisso",
+            "revisaoCompromisso",
+            "chaveIdempotencia"
+          ]
+        }
+      ]
+    },
+    "executionReservationReleaseResult": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "naturezaMensagem": {
+              "const": "event"
+            },
+            "tipoMensagem": {
+              "const": "execution.reservation.release-result.v1"
+            },
+            "servicoOrigem": {
+              "const": "execution"
+            },
+            "tipoAgregado": {
+              "const": "reservation"
+            },
+            "idCompromisso": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "revisaoCompromisso": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "dados": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "idReserva",
+                "resultado",
+                "confirmadoEm",
+                "codigoMotivo"
+              ],
+              "properties": {
+                "idReserva": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "resultado": {
+                  "type": "string",
+                  "enum": [
+                    "RELEASED",
+                    "REJECTED"
+                  ]
+                },
+                "codigoMotivo": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "WORK_ALREADY_STARTED",
+                    "CONSUMPTION_RECORDED",
+                    "RESERVATION_NOT_FOUND",
+                    null
+                  ]
+                },
+                "confirmadoEm": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "required": [
+            "idCompromisso",
+            "revisaoCompromisso"
+          ],
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "dados": {
+                    "properties": {
+                      "resultado": {
+                        "const": "RELEASED"
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "dados"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "dados": {
+                    "properties": {
+                      "codigoMotivo": {
+                        "type": "null"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "dados": {
+                    "properties": {
+                      "resultado": {
+                        "const": "REJECTED"
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "dados"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "dados": {
+                    "properties": {
+                      "codigoMotivo": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "executionWorkStarted": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "naturezaMensagem": {
+              "const": "event"
+            },
+            "tipoMensagem": {
+              "const": "execution.work.started.v1"
+            },
+            "servicoOrigem": {
+              "const": "execution"
+            },
+            "tipoAgregado": {
+              "const": "commitment"
+            },
+            "idCompromisso": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "revisaoCompromisso": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "dados": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "idInicio",
+                "idItemTrabalho",
+                "iniciadoEm",
+                "primeiroInicioFisico"
+              ],
+              "properties": {
+                "idInicio": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "idItemTrabalho": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "iniciadoEm": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "primeiroInicioFisico": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "required": [
+            "idCompromisso",
+            "revisaoCompromisso"
+          ]
+        }
+      ]
+    },
+    "executionInventoryConsumed": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "naturezaMensagem": {
+              "const": "event"
+            },
+            "tipoMensagem": {
+              "const": "execution.inventory.consumed.v1"
+            },
+            "servicoOrigem": {
+              "const": "execution"
+            },
+            "tipoAgregado": {
+              "const": "commitment"
+            },
+            "idCompromisso": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "revisaoCompromisso": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "dados": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "idConsumo",
+                "itens",
+                "consumidoEm"
+              ],
+              "properties": {
+                "idConsumo": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "itens": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "itemEstoqueId",
+                      "quantidade"
+                    ],
+                    "properties": {
+                      "itemEstoqueId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "quantidade": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      }
+                    }
+                  }
+                },
+                "consumidoEm": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "required": [
+            "idCompromisso",
+            "revisaoCompromisso"
+          ]
+        }
+      ]
+    },
+    "executionCommitmentCompleted": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "naturezaMensagem": {
+              "const": "event"
+            },
+            "tipoMensagem": {
+              "const": "execution.commitment.completed.v1"
+            },
+            "servicoOrigem": {
+              "const": "execution"
+            },
+            "tipoAgregado": {
+              "const": "commitment"
+            },
+            "idCompromisso": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "revisaoCompromisso": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "dados": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "idConclusao",
+                "idReserva",
+                "evidencias",
+                "concluidoEm"
+              ],
+              "properties": {
+                "idConclusao": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "idReserva": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "evidencias": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "idEvidencia",
+                      "tipo",
+                      "referencia",
+                      "capturadoEm"
+                    ],
+                    "properties": {
+                      "idEvidencia": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "tipo": {
+                        "type": "string",
+                        "enum": [
+                          "WORK_REPORT",
+                          "TEST_RESULT",
+                          "PHOTO_REFERENCE"
+                        ]
+                      },
+                      "referencia": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "capturadoEm": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    }
+                  }
+                },
+                "concluidoEm": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "required": [
+            "idCompromisso",
+            "revisaoCompromisso"
+          ]
+        }
+      ]
+    },
+    "billingClosureFreeze": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "naturezaMensagem": {
+              "const": "command"
+            },
+            "tipoMensagem": {
+              "const": "billing.closure.freeze.v1"
+            },
+            "servicoOrigem": {
+              "const": "atendimento"
+            },
+            "tipoAgregado": {
+              "const": "serviceOrder"
+            },
+            "idFechamento": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "chaveIdempotencia": {
+              "type": "string"
+            },
+            "dados": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "compromissosEsperados"
+              ],
+              "properties": {
+                "compromissosEsperados": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "idCompromisso",
+                      "revisaoCompromisso",
+                      "idOrcamento",
+                      "revisaoOrcamento"
+                    ],
+                    "properties": {
+                      "idCompromisso": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "revisaoCompromisso": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "idOrcamento": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "revisaoOrcamento": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "required": [
+            "idFechamento",
+            "chaveIdempotencia"
+          ]
+        }
+      ]
+    },
+    "billingClosureResult": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "naturezaMensagem": {
+              "const": "event"
+            },
+            "tipoMensagem": {
+              "const": "billing.closure.result.v1"
+            },
+            "servicoOrigem": {
+              "const": "billing"
+            },
+            "tipoAgregado": {
+              "const": "serviceOrder"
+            },
+            "idFechamento": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "dados": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "resultado",
+                "codigoMotivo",
+                "idObrigacao",
+                "valor",
+                "moeda",
+                "confirmadoEm"
+              ],
+              "properties": {
+                "resultado": {
+                  "type": "string",
+                  "enum": [
+                    "CONFIRMED",
+                    "CONFLICTED",
+                    "DEFERRED"
+                  ]
+                },
+                "codigoMotivo": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "PENDING_ADDITIONAL",
+                    "COMMITMENT_SET_CHANGED",
+                    "EVIDENCE_NOT_OBSERVED",
+                    "ALREADY_CLOSED",
+                    null
+                  ]
+                },
+                "idObrigacao": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
+                },
+                "valor": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^\\d+\\.\\d{2}$"
+                },
+                "moeda": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^[A-Z]{3}$"
+                },
+                "confirmadoEm": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "required": [
+            "idFechamento"
+          ],
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "dados": {
+                    "properties": {
+                      "resultado": {
+                        "const": "CONFIRMED"
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "dados"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "dados": {
+                    "properties": {
+                      "codigoMotivo": {
+                        "type": "null"
+                      },
+                      "idObrigacao": {
+                        "type": "string"
+                      },
+                      "valor": {
+                        "type": "string"
+                      },
+                      "moeda": {
+                        "type": "string"
+                      },
+                      "confirmadoEm": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "dados": {
+                    "properties": {
+                      "resultado": {
+                        "enum": [
+                          "CONFLICTED",
+                          "DEFERRED"
+                        ]
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "dados"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "dados": {
+                    "properties": {
+                      "idObrigacao": {
+                        "type": "null"
+                      },
+                      "valor": {
+                        "type": "null"
+                      },
+                      "moeda": {
+                        "type": "null"
+                      },
+                      "confirmadoEm": {
+                        "type": "null"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "billingPaymentOutcome": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "naturezaMensagem": {
+              "const": "event"
+            },
+            "tipoMensagem": {
+              "const": "billing.payment.outcome.v1"
+            },
+            "servicoOrigem": {
+              "const": "billing"
+            },
+            "tipoAgregado": {
+              "const": "paymentAttempt"
+            },
+            "dados": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "idTentativaPagamento",
+                "idObrigacao",
+                "resultado",
+                "valor",
+                "moeda",
+                "alteradoEm"
+              ],
+              "properties": {
+                "idTentativaPagamento": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "idObrigacao": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "resultado": {
+                  "type": "string",
+                  "enum": [
+                    "PENDING",
+                    "UNKNOWN",
+                    "CONFIRMED",
+                    "DECLINED",
+                    "RECONCILIATION_REQUIRED"
+                  ]
+                },
+                "valor": {
+                  "type": "string",
+                  "pattern": "^\\d+\\.\\d{2}$"
+                },
+                "moeda": {
+                  "type": "string",
+                  "pattern": "^[A-Z]{3}$"
+                },
+                "alteradoEm": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "executionAdditionalWorkProposed": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "naturezaMensagem": {
+              "const": "event"
+            },
+            "tipoMensagem": {
+              "const": "execution.additional-work.proposed.v1"
+            },
+            "servicoOrigem": {
+              "const": "execution"
+            },
+            "tipoAgregado": {
+              "const": "diagnosis"
+            },
+            "dados": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "idSolicitacaoAdicional",
+                "revisaoAdicional",
+                "diagnosticoId",
+                "revisaoDiagnostico",
+                "motivo",
+                "trabalhoProposto",
+                "propostoEm"
+              ],
+              "properties": {
+                "idSolicitacaoAdicional": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "revisaoAdicional": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "diagnosticoId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "revisaoDiagnostico": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "motivo": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "trabalhoProposto": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "itemCatalogoId",
+                      "descricaoCongelada",
+                      "quantidade",
+                      "valorUnitarioReferencia",
+                      "moeda"
+                    ],
+                    "properties": {
+                      "itemCatalogoId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "descricaoCongelada": {
+                        "type": "string"
+                      },
+                      "quantidade": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      },
+                      "valorUnitarioReferencia": {
+                        "type": "string",
+                        "pattern": "^\\d+\\.\\d{2}$"
+                      },
+                      "moeda": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{3}$"
+                      }
+                    }
+                  }
+                },
+                "propostoEm": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

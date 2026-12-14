@@ -50,7 +50,7 @@ public class AprovarOrcamentoUseCaseImpl implements AprovarOrcamentoUseCase {
 
         OrdemServico ordemServico = ordemServicoGateway.findById(orcamento.getOrdemServicoId())
                 .orElseThrow(() -> ApplicationException.notFound("OS nao encontrada"));
-        ordemServico.iniciarExecucao(LocalDateTime.now(clock));
+        ordemServico.aprovarOrcamentoPrincipal(LocalDateTime.now(clock));
         ordemServicoGateway.save(ordemServico);
         registrarHistoricoStatusOs.registrar(ordemServico);
 

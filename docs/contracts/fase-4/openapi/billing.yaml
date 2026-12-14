@@ -1,0 +1,349 @@
+openapi: 3.1.0
+info:
+  title: AutoFlow API de Orçamento e Cobrança
+  version: 1.0.0
+  description: Orçamentos, decisões comerciais, congelamento, obrigação única, tentativas e reconciliação financeira.
+servers:
+  - url: /billing
+    description: Prefixo lógico para roteamento; não define implantação.
+tags:
+  - name: Orçamento
+  - name: Financeiro
+  - name: Fechamento interno
+paths:
+  /api/v1/orders/{osId}/financial-status:
+    get:
+      operationId: getFinancialStatus
+      tags: [Financeiro]
+      summary: Consulta situação financeira autoritativa da OS
+      description: Atendimento usa esta consulta imediatamente antes da entrega reparada. Só obligationStatus SETTLED permite transferir o veículo. Evento ou projeção não substitui este GET.
+      security:
+        - userBearer: []
+      parameters:
+        - $ref: './shared.yaml#/components/parameters/BranchId'
+        - $ref: '#/components/parameters/OsId'
+        - $ref: './shared.yaml#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Estado local de Billing; NOT_CREATED, OPEN e SETTLED não são estados globais da OS.
+          headers:
+            X-Correlation-ID:
+              $ref: './shared.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FinancialStatus' }
+              example:
+                osId: 0b86de52-44e5-44d0-980e-bac914eb4b83
+                branchId: 331297ee-4d18-42a1-aa8f-110cf702fd77
+                closureId: f132468b-9a60-4e2e-8ded-3d3e59cf4935
+                obligationId: 5da90a45-9ba5-449a-9fea-b00d55fc2ae6
+                obligationStatus: SETTLED
+                amount: '428.00'
+                currency: BRL
+                lastAttemptOutcome: CONFIRMED
+                canStartNewAttempt: false
+                asOf: '2026-12-02T18:50:00Z'
+        '401': { $ref: './shared.yaml#/components/responses/Unauthorized' }
+        '403': { $ref: './shared.yaml#/components/responses/Forbidden' }
+        '404': { $ref: './shared.yaml#/components/responses/NotFound' }
+        '503': { $ref: './shared.yaml#/components/responses/Unavailable' }
+      x-service-owner: Billing
+      x-consumers: [Angular]
+  /internal/v1/orders/{osId}/financial-status:
+    get:
+      operationId: getFinancialStatusForAtendimento
+      tags: [Financeiro]
+      summary: Consulta financeira síncrona usada na guarda de entrega
+      description: Mesma autoridade/representação da consulta de usuário, com autorização de workload. Falha, timeout, OPEN, NOT_CREATED ou UNKNOWN bloqueia entrega reparada.
+      parameters:
+        - $ref: './shared.yaml#/components/parameters/BranchId'
+        - $ref: '#/components/parameters/OsId'
+        - $ref: './shared.yaml#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Situação financeira atual lida no owner Billing.
+          headers:
+            X-Correlation-ID:
+              $ref: './shared.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FinancialStatus' }
+        '403': { $ref: './shared.yaml#/components/responses/Forbidden' }
+        '404': { $ref: './shared.yaml#/components/responses/NotFound' }
+        '503': { $ref: './shared.yaml#/components/responses/Unavailable' }
+      x-service-owner: Billing
+      x-consumers: [Atendimento]
+      x-authorization: Workload Atendimento autenticado; mecanismo ainda pendente. branchId é revalidado no Billing.
+  /internal/v1/orders/{osId}/quotes/{quoteId}:
+    get:
+      operationId: getQuoteForAtendimento
+      tags: [Orçamento]
+      summary: Consulta revisão para a fachada de decisão em Atendimento
+      parameters:
+        - $ref: './shared.yaml#/components/parameters/BranchId'
+        - $ref: '#/components/parameters/OsId'
+        - $ref: '#/components/parameters/QuoteId'
+        - $ref: './shared.yaml#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Revisão imutável atualmente disponível ou decidida.
+          headers:
+            X-Correlation-ID:
+              $ref: './shared.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Quote' }
+        '403': { $ref: './shared.yaml#/components/responses/Forbidden' }
+        '404': { $ref: './shared.yaml#/components/responses/NotFound' }
+        '503': { $ref: './shared.yaml#/components/responses/Unavailable' }
+      x-service-owner: Billing
+      x-consumers: [Atendimento]
+      x-authorization: Identidade de workload Atendimento mais contexto de usuário propagado; ambos os mecanismos permanecem pendentes.
+  /internal/v1/orders/{osId}/quotes/{quoteId}/decisions:
+    post:
+      operationId: recordQuoteDecision
+      tags: [Orçamento]
+      summary: Registra decisão comercial para revisão exata
+      description: Billing é autoridade da decisão e publica evento somente após commit local. A mesma decisão repetida retorna o resultado persistido; decisão oposta ou revisão stale é conflito.
+      security:
+        - userBearer: []
+      parameters:
+        - $ref: './shared.yaml#/components/parameters/BranchId'
+        - $ref: './shared.yaml#/components/parameters/IdempotencyKey'
+        - $ref: './shared.yaml#/components/parameters/CorrelationId'
+        - $ref: '#/components/parameters/OsId'
+        - $ref: '#/components/parameters/QuoteId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DecisionRequest' }
+            example:
+              decisionId: 5d9541ce-8427-42d2-b75f-3b318ee16f25
+              revision: 1
+              decision: APPROVE
+      responses:
+        '200':
+          description: Decisão comercial confirmada.
+          headers:
+            X-Correlation-ID:
+              $ref: './shared.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DecisionResult' }
+        '400': { $ref: './shared.yaml#/components/responses/BadRequest' }
+        '401': { $ref: './shared.yaml#/components/responses/Unauthorized' }
+        '403': { $ref: './shared.yaml#/components/responses/Forbidden' }
+        '404': { $ref: './shared.yaml#/components/responses/NotFound' }
+        '409': { $ref: './shared.yaml#/components/responses/Conflict' }
+        '422': { $ref: './shared.yaml#/components/responses/Unprocessable' }
+        '503': { $ref: './shared.yaml#/components/responses/Unavailable' }
+      x-service-owner: Billing
+      x-consumers: [Atendimento via fachada de decisão]
+      x-authorization: Workload Atendimento autenticado e identidade do usuário validada por Billing; especificação do mecanismo não é fechada.
+  /api/v1/orders/{osId}/payment-attempts/{paymentAttemptId}:
+    put:
+      operationId: startPaymentAttempt
+      tags: [Financeiro]
+      summary: Inicia ou reconcilia tentativa identificada de pagamento
+      description: paymentAttemptId é estável e funciona como chave de idempotência do recurso. Billing calcula valor pela obrigação congelada; o cliente não informa valor. Detalhe do checkout/produto Mercado Pago fica no adaptador interno e requer decisão própria antes da implementação de interface de pagamento.
+      security:
+        - userBearer: []
+      parameters:
+        - $ref: './shared.yaml#/components/parameters/BranchId'
+        - $ref: '#/components/parameters/OsId'
+        - $ref: '#/components/parameters/PaymentAttemptId'
+        - $ref: './shared.yaml#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StartAttemptRequest' }
+            example:
+              obligationId: 5da90a45-9ba5-449a-9fea-b00d55fc2ae6
+      responses:
+        '200':
+          description: Resultado já conhecido para este ID idempotente.
+          headers:
+            X-Correlation-ID:
+              $ref: './shared.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaymentAttempt' }
+        '202':
+          description: Tentativa persistida; resultado ainda não confirmado.
+          headers:
+            X-Correlation-ID:
+              $ref: './shared.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaymentAttempt' }
+        '400': { $ref: './shared.yaml#/components/responses/BadRequest' }
+        '401': { $ref: './shared.yaml#/components/responses/Unauthorized' }
+        '403': { $ref: './shared.yaml#/components/responses/Forbidden' }
+        '404': { $ref: './shared.yaml#/components/responses/NotFound' }
+        '409': { $ref: './shared.yaml#/components/responses/Conflict' }
+        '422': { $ref: './shared.yaml#/components/responses/Unprocessable' }
+        '503': { $ref: './shared.yaml#/components/responses/Unavailable' }
+      x-service-owner: Billing
+      x-consumers: [Angular]
+      x-authorization: Usuário/atendente autorizado à OS/filial; Billing valida. Não confiar no X-Branch-Id sem autorização.
+  /api/v1/orders/{osId}/payment-attempts/{paymentAttemptId}/status:
+    get:
+      operationId: getPaymentAttempt
+      tags: [Financeiro]
+      summary: Consulta resultado autoritativo de uma tentativa
+      security:
+        - userBearer: []
+      parameters:
+        - $ref: './shared.yaml#/components/parameters/BranchId'
+        - $ref: '#/components/parameters/OsId'
+        - $ref: '#/components/parameters/PaymentAttemptId'
+        - $ref: './shared.yaml#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Resultado e elegibilidade consultados em Billing.
+          headers:
+            X-Correlation-ID:
+              $ref: './shared.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaymentAttempt' }
+        '401': { $ref: './shared.yaml#/components/responses/Unauthorized' }
+        '403': { $ref: './shared.yaml#/components/responses/Forbidden' }
+        '404': { $ref: './shared.yaml#/components/responses/NotFound' }
+        '503': { $ref: './shared.yaml#/components/responses/Unavailable' }
+      x-service-owner: Billing
+      x-consumers: [Angular, Atendimento (reconciliação, se necessário)]
+  /internal/v1/orders/{osId}/closures/{closureId}:
+    get:
+      operationId: reconcileClosure
+      tags: [Fechamento interno]
+      summary: Reconcilia o comando de fechamento pelo ID estável
+      description: NOT_SEEN não prova que a mensagem ainda não está na fila; retry usa o mesmo closureId e o mesmo corpo. CONFIRMED prova commit local; CONFLICTED é resultado terminal daquele snapshot.
+      parameters:
+        - $ref: './shared.yaml#/components/parameters/BranchId'
+        - $ref: '#/components/parameters/OsId'
+        - $ref: '#/components/parameters/ClosureId'
+        - $ref: './shared.yaml#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Estado autoritativo do fechamento para o closureId.
+          headers:
+            X-Correlation-ID:
+              $ref: './shared.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClosureStatus' }
+              example:
+                osId: 0b86de52-44e5-44d0-980e-bac914eb4b83
+                closureId: f132468b-9a60-4e2e-8ded-3d3e59cf4935
+                status: CONFIRMED
+                obligationId: 5da90a45-9ba5-449a-9fea-b00d55fc2ae6
+        '403': { $ref: './shared.yaml#/components/responses/Forbidden' }
+        '503': { $ref: './shared.yaml#/components/responses/Unavailable' }
+      x-service-owner: Billing
+      x-consumers: [Atendimento]
+      x-authorization: Somente workload Atendimento; mecanismo pendente.
+components:
+  securitySchemes:
+    userBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Emissão Lambda reaproveitada; claims/algoritmo e revogação não são definidos. Billing valida a autorização da própria operação.
+  parameters:
+    OsId: { name: osId, in: path, required: true, schema: { type: string, format: uuid } }
+    QuoteId: { name: quoteId, in: path, required: true, schema: { type: string, format: uuid } }
+    PaymentAttemptId: { name: paymentAttemptId, in: path, required: true, description: ID estável da tentativa e chave natural de idempotência., schema: { type: string, format: uuid } }
+    ClosureId: { name: closureId, in: path, required: true, schema: { type: string, format: uuid } }
+  schemas:
+    Quote:
+      type: object
+      additionalProperties: false
+      required: [quoteId, osId, branchId, kind, revision, status, currency, total, lines]
+      properties:
+        quoteId: { type: string, format: uuid }
+        osId: { type: string, format: uuid }
+        branchId: { type: string, format: uuid }
+        kind: { type: string, enum: [MAIN, ADDITIONAL] }
+        revision: { type: integer, minimum: 1 }
+        status: { type: string, enum: [AVAILABLE, APPROVED, REJECTED] }
+        commitmentId: { type: [string, 'null'], format: uuid }
+        commitmentRevision: { type: [integer, 'null'], minimum: 1 }
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
+        total: { type: string, pattern: '^\d+\.\d{2}$' }
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [description, quantity, unitAmount]
+            properties:
+              description: { type: string }
+              quantity: { type: number, exclusiveMinimum: 0 }
+              unitAmount: { type: string, pattern: '^\d+\.\d{2}$' }
+    DecisionRequest:
+      type: object
+      additionalProperties: false
+      required: [decisionId, revision, decision]
+      properties:
+        decisionId: { type: string, format: uuid }
+        revision: { type: integer, minimum: 1 }
+        decision: { type: string, enum: [APPROVE, REJECT] }
+    DecisionResult:
+      type: object
+      additionalProperties: false
+      required: [decisionId, quoteId, revision, decision, recordedAt]
+      properties:
+        decisionId: { type: string, format: uuid }
+        quoteId: { type: string, format: uuid }
+        revision: { type: integer, minimum: 1 }
+        decision: { type: string, enum: [APPROVE, REJECT] }
+        commitmentId: { type: [string, 'null'], format: uuid }
+        commitmentRevision: { type: [integer, 'null'], minimum: 1 }
+        recordedAt: { type: string, format: date-time }
+    FinancialStatus:
+      type: object
+      additionalProperties: false
+      required: [osId, branchId, obligationStatus, lastAttemptOutcome, canStartNewAttempt, asOf]
+      properties:
+        osId: { type: string, format: uuid }
+        branchId: { type: string, format: uuid }
+        closureId: { type: [string, 'null'], format: uuid }
+        obligationId: { type: [string, 'null'], format: uuid }
+        obligationStatus: { type: string, enum: [NOT_CREATED, OPEN, SETTLED] }
+        amount: { type: [string, 'null'], pattern: '^\d+\.\d{2}$' }
+        currency: { type: [string, 'null'], pattern: '^[A-Z]{3}$' }
+        lastAttemptOutcome: { type: string, enum: [NONE, PENDING, UNKNOWN, DECLINED, CONFIRMED] }
+        canStartNewAttempt: { type: boolean, description: Verdadeiro na primeira tentativa ou após recusa final confirmada. }
+        asOf: { type: string, format: date-time }
+    StartAttemptRequest:
+      type: object
+      additionalProperties: false
+      required: [obligationId]
+      properties:
+        obligationId: { type: string, format: uuid }
+    PaymentAttempt:
+      type: object
+      additionalProperties: false
+      required: [paymentAttemptId, osId, obligationId, state, amount, currency, retryEligible, updatedAt]
+      properties:
+        paymentAttemptId: { type: string, format: uuid }
+        osId: { type: string, format: uuid }
+        obligationId: { type: string, format: uuid }
+        state: { type: string, enum: [PENDING, UNKNOWN, CONFIRMED, DECLINED] }
+        amount: { type: string, pattern: '^\d+\.\d{2}$' }
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
+        retryEligible: { type: boolean, description: Verdadeiro somente após reconciliar autoritativamente o resultado final DECLINED. }
+        updatedAt: { type: string, format: date-time }
+    ClosureStatus:
+      type: object
+      additionalProperties: false
+      required: [osId, closureId, status]
+      properties:
+        osId: { type: string, format: uuid }
+        closureId: { type: string, format: uuid }
+        status: { type: string, enum: [NOT_SEEN, CONFIRMED, CONFLICTED] }
+        obligationId: { type: [string, 'null'], format: uuid }
+        reasonCode: { type: [string, 'null'], enum: [COMMITMENT_SET_CHANGED, PENDING_ADDITIONAL, ALREADY_CLOSED, null] }

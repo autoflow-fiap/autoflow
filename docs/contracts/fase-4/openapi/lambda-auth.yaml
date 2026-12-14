@@ -1,0 +1,55 @@
+openapi: 3.1.0
+info:
+  title: AutoFlow API de Autenticação (Lambda)
+  version: 1.0.0
+  description: Login compatível com a Fase 3. Atendimento valida credenciais e vínculos; Lambda emite JWT e não consulta bancos de negócio.
+servers:
+  - url: /
+    description: Rota lógica existente /auth/login; o gateway/implantação não é especificado aqui.
+paths:
+  /auth/login:
+    post:
+      operationId: login
+      summary: Autentica usuário e emite JWT
+      description: Mantém os nomes de campo do contrato Fase 3. A Lambda chama a operação interna de Atendimento por workload autenticado, não acessa banco de negócio e nunca registra a senha.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+            example: { cpfCnpj: '52998224725', senha: '<segredo-fornecido-em-runtime>' }
+      parameters:
+        - $ref: './shared.yaml#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: JWT emitido após decisão ativa de Atendimento. Claims e algoritmo não são definidos por esta resposta.
+          headers:
+            X-Correlation-ID:
+              $ref: './shared.yaml#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoginResponse' }
+              example: { token: '<jwt-emitido-em-runtime>', tokenType: Bearer, expiresIn: 3600 }
+        '400': { $ref: './shared.yaml#/components/responses/BadRequest' }
+        '401': { $ref: './shared.yaml#/components/responses/Unauthorized' }
+        '503': { $ref: './shared.yaml#/components/responses/Unavailable' }
+      x-service-owner: autoflow-lambda (emissão JWT); Atendimento (credenciais, conta e vínculos)
+      x-consumers: [Angular]
+      x-workload-call: Lambda → Atendimento /internal/v1/identity/verify-credentials; mecanismo autenticado ainda pendente.
+components:
+  schemas:
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [cpfCnpj, senha]
+      properties:
+        cpfCnpj: { type: string, minLength: 11, maxLength: 14 }
+        senha: { type: string, minLength: 1, format: password, writeOnly: true }
+    LoginResponse:
+      type: object
+      additionalProperties: false
+      required: [token, tokenType, expiresIn]
+      properties:
+        token: { type: string, minLength: 1, writeOnly: true }
+        tokenType: { type: string, const: Bearer }
+        expiresIn: { type: integer, minimum: 1, description: Duração emitida pela implementação, em segundos; não fixa expiração ou claims JWT. }

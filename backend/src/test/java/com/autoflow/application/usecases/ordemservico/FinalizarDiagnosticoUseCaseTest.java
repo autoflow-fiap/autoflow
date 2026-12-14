@@ -51,7 +51,7 @@ class FinalizarDiagnosticoUseCaseTest {
 
         var resultado = novoCasoDeUso().execute("OS-1", admin.getEmail());
 
-        assertEquals(StatusOrdemServico.AGUARDANDO_APROVACAO, resultado.ordemServico().getStatus());
+        assertEquals(StatusOrdemServico.AGUARDANDO_ORCAMENTO, resultado.ordemServico().getStatus());
         verify(accessPolicy, never()).validarPodeAlterarDiagnostico(any(), any());
     }
 

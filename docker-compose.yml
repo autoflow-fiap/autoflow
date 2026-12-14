@@ -20,9 +20,19 @@ services:
       FRONTEND_PUBLIC_BASE_URL: ${FRONTEND_PUBLIC_BASE_URL:-http://localhost:4200}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-*}
       DEPLOYMENT_ENVIRONMENT: ${DEPLOYMENT_ENVIRONMENT:-local}
+      SQS_ENDPOINT: ${SQS_ENDPOINT:-http://elasticmq:9324}
+      SQS_EXECUTION_COMMANDS_URL: ${SQS_EXECUTION_COMMANDS_URL:-http://elasticmq:9324/000000000000/execution-commands}
+      SQS_BILLING_COMMANDS_URL: ${SQS_BILLING_COMMANDS_URL:-http://elasticmq:9324/000000000000/billing-commands}
+      SQS_ATENDIMENTO_EVENTS_URL: ${SQS_ATENDIMENTO_EVENTS_URL:-http://elasticmq:9324/000000000000/atendimento-events}
+      SQS_BILLING_EXECUTION_FACTS_URL: ${SQS_BILLING_EXECUTION_FACTS_URL:-http://elasticmq:9324/000000000000/billing-execution-facts}
+      SQS_PUBLISHER_ENABLED: ${SQS_PUBLISHER_ENABLED:-true}
+      SQS_CONSUMER_ENABLED: ${SQS_CONSUMER_ENABLED:-true}
+      BILLING_BASE_URL: ${BILLING_BASE_URL:-}
     depends_on:
       db:
         condition: service_healthy
+      elasticmq:
+        condition: service_started
     healthcheck:
       test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:8081/actuator/health || exit 1"]
       interval: 10s
@@ -48,6 +58,17 @@ services:
     networks:
       - frontend-network
 
+  elasticmq:
+    image: softwaremill/elasticmq-native:1.7.1
+    container_name: autoflow_elasticmq
+    ports:
+      - "9324:9324"
+    volumes:
+      - ./local/elasticmq.conf:/opt/elasticmq.conf:ro
+      - elasticmq_data:/data
+    networks:
+      - backend-network
+
   db:
     image: postgres:16
     container_name: autoflow_db
@@ -70,6 +91,7 @@ services:
 
 volumes:
   postgres_data:
+  elasticmq_data:
 
 networks:
   frontend-network:
