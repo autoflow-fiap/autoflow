@@ -145,7 +145,7 @@ describe('ServicoFormDialogComponent', () => {
     });
 
     it('deve exibir mensagem padrao quando o corpo nao mapeia nenhum campo conhecido', () => {
-      mockService.cadastrar.and.returnValue(throwError(() => ({ error: { campoDesconhecido: 'x' } })));
+      mockService.cadastrar.and.returnValue(throwError(() => ({ error: { campounknown: 'x' } })));
       const component = criarComponente({ servico: null });
       preencherFormularioValido(component);
 

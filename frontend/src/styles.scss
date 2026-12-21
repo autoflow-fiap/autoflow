@@ -179,7 +179,7 @@ mat-chip {
 
   // Item status
   &.status-item-DISPONIVEL { background: #e8f5e9; color: #2e7d32; }
-  &.status-item-PENDENTE   { background: #fff3e0; color: #e65100; }
+  &.status-item-pending   { background: #fff3e0; color: #e65100; }
   &.status-item-UTILIZADO  { background: #e3f2fd; color: #1565c0; }
   &.status-item-CANCELADO  { background: #ffebee; color: #b71c1c; }
 

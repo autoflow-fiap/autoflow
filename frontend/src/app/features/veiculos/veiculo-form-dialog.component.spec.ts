@@ -151,7 +151,7 @@ describe('VeiculoFormDialogComponent', () => {
       const component = criarComponente({ veiculo: null }, 'ADMIN');
       const input = document.createElement('input');
       input.value = 'abc-1d23';
-      const event = { target: input } as DESCONHECIDO as Event;
+      const event = { target: input } as unknown as Event;
 
       component.normalizarPlacaInput(event);
 
@@ -214,7 +214,7 @@ describe('VeiculoFormDialogComponent', () => {
     });
 
     it('deve exibir mensagem padrao quando o corpo nao mapeia nenhum campo conhecido', () => {
-      mockVeiculoService.cadastrar.and.returnValue(throwError(() => ({ error: { campoDesconhecido: 'x' } })));
+      mockVeiculoService.cadastrar.and.returnValue(throwError(() => ({ error: { campounknown: 'x' } })));
       const component = criarComponente({ veiculo: null }, 'ADMIN');
       preencherFormularioValido(component);
 

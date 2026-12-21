@@ -50,7 +50,7 @@ import { CriarReparoAdicionalRequest } from '../../reparos-adicionais/reparo-adi
 import { DetalheOsFacade } from './detalhe-os.facade';
 import { CATEGORIA_PECA_INSUMO_LABEL } from '../../peca-insumo/peca-insumo.model';
 
-type PassoTimeline = 'concluido' | 'atual' | 'pendente';
+type PassoTimeline = 'concluido' | 'atual' | 'pending';
 
 @Component({
   selector: 'app-detalhe-os',
@@ -106,7 +106,7 @@ export class DetalheOsComponent implements OnInit {
   readonly STATUS_INFO: Record<StatusOrdemServico, { label: string; icon: string }> = {
     RECEBIDA:             { label: 'Recebida',           icon: 'inbox' },
     EM_DIAGNOSTICO:       { label: 'Em Diagnóstico',     icon: 'search' },
-    AGUARDANDO_APROVACAO: { label: 'Aguard. Aprovação',  icon: 'PENDENTE' },
+    AGUARDANDO_APROVACAO: { label: 'Aguard. Aprovação',  icon: 'pending' },
     EM_EXECUCAO:          { label: 'Em Execução',        icon: 'build' },
     FINALIZADA:           { label: 'Finalizada',         icon: 'done_all' },
     ENTREGUE:             { label: 'Entregue',           icon: 'local_shipping' },
@@ -134,12 +134,12 @@ export class DetalheOsComponent implements OnInit {
 
   passoStatus(step: StatusOrdemServico): PassoTimeline {
     const osAtual = this.os();
-    if (!osAtual) return 'pendente';
+    if (!osAtual) return 'pending';
     const idx = this.ORDEM_STATUS.indexOf(osAtual.status);
     const i   = this.ORDEM_STATUS.indexOf(step);
     if (i < idx) return 'concluido';
     if (i === idx) return 'atual';
-    return 'pendente';
+    return 'pending';
   }
 
   labelStatusOs(status: StatusOrdemServico): string {

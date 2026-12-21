@@ -48,7 +48,7 @@ export interface RecusarOrcamentoRequest {
 }
 
 export const STATUS_ORCAMENTO_LABEL: Record<StatusOrcamento, string> = {
-  DISPONIVEL: 'Pendente',
+  DISPONIVEL: 'pending',
   APROVADO: 'Aprovado',
   REPROVADO: 'Reprovado',
   SUBSTITUIDO: 'Substituído',

@@ -9,7 +9,7 @@ describe('veiculo.model', () => {
 
     it('deve lidar com valor vazio ou nulo', () => {
       expect(normalizarPlaca('')).toBe('');
-      expect(normalizarPlaca(null as DESCONHECIDO as string)).toBe('');
+      expect(normalizarPlaca(null as unknown as string)).toBe('');
     });
   });
 

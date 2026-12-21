@@ -114,7 +114,7 @@ describe('ClienteFormDialogComponent', () => {
       const component = criarComponente({ cliente: null });
       const input = document.createElement('input');
       input.value = '52998224725';
-      const event = { target: input } as DESCONHECIDO as Event;
+      const event = { target: input } as unknown as Event;
 
       component.mascaraCpfCnpj(event);
 
@@ -126,7 +126,7 @@ describe('ClienteFormDialogComponent', () => {
       const component = criarComponente({ cliente: null });
       const input = document.createElement('input');
       input.value = '11999998888';
-      const event = { target: input } as DESCONHECIDO as Event;
+      const event = { target: input } as unknown as Event;
 
       component.mascaraTelefone(event);
 
@@ -189,7 +189,7 @@ describe('ClienteFormDialogComponent', () => {
     });
 
     it('deve exibir mensagem padrao quando o corpo nao mapeia nenhum campo conhecido', () => {
-      mockClienteService.cadastrar.and.returnValue(throwError(() => ({ error: { campoDesconhecido: 'x' } })));
+      mockClienteService.cadastrar.and.returnValue(throwError(() => ({ error: { campounknown: 'x' } })));
       const component = criarComponente({ cliente: null });
       preencherFormularioValido(component);
 

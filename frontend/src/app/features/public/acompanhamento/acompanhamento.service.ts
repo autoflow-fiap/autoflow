@@ -32,7 +32,7 @@ export class AcompanhamentoService {
     );
   }
 
-  aprovarOrcamento(orcamentoId: number, token: string): Observable<DESCONHECIDO> {
+  aprovarOrcamento(orcamentoId: number, token: string): Observable<unknown> {
     return this.http.post(
       `${environment.apiUrl}/public/orcamentos/${orcamentoId}/aprovar/acompanhamento`,
       {},
