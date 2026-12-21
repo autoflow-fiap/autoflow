@@ -1552,7 +1552,7 @@
                     "null"
                   ],
                   "enum": [
-                    "PENDING_ADDITIONAL",
+                    "PENDENTE_ADDITIONAL",
                     "COMMITMENT_SET_CHANGED",
                     "EVIDENCE_NOT_OBSERVED",
                     "ALREADY_CLOSED",
@@ -1719,8 +1719,8 @@
                 "resultado": {
                   "type": "string",
                   "enum": [
-                    "PENDING",
-                    "UNKNOWN",
+                    "PENDENTE",
+                    "DESCONHECIDO",
                     "CONFIRMED",
                     "DECLINED",
                     "RECONCILIATION_REQUIRED"

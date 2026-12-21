@@ -11,7 +11,7 @@ import software.amazon.awssdk.services.sqs.model.ReceiveMessageRequest;
 
 /**
  * Poller de atendimento-events. Apenas recebe; o processamento transacional ocorre em
- * {@link ProcessadorFatosAtendimento} (outro bean, logo atravessa o proxy transacional).
+ * {@link ProcessadorAcoesAtendimento} (outro bean, logo atravessa o proxy transacional).
  * A mensagem só é apagada do SQS depois do commit local. Falhas não apagam a mensagem:
  * ela volta após o visibility timeout e, ao esgotar o limite de recebimentos, segue para a DLQ.
  */
@@ -19,13 +19,13 @@ import software.amazon.awssdk.services.sqs.model.ReceiveMessageRequest;
 @Component
 public class AtendimentoEventConsumer {
     private final SqsClient sqsClient;
-    private final ProcessadorFatosAtendimento processador;
+    private final ProcessadorAcoesAtendimento processador;
     private final String queueUrl;
     private final boolean enabled;
 
     public AtendimentoEventConsumer(
             SqsClient sqsClient,
-            ProcessadorFatosAtendimento processador,
+            ProcessadorAcoesAtendimento processador,
             @Value("${app.sqs.atendimento-events-url:}") String queueUrl,
             @Value("${app.sqs.consumer.enabled:false}") boolean enabled) {
         this.sqsClient = sqsClient;
@@ -35,7 +35,7 @@ public class AtendimentoEventConsumer {
     }
 
     @Scheduled(fixedDelayString = "${app.sqs.poll-delay-ms:1000}")
-    public void consumePending() {
+    public void consumePENDENTE() {
         if (!enabled || queueUrl == null || queueUrl.isBlank()) return;
         var response = sqsClient.receiveMessage(ReceiveMessageRequest.builder()
                 .queueUrl(queueUrl)
@@ -51,7 +51,7 @@ public class AtendimentoEventConsumer {
         try {
             var resultado = processador.processar(mensagem.body());
             confirmar(mensagem.receiptHandle());
-            if (resultado == ProcessadorFatosAtendimento.Resultado.DUPLICADA) {
+            if (resultado == ProcessadorAcoesAtendimento.Resultado.DUPLICADA) {
                 log.info("Mensagem duplicada confirmada sem reaplicar efeitos sqsMessageId={}", mensagem.messageId());
             }
         } catch (MensagemInvalidaException exception) {

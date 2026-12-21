@@ -6,6 +6,8 @@ import com.autoflow.domain.ordemservico.OrdemServico;
 import com.autoflow.domain.ordemservico.ServicoSolicitado;
 import com.autoflow.domain.ordemservico.StatusOrdemServico;
 import com.autoflow.domain.veiculo.Veiculo;
+import com.autoflow.infrastructure.messaging.enums.DestinoSagaEnum;
+import com.autoflow.infrastructure.messaging.enums.StatusSagaEnum;
 import com.autoflow.infrastructure.persistence.entity.integration.InboxEntity;
 import com.autoflow.infrastructure.persistence.entity.saga.SagaCheckpointEntity;
 import com.autoflow.infrastructure.persistence.repository.InboxRepository;
@@ -34,13 +36,13 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-import static com.autoflow.infrastructure.messaging.ProcessadorFatosAtendimento.Resultado;
+import static com.autoflow.infrastructure.messaging.ProcessadorAcoesAtendimento.Resultado;
 import static com.autoflow.infrastructure.messaging.SagaConstantes.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-class ProcessadorFatosAtendimentoTest {
+class ProcessadorAcoesAtendimentoTest {
 
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-08-18T18:30:00Z"), ZoneOffset.UTC);
 
@@ -52,7 +54,7 @@ class ProcessadorFatosAtendimentoTest {
     private OrdemServicoGateway ordemServicoGateway;
     private RegistrarHistoricoStatusOsService historico;
     private OutboxWriter outboxWriter;
-    private ProcessadorFatosAtendimento processador;
+    private ProcessadorAcoesAtendimento processador;
     private OrdemServico os;
     private UUID sagaPublicacao;
 
@@ -83,7 +85,7 @@ class ProcessadorFatosAtendimentoTest {
         when(ordemServicoGateway.findByIdForUpdate(10L)).thenAnswer(i -> Optional.of(os));
         when(ordemServicoGateway.save(any())).thenAnswer(i -> i.getArgument(0));
 
-        processador = new ProcessadorFatosAtendimento(inboxRepository, checkpointRepository, ordemServicoGateway,
+        processador = new ProcessadorAcoesAtendimento(inboxRepository, checkpointRepository, ordemServicoGateway,
                 historico, outboxWriter, mapper, CLOCK);
 
         os = OrdemServico.criar(1L, "Cliente", "123", "c@e.com", "11",
@@ -91,7 +93,7 @@ class ProcessadorFatosAtendimentoTest {
         os.setId(10L);
         os.adicionarServicosSolicitados(List.of(ServicoSolicitado.criar(5L, "Revisao", BigDecimal.TEN)));
         sagaPublicacao = UUID.randomUUID();
-        checkpoints.add(checkpoint(sagaPublicacao, TIPO_PUBLICACAO_ORCAMENTO, STATUS_AGUARDANDO_RESULTADO));
+        checkpoints.add(checkpoint(sagaPublicacao, TIPO_PUBLICACAO_ORCAMENTO, StatusSagaEnum.AGUARDANDO_RESULTADO.getValor()));
     }
 
     @Test
@@ -115,7 +117,7 @@ class ProcessadorFatosAtendimentoTest {
         assertEquals(StatusOrdemServico.AGUARDANDO_ORCAMENTO, os.getStatus());
         var comando = comandoEnfileirado();
         assertEquals("billing.quote.publish.v1", comando.tipoMensagem());
-        assertEquals(DESTINO_BILLING_COMMANDS, comando.destino());
+        assertEquals(DestinoSagaEnum.BILLING_COMMANDS.getFila(), comando.destino());
         assertEquals(sagaPublicacao, comando.sagaId());
         assertEquals("orcamento-principal-10", comando.chaveIdempotencia());
         assertEquals(List.of(5L), comando.payload().get("servicoIds"));
@@ -153,7 +155,7 @@ class ProcessadorFatosAtendimentoTest {
     @ParameterizedTest
     @EnumSource(StatusOrdemServico.class)
     void rankCobreTodosOsEstadosDaOrdemServico(StatusOrdemServico status) {
-        assertTrue(ProcessadorFatosAtendimento.rank(status) >= 0);
+        assertTrue(ProcessadorAcoesAtendimento.rank(status) >= 0);
     }
 
     @Test
@@ -185,8 +187,8 @@ class ProcessadorFatosAtendimentoTest {
                 Map.of("orcamentoId", 7, "versao", 1)));
 
         assertEquals(StatusOrdemServico.AGUARDANDO_APROVACAO, os.getStatus());
-        assertEquals(STATUS_AGUARDANDO_DECISAO_HUMANA, checkpoints.get(0).getStatus());
-        assertTrue(checkpoints.get(0).getConteudoJson().contains("orcamentoId"));
+        assertEquals(StatusSagaEnum.AGUARDANDO_DECISAO_HUMANA.getValor(), checkpoints.get(0).getStatus());
+        assertTrue(checkpoints.get(0).getPayloadJson().contains("orcamentoId"));
     }
 
     @Test
@@ -209,7 +211,7 @@ class ProcessadorFatosAtendimentoTest {
         assertEquals(StatusOrdemServico.AGUARDANDO_EXECUCAO, os.getStatus());
         var comando = comandoEnfileirado();
         assertEquals("execution.commitment.prepare.v1", comando.tipoMensagem());
-        assertEquals(DESTINO_EXECUTION_COMMANDS, comando.destino());
+        assertEquals(DestinoSagaEnum.EXECUTION_COMMANDS.getFila(), comando.destino());
         assertNotEquals(sagaPublicacao, comando.sagaId());
         assertEquals(2, checkpoints.size());
         assertEquals(TIPO_EXECUCAO_COMPROMISSO, checkpoints.get(1).getTipoSaga());
@@ -275,7 +277,7 @@ class ProcessadorFatosAtendimentoTest {
     @Test
     void fatoComSagaDeOutraOrdemEFalhaPermanente() {
         SagaCheckpointEntity outro = checkpoint(UUID.randomUUID(), TIPO_EXECUCAO_COMPROMISSO,
-                STATUS_AGUARDANDO_RESULTADO);
+                StatusSagaEnum.AGUARDANDO_RESULTADO.getValor());
         outro.setOrdemServicoId(999L);
         checkpoints.add(outro);
 
@@ -318,11 +320,11 @@ class ProcessadorFatosAtendimentoTest {
 
         var comando = comandoEnfileirado();
         assertEquals("billing.closure.freeze.v1", comando.tipoMensagem());
-        assertEquals(DESTINO_BILLING_COMMANDS, comando.destino());
+        assertEquals(DestinoSagaEnum.BILLING_COMMANDS.getFila(), comando.destino());
         SagaCheckpointEntity fechamento = checkpoints.get(checkpoints.size() - 1);
         assertEquals(TIPO_FECHAMENTO_OS, fechamento.getTipoSaga());
-        assertNotNull(fechamento.getIdFechamento());
-        assertEquals(fechamento.getIdFechamento().toString(), comando.payload().get("closureId"));
+        assertNotNull(fechamento.getFechamentoId());
+        assertEquals(fechamento.getFechamentoId().toString(), comando.payload().get("closureId"));
     }
 
     @Test
@@ -399,10 +401,10 @@ class ProcessadorFatosAtendimentoTest {
         processador.processar(fato("billing.additional-quote.available.v1", adicional.getSagaId(),
                 Map.of("orcamentoId", 9, "versao", 2)));
 
-        assertEquals(STATUS_AGUARDANDO_DECISAO_HUMANA, adicional.getStatus());
+        assertEquals(StatusSagaEnum.AGUARDANDO_DECISAO_HUMANA.getValor(), adicional.getStatus());
         assertEquals("AGUARDANDO_DECISAO_HUMANA", adicional.getStep());
-        assertTrue(adicional.getConteudoJson().contains("\"orcamentoId\":\"9\""));
-        assertTrue(adicional.getConteudoJson().contains("\"versao\":\"2\""));
+        assertTrue(adicional.getPayloadJson().contains("\"orcamentoId\":\"9\""));
+        assertTrue(adicional.getPayloadJson().contains("\"versao\":\"2\""));
         assertEquals(StatusOrdemServico.EM_EXECUCAO, os.getStatus());
     }
 
@@ -478,7 +480,7 @@ class ProcessadorFatosAtendimentoTest {
                 Map.of("decisao", "APPROVE")));
 
         assertEquals(StatusOrdemServico.EM_EXECUCAO, os.getStatus());
-        assertEquals(STATUS_APROVADO,
+        assertEquals(StatusSagaEnum.APROVADO.getValor(),
                 checkpoints.stream().filter(c -> TIPO_ADICIONAL.equals(c.getTipoSaga())).findFirst().orElseThrow().getStatus());
     }
 
@@ -494,9 +496,9 @@ class ProcessadorFatosAtendimentoTest {
         assertEquals(StatusOrdemServico.EM_EXECUCAO, os.getStatus());
 
         processador.processar(fato("billing.closure.confirmed.v1", fechamento.getSagaId(),
-                Map.of("closureId", fechamento.getIdFechamento().toString())));
+                Map.of("closureId", fechamento.getFechamentoId().toString())));
         assertEquals(StatusOrdemServico.FINALIZADA, os.getStatus());
-        assertEquals(STATUS_CONFIRMADO, fechamento.getStatus());
+        assertEquals(StatusSagaEnum.CONFIRMADO.getValor(), fechamento.getStatus());
     }
 
     @Test
@@ -509,7 +511,7 @@ class ProcessadorFatosAtendimentoTest {
         processador.processar(fato("billing.closure.confirmed.v1", fechamento.getSagaId(), Map.of()));
 
         assertEquals(StatusOrdemServico.FINALIZADA, os.getStatus());
-        assertEquals(STATUS_CONFIRMADO, fechamento.getStatus());
+        assertEquals(StatusSagaEnum.CONFIRMADO.getValor(), fechamento.getStatus());
     }
 
     @Test
@@ -519,13 +521,13 @@ class ProcessadorFatosAtendimentoTest {
         processador.processar(fato("execution.commitment.completed.v1", compromisso, Map.of()));
         SagaCheckpointEntity fechamento = checkpoints.get(checkpoints.size() - 1);
         processador.processar(fato("billing.closure.confirmed.v1", fechamento.getSagaId(),
-                Map.of("closureId", fechamento.getIdFechamento().toString())));
+                Map.of("closureId", fechamento.getFechamentoId().toString())));
 
         processador.processar(fato(UUID.randomUUID(), "billing.closure.confirmed.v1", fechamento.getSagaId(),
-                Map.of("closureId", fechamento.getIdFechamento().toString())));
+                Map.of("closureId", fechamento.getFechamentoId().toString())));
 
         assertEquals(StatusOrdemServico.FINALIZADA, os.getStatus());
-        assertEquals(STATUS_CONFIRMADO, fechamento.getStatus());
+        assertEquals(StatusSagaEnum.CONFIRMADO.getValor(), fechamento.getStatus());
     }
 
     @Test
@@ -536,9 +538,9 @@ class ProcessadorFatosAtendimentoTest {
         SagaCheckpointEntity fechamento = checkpoints.get(checkpoints.size() - 1);
 
         processador.processar(fato("billing.closure.conflicted.v1", fechamento.getSagaId(),
-                Map.of("closureId", fechamento.getIdFechamento().toString())));
+                Map.of("closureId", fechamento.getFechamentoId().toString())));
 
-        assertEquals(STATUS_CONFLITO, fechamento.getStatus());
+        assertEquals(StatusSagaEnum.CONFLITO.getValor(), fechamento.getStatus());
         assertEquals("REAVALIAR", fechamento.getStep());
     }
 
@@ -548,13 +550,13 @@ class ProcessadorFatosAtendimentoTest {
         UUID compromisso = novoCompromisso();
         processador.processar(fato("execution.commitment.completed.v1", compromisso, Map.of()));
         SagaCheckpointEntity fechamento = checkpoints.get(checkpoints.size() - 1);
-        UUID closureId = fechamento.getIdFechamento();
+        UUID closureId = fechamento.getFechamentoId();
 
         processador.processar(fato("billing.closure.deferred.v1", fechamento.getSagaId(),
                 Map.of("closureId", closureId.toString())));
 
-        assertEquals(STATUS_ADIADO, fechamento.getStatus());
-        assertEquals(closureId, fechamento.getIdFechamento());
+        assertEquals(StatusSagaEnum.ADIADO.getValor(), fechamento.getStatus());
+        assertEquals(closureId, fechamento.getFechamentoId());
         assertEquals(StatusOrdemServico.EM_EXECUCAO, os.getStatus());
     }
 
@@ -591,7 +593,7 @@ class ProcessadorFatosAtendimentoTest {
         doThrow(new JsonMappingException(null, "falha de serializacao"))
                 .when(mapperComFalha)
                 .writeValueAsString(any(Object.class));
-        processador = new ProcessadorFatosAtendimento(inboxRepository, checkpointRepository,
+        processador = new ProcessadorAcoesAtendimento(inboxRepository, checkpointRepository,
                 ordemServicoGateway, historico, outboxWriter, mapperComFalha, CLOCK);
 
         IllegalStateException erro = assertThrows(IllegalStateException.class,
@@ -660,7 +662,7 @@ class ProcessadorFatosAtendimentoTest {
                 .filter(c -> TIPO_ADICIONAL.equals(c.getTipoSaga()))
                 .findFirst()
                 .orElseThrow();
-        adicional.setConteudoJson("{");
+        adicional.setPayloadJson("{");
 
         assertThrows(IllegalStateException.class, () ->
                 processador.processar(fato("billing.additional-quote.available.v1", adicional.getSagaId(),
@@ -686,8 +688,8 @@ class ProcessadorFatosAtendimentoTest {
 
     private UUID novoCompromisso() {
         UUID id = UUID.randomUUID();
-        SagaCheckpointEntity c = checkpoint(id, TIPO_EXECUCAO_COMPROMISSO, STATUS_AGUARDANDO_RESULTADO);
-        c.setConteudoJson("{}");
+        SagaCheckpointEntity c = checkpoint(id, TIPO_EXECUCAO_COMPROMISSO, StatusSagaEnum.AGUARDANDO_RESULTADO.getValor());
+        c.setPayloadJson("{}");
         checkpoints.add(c);
         return id;
     }

@@ -16,7 +16,7 @@ paths:
       operationId: getFinancialStatus
       tags: [Financeiro]
       summary: Consulta situação financeira autoritativa da OS
-      description: Atendimento usa esta consulta imediatamente antes da entrega reparada. Só obligationStatus SETTLED permite transferir o veículo. Evento ou projeção não substitui este GET.
+      description: Atendimento usa esta consulta imediatamente antes da entrega reparada. Só obligationStatus CONCLUIDO permite transferir o veículo. Evento ou projeção não substitui este GET.
       security:
         - userBearer: []
       parameters:
@@ -25,7 +25,7 @@ paths:
         - $ref: './shared.yaml#/components/parameters/CorrelationId'
       responses:
         '200':
-          description: Estado local de Billing; NOT_CREATED, OPEN e SETTLED não são estados globais da OS.
+          description: Estado local de Billing; NAO_CRIADO, OPEN e CONCLUIDO não são estados globais da OS.
           headers:
             X-Correlation-ID:
               $ref: './shared.yaml#/components/headers/CorrelationId'
@@ -37,7 +37,7 @@ paths:
                 branchId: 331297ee-4d18-42a1-aa8f-110cf702fd77
                 closureId: f132468b-9a60-4e2e-8ded-3d3e59cf4935
                 obligationId: 5da90a45-9ba5-449a-9fea-b00d55fc2ae6
-                obligationStatus: SETTLED
+                obligationStatus: CONCLUIDO
                 amount: '428.00'
                 currency: BRL
                 lastAttemptOutcome: CONFIRMED
@@ -54,7 +54,7 @@ paths:
       operationId: getFinancialStatusForAtendimento
       tags: [Financeiro]
       summary: Consulta financeira síncrona usada na guarda de entrega
-      description: Mesma autoridade/representação da consulta de usuário, com autorização de workload. Falha, timeout, OPEN, NOT_CREATED ou UNKNOWN bloqueia entrega reparada.
+      description: Mesma autoridade/representação da consulta de usuário, com autorização de workload. Falha, timeout, OPEN, NAO_CRIADO ou DESCONHECIDO bloqueia entrega reparada.
       parameters:
         - $ref: './shared.yaml#/components/parameters/BranchId'
         - $ref: '#/components/parameters/OsId'
@@ -312,10 +312,10 @@ components:
         branchId: { type: string, format: uuid }
         closureId: { type: [string, 'null'], format: uuid }
         obligationId: { type: [string, 'null'], format: uuid }
-        obligationStatus: { type: string, enum: [NOT_CREATED, OPEN, SETTLED] }
+        obligationStatus: { type: string, enum: [NAO_CRIADO, OPEN, CONCLUIDO] }
         amount: { type: [string, 'null'], pattern: '^\d+\.\d{2}$' }
         currency: { type: [string, 'null'], pattern: '^[A-Z]{3}$' }
-        lastAttemptOutcome: { type: string, enum: [NONE, PENDING, UNKNOWN, DECLINED, CONFIRMED] }
+        lastAttemptOutcome: { type: string, enum: [NONE, PENDENTE, DESCONHECIDO, DECLINED, CONFIRMED] }
         canStartNewAttempt: { type: boolean, description: Verdadeiro na primeira tentativa ou após recusa final confirmada. }
         asOf: { type: string, format: date-time }
     StartAttemptRequest:
@@ -332,7 +332,7 @@ components:
         paymentAttemptId: { type: string, format: uuid }
         osId: { type: string, format: uuid }
         obligationId: { type: string, format: uuid }
-        state: { type: string, enum: [PENDING, UNKNOWN, CONFIRMED, DECLINED] }
+        state: { type: string, enum: [PENDENTE, DESCONHECIDO, CONFIRMED, DECLINED] }
         amount: { type: string, pattern: '^\d+\.\d{2}$' }
         currency: { type: string, pattern: '^[A-Z]{3}$' }
         retryEligible: { type: boolean, description: Verdadeiro somente após reconciliar autoritativamente o resultado final DECLINED. }
@@ -346,4 +346,4 @@ components:
         closureId: { type: string, format: uuid }
         status: { type: string, enum: [NOT_SEEN, CONFIRMED, CONFLICTED] }
         obligationId: { type: [string, 'null'], format: uuid }
-        reasonCode: { type: [string, 'null'], enum: [COMMITMENT_SET_CHANGED, PENDING_ADDITIONAL, ALREADY_CLOSED, null] }
+        reasonCode: { type: [string, 'null'], enum: [COMMITMENT_SET_CHANGED, PENDENTE_ADDITIONAL, ALREADY_CLOSED, null] }

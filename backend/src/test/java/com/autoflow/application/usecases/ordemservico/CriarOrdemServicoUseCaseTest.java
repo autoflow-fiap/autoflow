@@ -134,7 +134,7 @@ class CriarOrdemServicoUseCaseTest {
                 new com.autoflow.domain.veiculo.Veiculo(2L, "ABC1D23", "Honda", "Civic", 2020), "OS-1",
                 LocalDateTime.now(CLOCK));
         existente.setId(99L);
-        when(idempotenciaGateway.buscarBloqueando("chave-1")).thenReturn(Optional.of(primeira));
+        when(idempotenciaGateway.buscarChave("chave-1")).thenReturn(Optional.of(primeira));
         when(ordemServicoGateway.findById(99L)).thenReturn(Optional.of(existente));
 
         var resultado = novoCasoDeUso().execute(command);
@@ -150,7 +150,7 @@ class CriarOrdemServicoUseCaseTest {
         var original = new CriarOrdemServicoCommand("123",
                 new VeiculoInput("Honda", 2020, "ABC1D23", "Civic"), java.util.List.of(10L), "chave-1");
         var registro = capturarRegistroDaPrimeiraAbertura(original);
-        when(idempotenciaGateway.buscarBloqueando("chave-1")).thenReturn(Optional.of(registro));
+        when(idempotenciaGateway.buscarChave("chave-1")).thenReturn(Optional.of(registro));
 
         var diferente = new CriarOrdemServicoCommand("123",
                 new VeiculoInput("Honda", 2020, "ABC1D23", "Civic"), java.util.List.of(10L, 11L), "chave-1");
@@ -166,7 +166,7 @@ class CriarOrdemServicoUseCaseTest {
         ClienteOutput cliente = ClienteOutput.builder()
                 .id(1L).nome("Cliente").cpfCnpj("123").telefone("11999999999")
                 .email("cliente@email.com").status(ClienteStatus.ATIVO).build();
-        when(idempotenciaGateway.buscarBloqueando("chave-2")).thenReturn(Optional.empty());
+        when(idempotenciaGateway.buscarChave("chave-2")).thenReturn(Optional.empty());
         when(buscarCliente.execute("123")).thenReturn(cliente);
         when(buscarOuCadastrarVeiculo.execute(eq(1L), any()))
                 .thenReturn(new VeiculoOutput(2L, "ABC1D23", "Honda", "Civic", 2020, 1L));
@@ -191,7 +191,7 @@ class CriarOrdemServicoUseCaseTest {
     private AberturaOsIdempotenciaGateway.RegistroAbertura capturarRegistroDaPrimeiraAbertura(
             CriarOrdemServicoCommand command) {
         AberturaOsIdempotenciaGateway gateway = mock(AberturaOsIdempotenciaGateway.class);
-        when(gateway.buscarBloqueando(any())).thenReturn(Optional.empty());
+        when(gateway.buscarChave(any())).thenReturn(Optional.empty());
         ClienteOutput cliente = ClienteOutput.builder()
                 .id(1L).nome("Cliente").cpfCnpj("123").telefone("11999999999").email("c@e.com").status(ClienteStatus.ATIVO).build();
         BuscarClientePorCpfCnpjUseCase clienteUc = mock(BuscarClientePorCpfCnpjUseCase.class);

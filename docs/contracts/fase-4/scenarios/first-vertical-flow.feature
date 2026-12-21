@@ -57,7 +57,7 @@ Feature: Primeiro fluxo vertical da OS com Sagas recuperáveis
     Given todos os compromissos aprovados têm conclusão e evidências confirmadas
     And Billing ainda tem uma decisão de orçamento adicional pendente
     When Atendimento envia billing.closure.freeze
-    Then Billing responde outcome "CONFLICTED" com reasonCode "PENDING_ADDITIONAL"
+    Then Billing responde outcome "CONFLICTED" com reasonCode "PENDENTE_ADDITIONAL"
     And nenhuma obrigação é criada e a OS não muda para "FINALIZADA"
 
   Scenario: Compensa reserva somente após aborto definitivo e antes de efeito físico
@@ -86,13 +86,13 @@ Feature: Primeiro fluxo vertical da OS com Sagas recuperáveis
   Scenario: Pagamento desconhecido exige reconciliação antes de nova tentativa
     Given Billing iniciou uma tentativa para a obrigação congelada
     When o resultado do provedor não pode ser confirmado
-    Then Billing persiste outcome "UNKNOWN" e emite evento de reconciliação requerida
+    Then Billing persiste outcome "DESCONHECIDO" e emite evento de reconciliação requerida
     And uma nova paymentAttemptId é rejeitada até resultado conclusivo e elegível
     And Atendimento não libera a entrega
 
   Scenario: Entrega reparada sem pagamento confirmado fica bloqueada
     Given a OS está em "FINALIZADA"
-    And Billing responde OPEN, UNKNOWN, NOT_CREATED ou está indisponível
+    And Billing responde OPEN, DESCONHECIDO, NAO_CRIADO ou está indisponível
     When um atendente solicita a transferência física como "REPAIRED"
     Then Atendimento responde conflito/indisponibilidade sem gravar a entrega
     And a OS continua "FINALIZADA"

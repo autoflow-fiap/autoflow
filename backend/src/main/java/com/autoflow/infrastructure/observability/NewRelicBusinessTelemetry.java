@@ -119,6 +119,6 @@ public class NewRelicBusinessTelemetry {
     }
 
     private static String safeFailureType(Throwable failure) {
-        return failure == null ? "UnknownFailure" : failure.getClass().getSimpleName();
+        return failure == null ? "DESCONHECIDOFailure" : failure.getClass().getSimpleName();
     }
 }

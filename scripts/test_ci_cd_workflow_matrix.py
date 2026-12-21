@@ -172,6 +172,7 @@ class CiCdWorkflowMatrixTests(unittest.TestCase):
             "AUTOFLOW_JWT_SECRET",
             "AUTOFLOW_MAIL_PASSWORD",
             "AUTOFLOW_PUBLIC_TOKEN_SECRET",
+            "INTERNAL_SERVICE_JWT_SECRET",
         ):
             self.assertIn(f"{secret}: ${{{{ secrets.{secret} }}}}", apply_config)
             self.assertNotRegex(apply_config, rf"(?m)^\s*(?:echo|printf)\b[^\n]*\${secret}\b")

@@ -3,6 +3,7 @@ package com.autoflow.infrastructure.configuration;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import software.amazon.awssdk.auth.credentials.AnonymousCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.sqs.SqsClient;
@@ -20,7 +21,9 @@ public class SqsConfiguration {
                 .region(Region.of(region))
                 .credentialsProvider(DefaultCredentialsProvider.create());
         if (endpoint != null && !endpoint.isBlank()) {
-            builder.endpointOverride(URI.create(endpoint));
+            // ElasticMQ local não valida credenciais; evita depender da cadeia padrão da AWS.
+            builder.endpointOverride(URI.create(endpoint))
+                    .credentialsProvider(AnonymousCredentialsProvider.create());
         }
         return builder.build();
     }

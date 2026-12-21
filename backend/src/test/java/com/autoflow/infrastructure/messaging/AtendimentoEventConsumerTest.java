@@ -15,7 +15,7 @@ import static org.mockito.Mockito.*;
 class AtendimentoEventConsumerTest {
 
     private final SqsClient sqs = mock(SqsClient.class);
-    private final ProcessadorFatosAtendimento processador = mock(ProcessadorFatosAtendimento.class);
+    private final ProcessadorAcoesAtendimento processador = mock(ProcessadorAcoesAtendimento.class);
     private final AtendimentoEventConsumer consumer =
             new AtendimentoEventConsumer(sqs, processador, "http://fila/atendimento-events", true);
     private final Message mensagem = Message.builder().messageId("m1").body("corpo").receiptHandle("rh").build();
@@ -25,7 +25,7 @@ class AtendimentoEventConsumerTest {
         var consumerDesabilitado =
                 new AtendimentoEventConsumer(sqs, processador, "http://fila/atendimento-events", false);
 
-        consumerDesabilitado.consumePending();
+        consumerDesabilitado.consumePENDENTE();
 
         verifyNoInteractions(sqs);
     }
@@ -35,13 +35,13 @@ class AtendimentoEventConsumerTest {
         var consumerSemUrl =
                 new AtendimentoEventConsumer(sqs, processador, " ", true);
 
-        consumerSemUrl.consumePending();
+        consumerSemUrl.consumePENDENTE();
 
         verifyNoInteractions(sqs);
     }
 
     @Test
-    void consumePendingRecebeMensagensEConfirmaCadaUmaProcessada() {
+    void consumePENDENTERecebeMensagensEConfirmaCadaUmaProcessada() {
         var segundaMensagem = Message.builder()
                 .messageId("m2")
                 .body("corpo-2")
@@ -57,11 +57,11 @@ class AtendimentoEventConsumerTest {
                         .messages(mensagem, segundaMensagem)
                         .build());
         when(processador.processar("corpo"))
-                .thenReturn(ProcessadorFatosAtendimento.Resultado.APLICADA);
+                .thenReturn(ProcessadorAcoesAtendimento.Resultado.APLICADA);
         when(processador.processar("corpo-2"))
-                .thenReturn(ProcessadorFatosAtendimento.Resultado.DUPLICADA);
+                .thenReturn(ProcessadorAcoesAtendimento.Resultado.DUPLICADA);
 
-        consumer.consumePending();
+        consumer.consumePENDENTE();
 
         verify(sqs).receiveMessage(requisicao);
         verify(processador).processar("corpo");
@@ -71,7 +71,7 @@ class AtendimentoEventConsumerTest {
 
     @Test
     void confirmaNoSqsSomenteDepoisDoCommitLocal() {
-        when(processador.processar("corpo")).thenReturn(ProcessadorFatosAtendimento.Resultado.APLICADA);
+        when(processador.processar("corpo")).thenReturn(ProcessadorAcoesAtendimento.Resultado.APLICADA);
 
         consumer.tratar(mensagem);
 
@@ -82,7 +82,7 @@ class AtendimentoEventConsumerTest {
 
     @Test
     void duplicataJaProcessadaEConfirmadaSemReaplicarEfeitos() {
-        when(processador.processar("corpo")).thenReturn(ProcessadorFatosAtendimento.Resultado.DUPLICADA);
+        when(processador.processar("corpo")).thenReturn(ProcessadorAcoesAtendimento.Resultado.DUPLICADA);
 
         consumer.tratar(mensagem);
 

@@ -58,7 +58,7 @@ public class CriarOrdemServicoUseCaseImpl implements CriarOrdemServicoUseCase {
         String chave = normalizarChave(command.chaveIdempotencia());
         String hashConteudo = chave == null ? null : hashDoConteudo(command);
         if (chave != null) {
-            var anterior = idempotenciaGateway.buscarBloqueando(chave);
+            var anterior = idempotenciaGateway.buscarChave(chave);
             if (anterior.isPresent()) return repetirAbertura(chave, hashConteudo, anterior.get());
         }
         ClienteOutput cliente = buscarCliente.execute(command.cpfCnpj());

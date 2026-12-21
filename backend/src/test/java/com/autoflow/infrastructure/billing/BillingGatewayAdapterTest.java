@@ -28,7 +28,7 @@ class BillingGatewayAdapterTest {
     void semUrlConfiguradaNaoSimulaSucesso() {
         var adapter = new BillingGatewayAdapter("", 500, 500);
 
-        assertEquals(BillingGateway.StatusPagamento.UNKNOWN, adapter.consultarStatus(1L));
+        assertEquals(BillingGateway.StatusPagamento.DESCONHECIDO, adapter.consultarStatus(1L));
     }
 
     @ParameterizedTest
@@ -37,24 +37,24 @@ class BillingGatewayAdapterTest {
     void urlAusenteOuBrancaNaoSimulaSucesso(String billingBaseUrl) {
         var adapter = new BillingGatewayAdapter(billingBaseUrl, 500, 500);
 
-        assertEquals(BillingGateway.StatusPagamento.UNKNOWN, adapter.consultarStatus(1L));
+        assertEquals(BillingGateway.StatusPagamento.DESCONHECIDO, adapter.consultarStatus(1L));
     }
 
     @Test
     void mapeiaOEstadoFinanceiroAutoritativo() throws Exception {
-        iniciar(200, "{\"status\":\"SETTLED\"}", 0);
+        iniciar(200, "{\"status\":\"CONCLUIDO\"}", 0);
 
         var adapter = new BillingGatewayAdapter(url(), 500, 1000);
 
-        assertEquals(BillingGateway.StatusPagamento.SETTLED, adapter.consultarStatus(1L));
+        assertEquals(BillingGateway.StatusPagamento.CONCLUIDO, adapter.consultarStatus(1L));
     }
 
     @ParameterizedTest
     @CsvSource({
-            "OPEN, OPEN",
-            "PENDING, PENDING",
-            "NOT_CREATED, NOT_CREATED",
-            "OUTRO_ESTADO, UNKNOWN"
+            "ABERTO, ABERTO",
+            "PENDENTE, PENDENTE",
+            "NAO_CRIADO, NAO_CRIADO",
+            "OUTRO_ESTADO, DESCONHECIDO"
     })
     void mapeiaOsDemaisEstadosFinanceiros(String status, String statusEsperado) throws Exception {
         iniciar(200, "{\"status\":\"" + status + "\"}", 0);
@@ -68,7 +68,7 @@ class BillingGatewayAdapterTest {
         iniciar(200, "null", 0);
         var adapter = new BillingGatewayAdapter(url(), 500, 1000);
 
-        assertEquals(BillingGateway.StatusPagamento.UNKNOWN, adapter.consultarStatus(1L));
+        assertEquals(BillingGateway.StatusPagamento.DESCONHECIDO, adapter.consultarStatus(1L));
     }
 
     @Test
@@ -76,12 +76,12 @@ class BillingGatewayAdapterTest {
         iniciar(200, "{}", 0);
         var adapter = new BillingGatewayAdapter(url(), 500, 1000);
 
-        assertEquals(BillingGateway.StatusPagamento.UNKNOWN, adapter.consultarStatus(1L));
+        assertEquals(BillingGateway.StatusPagamento.DESCONHECIDO, adapter.consultarStatus(1L));
     }
 
     @Test
     void respostaEmTimeoutViraServicoIndisponivelEBloqueiaEmVezDeTravar() throws Exception {
-        iniciar(200, "{\"status\":\"SETTLED\"}", 1500);
+        iniciar(200, "{\"status\":\"CONCLUIDO\"}", 1500);
         var adapter = new BillingGatewayAdapter(url(), 500, 200);
 
         long inicio = System.currentTimeMillis();
@@ -101,10 +101,43 @@ class BillingGatewayAdapterTest {
         assertEquals(ApplicationException.ErrorType.SERVICE_UNAVAILABLE, erro.type());
     }
 
+    @Test
+    void enviaCredencialCurtaDeServicoComAudienciaEEscopo() throws Exception {
+        var autorizacao = new java.util.concurrent.atomic.AtomicReference<String>();
+        iniciar(200, "{\"status\":\"CONCLUIDO\"}", 0, autorizacao);
+        String segredo = "segredo-interno-de-teste-com-32-bytes!";
+
+        new BillingGatewayAdapter(url(), 500, 1000, segredo).consultarStatus(1L);
+
+        String token = autorizacao.get().substring("Bearer ".length());
+        var claims = io.jsonwebtoken.Jwts.parser().verifyWith(io.jsonwebtoken.security.Keys
+                        .hmacShaKeyFor(segredo.getBytes(StandardCharsets.UTF_8)))
+                .build().parseSignedClaims(token).getPayload();
+        assertTrue(claims.getAudience().contains("autoflow-billing"));
+        assertEquals("billing.internal", claims.get("scope", String.class));
+        assertTrue(claims.getExpiration().getTime() - System.currentTimeMillis() <= 61_000);
+    }
+
+    @Test
+    void semSegredoNaoEnviaCredencial() throws Exception {
+        var autorizacao = new java.util.concurrent.atomic.AtomicReference<String>();
+        iniciar(200, "{\"status\":\"CONCLUIDO\"}", 0, autorizacao);
+
+        new BillingGatewayAdapter(url(), 500, 1000, "").consultarStatus(1L);
+
+        assertNull(autorizacao.get());
+    }
+
     private void iniciar(int status, String corpo, long atrasoMs) throws Exception {
+        iniciar(status, corpo, atrasoMs, new java.util.concurrent.atomic.AtomicReference<>());
+    }
+
+    private void iniciar(int status, String corpo, long atrasoMs,
+                         java.util.concurrent.atomic.AtomicReference<String> autorizacao) throws Exception {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/", exchange -> {
             try {
+                autorizacao.set(exchange.getRequestHeaders().getFirst("Authorization"));
                 Thread.sleep(atrasoMs);
                 byte[] bytes = corpo.getBytes(StandardCharsets.UTF_8);
                 exchange.getResponseHeaders().add("Content-Type", "application/json");

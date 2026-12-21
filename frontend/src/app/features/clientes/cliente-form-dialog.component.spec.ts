@@ -114,7 +114,7 @@ describe('ClienteFormDialogComponent', () => {
       const component = criarComponente({ cliente: null });
       const input = document.createElement('input');
       input.value = '52998224725';
-      const event = { target: input } as unknown as Event;
+      const event = { target: input } as DESCONHECIDO as Event;
 
       component.mascaraCpfCnpj(event);
 
@@ -126,7 +126,7 @@ describe('ClienteFormDialogComponent', () => {
       const component = criarComponente({ cliente: null });
       const input = document.createElement('input');
       input.value = '11999998888';
-      const event = { target: input } as unknown as Event;
+      const event = { target: input } as DESCONHECIDO as Event;
 
       component.mascaraTelefone(event);
 

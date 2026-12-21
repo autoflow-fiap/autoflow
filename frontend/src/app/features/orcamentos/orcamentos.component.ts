@@ -137,7 +137,7 @@ export class OrcamentosComponent implements OnInit {
     this.orcamentos.update(lista => lista.map(item => item.id === atualizado.id ? atualizado : item));
   }
 
-  private exibirErro(erro: unknown, fallback: string): void {
+  private exibirErro(erro: DESCONHECIDO, fallback: string): void {
     const mensagem = this.extrairMensagemErro(erro) ?? fallback;
     this.snackBar.open(mensagem, 'Fechar', { duration: 5000 });
   }

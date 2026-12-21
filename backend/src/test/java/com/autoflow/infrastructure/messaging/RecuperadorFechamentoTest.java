@@ -1,5 +1,7 @@
 package com.autoflow.infrastructure.messaging;
 
+import com.autoflow.infrastructure.messaging.enums.DestinoSagaEnum;
+import com.autoflow.infrastructure.messaging.enums.StatusSagaEnum;
 import com.autoflow.infrastructure.persistence.entity.saga.SagaCheckpointEntity;
 import com.autoflow.infrastructure.persistence.repository.SagaCheckpointRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -19,7 +21,7 @@ import static com.autoflow.infrastructure.messaging.SagaConstantes.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-class ReconciliadorFechamentoTest {
+class RecuperadorFechamentoTest {
 
     private static final Clock CLOCK =
             Clock.fixed(Instant.parse("2026-08-18T18:30:00Z"), ZoneOffset.UTC);
@@ -28,11 +30,11 @@ class ReconciliadorFechamentoTest {
             mock(SagaCheckpointRepository.class);
     private final OutboxWriter outboxWriter = mock(OutboxWriter.class);
     private final ObjectMapper objectMapper = new ObjectMapper();
-    private ReconciliadorFechamento reconciliador;
+    private RecuperadorFechamento reconciliador;
 
     @BeforeEach
     void preparar() {
-        reconciliador = new ReconciliadorFechamento(
+        reconciliador = new RecuperadorFechamento(
                 checkpointRepository, outboxWriter, objectMapper, CLOCK);
         ReflectionTestUtils.setField(reconciliador, "enabled", true);
         ReflectionTestUtils.setField(reconciliador, "idadeMinimaSegundos", 30L);
@@ -53,7 +55,7 @@ class ReconciliadorFechamentoTest {
         LocalDateTime limiteEsperado =
                 LocalDateTime.now(CLOCK).minusSeconds(30);
         when(checkpointRepository.findByTipoSagaAndStatusAndAtualizadoEmBefore(
-                TIPO_FECHAMENTO_OS, STATUS_ADIADO, limiteEsperado))
+                TIPO_FECHAMENTO_OS, StatusSagaEnum.ADIADO.getValor(), limiteEsperado))
                 .thenReturn(List.of());
 
         reconciliador.reconciliar();
@@ -67,7 +69,7 @@ class ReconciliadorFechamentoTest {
         LocalDateTime limiteEsperado =
                 LocalDateTime.now(CLOCK).minusSeconds(30);
         when(checkpointRepository.findByTipoSagaAndStatusAndAtualizadoEmBefore(
-                TIPO_FECHAMENTO_OS, STATUS_ADIADO, limiteEsperado))
+                TIPO_FECHAMENTO_OS, StatusSagaEnum.ADIADO.getValor(), limiteEsperado))
                 .thenReturn(List.of(checkpoint));
 
         reconciliador.reconciliar();
@@ -76,15 +78,15 @@ class ReconciliadorFechamentoTest {
                 ArgumentCaptor.forClass(OutboxWriter.Comando.class);
         verify(outboxWriter).enfileirar(captor.capture());
         OutboxWriter.Comando comando = captor.getValue();
-        assertEquals(DESTINO_BILLING_COMMANDS, comando.destino());
+        assertEquals(DestinoSagaEnum.BILLING_COMMANDS.getFila(), comando.destino());
         assertEquals("billing.closure.freeze.v1", comando.tipoMensagem());
         assertEquals(checkpoint.getOrdemServicoId(), comando.ordemServicoId());
         assertEquals(checkpoint.getSagaId(), comando.sagaId());
-        assertEquals("fechamento-" + checkpoint.getIdFechamento(),
+        assertEquals("fechamento-" + checkpoint.getFechamentoId(),
                 comando.chaveIdempotencia());
         assertNotNull(comando.payload());
 
-        assertEquals(STATUS_AGUARDANDO_RESULTADO, checkpoint.getStatus());
+        assertEquals(StatusSagaEnum.AGUARDANDO_RESULTADO.getValor(), checkpoint.getStatus());
         assertEquals("FECHAMENTO_REENVIADO", checkpoint.getStep());
         assertEquals(4L, checkpoint.getVersaoAgregado());
         assertEquals(LocalDateTime.now(CLOCK), checkpoint.getAtualizadoEm());
@@ -94,7 +96,7 @@ class ReconciliadorFechamentoTest {
     @Test
     void reconciliarNaoReenviaCheckpointSemComando() {
         SagaCheckpointEntity checkpoint = checkpointValido();
-        checkpoint.setConteudoJson("{\"outroCampo\":{}}");
+        checkpoint.setPayloadJson("{\"outroCampo\":{}}");
         when(checkpointRepository.findByTipoSagaAndStatusAndAtualizadoEmBefore(
                 anyString(), anyString(), any(LocalDateTime.class)))
                 .thenReturn(List.of(checkpoint));
@@ -108,7 +110,7 @@ class ReconciliadorFechamentoTest {
     @Test
     void reconciliarNaoReenviaCheckpointSemClosureId() {
         SagaCheckpointEntity checkpoint = checkpointValido();
-        checkpoint.setIdFechamento(null);
+        checkpoint.setFechamentoId(null);
         when(checkpointRepository.findByTipoSagaAndStatusAndAtualizadoEmBefore(
                 anyString(), anyString(), any(LocalDateTime.class)))
                 .thenReturn(List.of(checkpoint));
@@ -122,7 +124,7 @@ class ReconciliadorFechamentoTest {
     @Test
     void reconciliarIgnoraCheckpointComJsonInvalido() {
         SagaCheckpointEntity checkpoint = checkpointValido();
-        checkpoint.setConteudoJson("{");
+        checkpoint.setPayloadJson("{");
         when(checkpointRepository.findByTipoSagaAndStatusAndAtualizadoEmBefore(
                 anyString(), anyString(), any(LocalDateTime.class)))
                 .thenReturn(List.of(checkpoint));
@@ -138,13 +140,13 @@ class ReconciliadorFechamentoTest {
         checkpoint.setSagaId(UUID.randomUUID());
         checkpoint.setOrdemServicoId(10L);
         checkpoint.setTipoSaga(TIPO_FECHAMENTO_OS);
-        checkpoint.setStatus(STATUS_ADIADO);
+        checkpoint.setStatus(StatusSagaEnum.ADIADO.getValor());
         checkpoint.setStep("RECONCILIAR");
         checkpoint.setVersaoAgregado(3L);
-        checkpoint.setIdFechamento(UUID.randomUUID());
-        checkpoint.setConteudoJson(
+        checkpoint.setFechamentoId(UUID.randomUUID());
+        checkpoint.setPayloadJson(
                 "{\"comandoFechamento\":{\"closureId\":\""
-                        + checkpoint.getIdFechamento()
+                        + checkpoint.getFechamentoId()
                         + "\",\"compromissos\":[],\"adicionais\":[]}}");
         checkpoint.setAtualizadoEm(LocalDateTime.now(CLOCK).minusMinutes(1));
         return checkpoint;

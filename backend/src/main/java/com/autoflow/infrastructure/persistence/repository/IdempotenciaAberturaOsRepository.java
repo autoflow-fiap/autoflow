@@ -7,8 +7,10 @@ import org.springframework.data.repository.query.Param;
 
 public interface IdempotenciaAberturaOsRepository extends JpaRepository<IdempotenciaAberturaOsEntity, String> {
 
-    /** Lock de transação por chave: duas aberturas com a mesma chave são serializadas. */
+    /**
+     * Lock de transação por chave: duas aberturas com a mesma chave são serializadas.
+     */
     @Query(value = "SELECT CAST(1 AS integer) FROM (SELECT pg_advisory_xact_lock(hashtextextended(:chave, 0))) bloqueio",
             nativeQuery = true)
-    Integer bloquearChave(@Param("chave") String chave);
+    void bloquearChave(@Param("chave") String chave);
 }

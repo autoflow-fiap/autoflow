@@ -1,5 +1,7 @@
 package com.autoflow.infrastructure.messaging;
 
+import com.autoflow.infrastructure.messaging.enums.DestinoSagaEnum;
+import com.autoflow.infrastructure.messaging.enums.StatusSagaEnum;
 import com.autoflow.infrastructure.persistence.entity.saga.SagaCheckpointEntity;
 import com.autoflow.infrastructure.persistence.repository.SagaCheckpointRepository;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -23,7 +25,7 @@ import static com.autoflow.infrastructure.messaging.SagaConstantes.*;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class ReconciliadorFechamento {
+public class RecuperadorFechamento {
 
     private final SagaCheckpointRepository checkpointRepository;
     private final OutboxWriter outboxWriter;
@@ -40,7 +42,7 @@ public class ReconciliadorFechamento {
         if (!enabled) return;
         LocalDateTime agora = LocalDateTime.now(clock);
         var adiados = checkpointRepository.findByTipoSagaAndStatusAndAtualizadoEmBefore(
-                TIPO_FECHAMENTO_OS, STATUS_ADIADO, agora.minusSeconds(idadeMinimaSegundos));
+                TIPO_FECHAMENTO_OS, StatusSagaEnum.ADIADO.getValor(), agora.minusSeconds(idadeMinimaSegundos));
         for (SagaCheckpointEntity checkpoint : adiados) {
             reenviar(checkpoint, agora);
         }
@@ -48,17 +50,17 @@ public class ReconciliadorFechamento {
 
     private void reenviar(SagaCheckpointEntity checkpoint, LocalDateTime agora) {
         try {
-            JsonNode conteudo = objectMapper.readTree(checkpoint.getConteudoJson());
+            JsonNode conteudo = objectMapper.readTree(checkpoint.getPayloadJson());
             Map<String, Object> comando = objectMapper.convertValue(
                     conteudo.path("comandoFechamento"), new TypeReference<Map<String, Object>>() { });
-            if (comando == null || comando.isEmpty() || checkpoint.getIdFechamento() == null) {
+            if (comando == null || comando.isEmpty() || checkpoint.getFechamentoId() == null) {
                 log.error("Checkpoint de fechamento sem comando para reconciliar sagaId={}", checkpoint.getSagaId());
                 return;
             }
-            outboxWriter.enfileirar(new OutboxWriter.Comando(DESTINO_BILLING_COMMANDS, "billing.closure.freeze.v1",
+            outboxWriter.enfileirar(new OutboxWriter.Comando(DestinoSagaEnum.BILLING_COMMANDS.getFila(), "billing.closure.freeze.v1",
                     checkpoint.getOrdemServicoId(), checkpoint.getSagaId(), null, null,
-                    "fechamento-" + checkpoint.getIdFechamento(), comando));
-            checkpoint.setStatus(STATUS_AGUARDANDO_RESULTADO);
+                    "fechamento-" + checkpoint.getFechamentoId(), comando));
+            checkpoint.setStatus(StatusSagaEnum.AGUARDANDO_RESULTADO.getValor());
             checkpoint.setStep("FECHAMENTO_REENVIADO");
             checkpoint.setVersaoAgregado(checkpoint.getVersaoAgregado() + 1);
             checkpoint.setAtualizadoEm(agora);

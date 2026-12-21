@@ -1,7 +1,5 @@
 -- Alinha as colunas criadas na V51 aos nomes mapeados pelas entidades JPA de Atendimento.
 ALTER TABLE saga_checkpoint RENAME COLUMN saga_type TO tipo_saga;
-ALTER TABLE saga_checkpoint RENAME COLUMN gate_epoch TO epoca_gate;
-ALTER TABLE saga_checkpoint RENAME COLUMN fence_id TO id_cerca;
 ALTER TABLE saga_checkpoint RENAME COLUMN closure_id TO id_fechamento;
 ALTER TABLE saga_checkpoint RENAME COLUMN payload_json TO conteudo_json;
 ALTER TABLE saga_checkpoint RENAME COLUMN aggregate_version TO versao_agregado;
@@ -31,6 +29,6 @@ ALTER TABLE integration_inbox RENAME COLUMN created_at TO criado_em;
 
 DROP INDEX idx_saga_checkpoint_order;
 DROP INDEX idx_saga_checkpoint_type_status;
-DROP INDEX idx_integration_outbox_pending;
+DROP INDEX idx_integration_outbox_PENDENTE;
 CREATE INDEX idx_checkpoint_os ON saga_checkpoint(ordem_servico_id);
 CREATE INDEX idx_checkpoint_tipo_status ON saga_checkpoint(tipo_saga, status);

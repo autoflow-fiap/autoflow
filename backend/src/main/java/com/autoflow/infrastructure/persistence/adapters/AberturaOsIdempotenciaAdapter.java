@@ -21,7 +21,7 @@ public class AberturaOsIdempotenciaAdapter implements AberturaOsIdempotenciaGate
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    public Optional<RegistroAbertura> buscarBloqueando(String chave) {
+    public Optional<RegistroAbertura> buscarChave(String chave) {
         repository.bloquearChave(chave);
         return repository.findById(chave)
                 .map(e -> new RegistroAbertura(e.getHashConteudo(), e.getOrdemServicoId()));

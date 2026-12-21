@@ -1,6 +1,8 @@
 package com.autoflow.infrastructure.messaging;
 
 import com.autoflow.application.gateway.AtendimentoSagaGateway;
+import com.autoflow.infrastructure.messaging.enums.DestinoSagaEnum;
+import com.autoflow.infrastructure.messaging.enums.StatusSagaEnum;
 import com.autoflow.infrastructure.persistence.entity.saga.SagaCheckpointEntity;
 import com.autoflow.infrastructure.persistence.repository.SagaCheckpointRepository;
 import lombok.RequiredArgsConstructor;
@@ -37,7 +39,7 @@ public class AtendimentoSagaAdapter implements AtendimentoSagaGateway {
         checkpoint.setSagaId(sagaId);
         checkpoint.setOrdemServicoId(ordemServicoId);
         checkpoint.setTipoSaga(SagaConstantes.TIPO_PUBLICACAO_ORCAMENTO);
-        checkpoint.setStatus(SagaConstantes.STATUS_AGUARDANDO_RESULTADO);
+        checkpoint.setStatus(StatusSagaEnum.AGUARDANDO_RESULTADO.getValor());
         checkpoint.setStep("DIAGNOSTICO_SOLICITADO");
         checkpoint.setVersaoAgregado(1);
         checkpoint.setCriadoEm(agora);
@@ -49,7 +51,7 @@ public class AtendimentoSagaAdapter implements AtendimentoSagaGateway {
         payload.put("servicoIds", servicoIds);
 
         outboxWriter.enfileirar(new OutboxWriter.Comando(
-                SagaConstantes.DESTINO_EXECUTION_COMMANDS, "execution.diagnosis.start.v1",
+                DestinoSagaEnum.EXECUTION_COMMANDS.getFila(), "execution.diagnosis.start.v1",
                 ordemServicoId, sagaId, correlationId, null,
                 "diagnostico-inicio-" + ordemServicoId, payload));
     }

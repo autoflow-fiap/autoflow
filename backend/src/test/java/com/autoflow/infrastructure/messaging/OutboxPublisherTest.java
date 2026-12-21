@@ -30,7 +30,7 @@ class OutboxPublisherTest {
         OutboxEntity mensagem = mensagem("execution-commands");
         when(repository.reivindicarPendentes(any(), anyInt())).thenReturn(List.of(mensagem));
 
-        publicador(true, 3).publishPending();
+        publicador(true, 3).publishPendente();
 
         verify(sqs).sendMessage(any(SendMessageRequest.class));
         assertNotNull(mensagem.getEnviadoEm());
@@ -43,7 +43,7 @@ class OutboxPublisherTest {
         when(repository.reivindicarPendentes(any(), anyInt())).thenReturn(List.of(mensagem));
         when(sqs.sendMessage(any(SendMessageRequest.class))).thenThrow(new IllegalStateException("broker fora"));
 
-        publicador(true, 3).publishPending();
+        publicador(true, 3).publishPendente();
 
         assertNull(mensagem.getEnviadoEm());
         assertEquals(1, mensagem.getQuantidadeTentativasEnvio());
@@ -59,7 +59,7 @@ class OutboxPublisherTest {
         when(repository.reivindicarPendentes(any(), anyInt())).thenReturn(List.of(mensagem));
         when(sqs.sendMessage(any(SendMessageRequest.class))).thenThrow(new IllegalStateException("broker fora"));
 
-        publicador(true, 3).publishPending();
+        publicador(true, 3).publishPendente();
 
         assertNotNull(mensagem.getQuarentenaEm());
         assertNull(mensagem.getEnviadoEm());
@@ -70,7 +70,7 @@ class OutboxPublisherTest {
         OutboxEntity mensagem = mensagem("billing-commands");
         when(repository.reivindicarPendentes(any(), anyInt())).thenReturn(List.of(mensagem));
 
-        publicador(true, 3).publishPending();
+        publicador(true, 3).publishPendente();
 
         verifyNoInteractions(sqs);
         assertTrue(mensagem.getUltimoErro().contains("billing-commands"));
@@ -79,7 +79,7 @@ class OutboxPublisherTest {
 
     @Test
     void desabilitadoNaoReivindicaNada() {
-        publicador(false, 3).publishPending();
+        publicador(false, 3).publishPendente();
 
         verifyNoInteractions(repository, sqs);
     }

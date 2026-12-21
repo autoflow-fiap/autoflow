@@ -64,7 +64,7 @@ public class OutboxPublisher {
 
     @Scheduled(fixedDelayString = "${app.sqs.poll-delay-ms:1000}")
     @Transactional
-    public void publishPending() {
+    public void publishPendente() {
         if (!enabled) return;
         LocalDateTime agora = LocalDateTime.now(clock);
         for (OutboxEntity mensagem : outboxRepository.reivindicarPendentes(agora, batchSize)) {

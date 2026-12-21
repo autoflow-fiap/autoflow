@@ -151,7 +151,7 @@ describe('VeiculoFormDialogComponent', () => {
       const component = criarComponente({ veiculo: null }, 'ADMIN');
       const input = document.createElement('input');
       input.value = 'abc-1d23';
-      const event = { target: input } as unknown as Event;
+      const event = { target: input } as DESCONHECIDO as Event;
 
       component.normalizarPlacaInput(event);
 

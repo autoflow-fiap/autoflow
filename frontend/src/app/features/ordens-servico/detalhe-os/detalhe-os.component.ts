@@ -106,7 +106,7 @@ export class DetalheOsComponent implements OnInit {
   readonly STATUS_INFO: Record<StatusOrdemServico, { label: string; icon: string }> = {
     RECEBIDA:             { label: 'Recebida',           icon: 'inbox' },
     EM_DIAGNOSTICO:       { label: 'Em Diagnóstico',     icon: 'search' },
-    AGUARDANDO_APROVACAO: { label: 'Aguard. Aprovação',  icon: 'pending' },
+    AGUARDANDO_APROVACAO: { label: 'Aguard. Aprovação',  icon: 'PENDENTE' },
     EM_EXECUCAO:          { label: 'Em Execução',        icon: 'build' },
     FINALIZADA:           { label: 'Finalizada',         icon: 'done_all' },
     ENTREGUE:             { label: 'Entregue',           icon: 'local_shipping' },

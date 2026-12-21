@@ -17,7 +17,7 @@ describe('cliente.model', () => {
 
     it('deve lidar com valor vazio ou nulo', () => {
       expect(formatarCpfCnpj('')).toBe('');
-      expect(formatarCpfCnpj(null as unknown as string)).toBe('');
+      expect(formatarCpfCnpj(null as DESCONHECIDO as string)).toBe('');
     });
   });
 

@@ -164,7 +164,7 @@ paths:
       operationId: confirmPhysicalHandover
       tags: [OS]
       summary: Confirma entrega ou retirada física
-      description: Para REPAIRED, Atendimento consulta o estado autoritativo de Billing imediatamente antes de registrar transferência; somente SETTLED permite. Para NO_REPAIR, exige encerramento sem reparo e não consulta nem exige pagamento. Registro físico e resposta não formam transação atômica; falha posterior requer reconciliação auditável.
+      description: Para REPAIRED, Atendimento consulta o estado autoritativo de Billing imediatamente antes de registrar transferência; somente CONCLUIDO permite. Para NO_REPAIR, exige encerramento sem reparo e não consulta nem exige pagamento. Registro físico e resposta não formam transação atômica; falha posterior requer reconciliação auditável.
       security:
         - userBearer: []
       parameters:

@@ -13,8 +13,8 @@ components:
         correlationId: { type: string, format: uuid }
         outcome:
           type: string
-          enum: [NOT_APPLIED, UNKNOWN]
-          description: NOT_APPLIED é conclusivo; UNKNOWN exige consulta ao serviço proprietário usando o mesmo identificador estável.
+          enum: [NOT_APPLIED, DESCONHECIDO]
+          description: NOT_APPLIED é conclusivo; DESCONHECIDO exige consulta ao serviço proprietário usando o mesmo identificador estável.
         resolution:
           type: string
           enum: [CORRECT_REQUEST, RETRY_SAME_ID, RECONCILE, NONE]

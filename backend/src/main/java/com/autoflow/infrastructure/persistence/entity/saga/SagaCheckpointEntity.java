@@ -25,16 +25,16 @@ public class SagaCheckpointEntity {
     private String tipoSaga;
     @Column(name = "status", nullable = false)
     private String status;
-    @Column(name = "step", nullable = false)
+    @Column(name = "passo", nullable = false)
     private String step;
-    @Column(name = "epoca_gate")
-    private Integer epocaGate;
-    @Column(name = "id_cerca")
-    private UUID idCerca;
-    @Column(name = "id_fechamento")
-    private UUID idFechamento;
-    @Column(name = "conteudo_json", columnDefinition = "text")
-    private String conteudoJson;
+    @Column(name = "gate_epoch")
+    private Integer gateEpoch;
+    @Column(name = "fence_id")
+    private UUID fenceId;
+    @Column(name = "fechamento_id")
+    private UUID fechamentoId;
+    @Column(name = "payload_json", columnDefinition = "text")
+    private String payloadJson;
     @Column(name = "versao_agregado", nullable = false)
     private long versaoAgregado = 1;
     @Column(name = "criado_em", nullable = false)

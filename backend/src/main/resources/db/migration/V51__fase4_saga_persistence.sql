@@ -38,7 +38,7 @@ CREATE TABLE integration_outbox (
     UNIQUE (aggregate_type, aggregate_id, publication_sequence)
 );
 
-CREATE INDEX idx_integration_outbox_pending ON integration_outbox(sent_at, created_at);
+CREATE INDEX idx_integration_outbox_PENDENTE ON integration_outbox(sent_at, created_at);
 
 CREATE TABLE integration_inbox (
     id BIGSERIAL PRIMARY KEY,

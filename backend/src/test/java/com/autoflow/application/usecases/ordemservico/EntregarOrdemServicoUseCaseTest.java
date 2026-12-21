@@ -41,7 +41,7 @@ class EntregarOrdemServicoUseCaseTest {
         when(ordemServicoGateway.findByIdForUpdate(1L)).thenReturn(Optional.of(os));
         when(ordemServicoGateway.save(os)).thenReturn(os);
         when(billingGateway.consultarStatus(1L))
-                .thenReturn(BillingGateway.StatusPagamento.SETTLED);
+                .thenReturn(BillingGateway.StatusPagamento.CONCLUIDO);
 
         var resultado = new EntregarOrdemServicoUseCaseImpl(
                         ordemServicoGateway, registrarHistoricoStatusOs, billingGateway, CLOCK)
@@ -70,7 +70,7 @@ class EntregarOrdemServicoUseCaseTest {
         when(ordemServicoGateway.findByNumeroOs("OS-1")).thenReturn(Optional.of(os));
         when(ordemServicoGateway.findByIdForUpdate(1L)).thenReturn(Optional.of(os));
         when(billingGateway.consultarStatus(1L))
-                .thenReturn(BillingGateway.StatusPagamento.SETTLED);
+                .thenReturn(BillingGateway.StatusPagamento.CONCLUIDO);
         var useCase = new EntregarOrdemServicoUseCaseImpl(
                 ordemServicoGateway, registrarHistoricoStatusOs, billingGateway, CLOCK);
 
@@ -94,10 +94,10 @@ class EntregarOrdemServicoUseCaseTest {
     }
 
     @Test
-    void consultaAoBillingOcorreAntesEDelegaARegistroTransacionalSomenteQuandoSettled() {
+    void consultaAoBillingOcorreAntesEDelegaARegistroTransacionalSomenteQuandoCONCLUIDO() {
         var os = ordemFinalizada();
         when(ordemServicoGateway.findByNumeroOs("OS-1")).thenReturn(Optional.of(os));
-        when(billingGateway.consultarStatus(1L)).thenReturn(BillingGateway.StatusPagamento.SETTLED);
+        when(billingGateway.consultarStatus(1L)).thenReturn(BillingGateway.StatusPagamento.CONCLUIDO);
         var registrar = org.mockito.Mockito.mock(RegistrarEntregaOrdemServicoService.class);
         when(registrar.registrar(1L)).thenReturn(os);
 
@@ -113,7 +113,7 @@ class EntregarOrdemServicoUseCaseTest {
     void pagamentoNaoLiquidadoOuIndisponivelBloqueiaSemAbrirTransacaoDeEntrega() {
         var os = ordemFinalizada();
         when(ordemServicoGateway.findByNumeroOs("OS-1")).thenReturn(Optional.of(os));
-        when(billingGateway.consultarStatus(1L)).thenReturn(BillingGateway.StatusPagamento.PENDING);
+        when(billingGateway.consultarStatus(1L)).thenReturn(BillingGateway.StatusPagamento.PENDENTE);
         var registrar = org.mockito.Mockito.mock(RegistrarEntregaOrdemServicoService.class);
         var useCase = new EntregarOrdemServicoUseCaseImpl(ordemServicoGateway, registrarHistoricoStatusOs,
                 billingGateway, registrar, CLOCK);

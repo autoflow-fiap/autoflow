@@ -2,11 +2,11 @@ package com.autoflow.application.gateway;
 
 public interface BillingGateway {
     enum StatusPagamento {
-        SETTLED,
-        OPEN,
-        PENDING,
-        UNKNOWN,
-        NOT_CREATED
+        CONCLUIDO,
+        ABERTO,
+        PENDENTE,
+        DESCONHECIDO,
+        NAO_CRIADO
     }
 
     StatusPagamento consultarStatus(Long ordemServicoId);

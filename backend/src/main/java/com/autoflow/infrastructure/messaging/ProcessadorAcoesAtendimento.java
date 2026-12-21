@@ -5,6 +5,8 @@ import com.autoflow.application.usecases.ordemservico.RegistrarHistoricoStatusOs
 import com.autoflow.domain.ordemservico.OrdemServico;
 import com.autoflow.domain.ordemservico.ServicoSolicitado;
 import com.autoflow.domain.ordemservico.StatusOrdemServico;
+import com.autoflow.infrastructure.messaging.enums.DestinoSagaEnum;
+import com.autoflow.infrastructure.messaging.enums.StatusSagaEnum;
 import com.autoflow.infrastructure.persistence.entity.integration.InboxEntity;
 import com.autoflow.infrastructure.persistence.entity.saga.SagaCheckpointEntity;
 import com.autoflow.infrastructure.persistence.repository.InboxRepository;
@@ -33,7 +35,7 @@ import java.util.UUID;
 import static com.autoflow.infrastructure.messaging.SagaConstantes.*;
 
 /**
- * Limite transacional dos fatos recebidos por Atendimento. Cada fato grava, na mesma transação:
+ * Limite transacional das acoes recebidas por Atendimento. Cada fato grava, na mesma transação:
  * Inbox, transição da OS, histórico, checkpoint e o próximo comando na Outbox.
  * O consumidor só confirma a mensagem no SQS depois que este método retorna (commit).
  *
@@ -42,7 +44,7 @@ import static com.autoflow.infrastructure.messaging.SagaConstantes.*;
  */
 @Service
 @RequiredArgsConstructor
-public class ProcessadorFatosAtendimento {
+public class ProcessadorAcoesAtendimento {
 
     public enum Resultado { APLICADA, DUPLICADA }
 
@@ -94,8 +96,8 @@ public class ProcessadorFatosAtendimento {
             case "billing.additional-quote.available.v1" -> adicionalDisponivel(os, fato);
             case "billing.additional-quote.decision-recorded.v1" -> decisaoAdicional(os, fato);
             case "billing.closure.confirmed.v1" -> fechamentoConfirmado(os, fato, agora);
-            case "billing.closure.conflicted.v1" -> fechamentoResultado(os, fato, STATUS_CONFLITO, "REAVALIAR");
-            case "billing.closure.deferred.v1" -> fechamentoResultado(os, fato, STATUS_ADIADO, "RECONCILIAR");
+            case "billing.closure.conflicted.v1" -> fechamentoResultado(os, fato, StatusSagaEnum.CONFLITO.getValor(), "REAVALIAR");
+            case "billing.closure.deferred.v1" -> fechamentoResultado(os, fato, StatusSagaEnum.ADIADO.getValor(), "RECONCILIAR");
             default -> throw new MensagemInvalidaException("Tipo de evento não suportado: " + fato.tipo());
         }
     }
@@ -105,20 +107,32 @@ public class ProcessadorFatosAtendimento {
     private void diagnosticoIniciado(OrdemServico os, EnvelopeFato fato, LocalDateTime agora) {
         if (rank(os.getStatus()) >= 1) return;
         os.iniciarDiagnostico(agora);
-        atualizar(checkpointDaOs(os, fato), STATUS_AGUARDANDO_RESULTADO, "DIAGNOSTICO_INICIADO", null);
+        atualizar(checkpointDaOs(os, fato), StatusSagaEnum.AGUARDANDO_RESULTADO.getValor(), "DIAGNOSTICO_INICIADO", null);
     }
 
     private void diagnosticoConcluido(OrdemServico os, EnvelopeFato fato, LocalDateTime agora) {
         if (rank(os.getStatus()) >= 2) return;
         os.aguardarOrcamento(agora);
         SagaCheckpointEntity checkpoint = checkpointDaOs(os, fato);
-        atualizar(checkpoint, STATUS_AGUARDANDO_RESULTADO, "ORCAMENTO_SOLICITADO", null);
+        atualizar(checkpoint, StatusSagaEnum.AGUARDANDO_RESULTADO.getValor(), "ORCAMENTO_SOLICITADO", null);
 
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("tipoOrcamento", "PRINCIPAL");
+        payload.put("ordemServicoId", os.getId());
+        payload.put("numeroOs", os.getNumeroOs());
+        payload.put("cliente", Map.of(
+                "nome", os.getCliente().getNome(),
+                "cpfCnpj", os.getCliente().getCpfCnpj(),
+                "email", os.getCliente().getEmail(),
+                "telefone", os.getCliente().getTelefone() == null ? "" : os.getCliente().getTelefone()));
+        payload.put("veiculo", os.getVeiculo() == null ? Map.of() : Map.of(
+                "placa", os.getVeiculo().placa(),
+                "marca", os.getVeiculo().marca() == null ? "" : os.getVeiculo().marca(),
+                "modelo", os.getVeiculo().modelo() == null ? "" : os.getVeiculo().modelo(),
+                "ano", os.getVeiculo().ano() == null ? 0 : os.getVeiculo().ano()));
         payload.put("servicoIds", servicoIds(os));
         payload.put("diagnostico", paraMapa(fato.payload()));
-        comando(DESTINO_BILLING_COMMANDS, "billing.quote.publish.v1", os, checkpoint.getSagaId(), fato,
+        comando(DestinoSagaEnum.BILLING_COMMANDS.getFila(), "billing.quote.publish.v1", os, checkpoint.getSagaId(), fato,
                 "orcamento-principal-" + os.getId(), payload);
     }
 
@@ -131,7 +145,7 @@ public class ProcessadorFatosAtendimento {
         Map<String, Object> extra = new LinkedHashMap<>();
         extra.put("orcamentoId", texto(fato.payload(), "orcamentoId"));
         extra.put("versao", texto(fato.payload(), "versao"));
-        atualizar(checkpointDaOs(os, fato), STATUS_AGUARDANDO_DECISAO_HUMANA, "AGUARDANDO_DECISAO_HUMANA", extra);
+        atualizar(checkpointDaOs(os, fato), StatusSagaEnum.AGUARDANDO_DECISAO_HUMANA.getValor(), "AGUARDANDO_DECISAO_HUMANA", extra);
     }
 
     private void decisaoPrincipal(OrdemServico os, EnvelopeFato fato, LocalDateTime agora) {
@@ -153,12 +167,12 @@ public class ProcessadorFatosAtendimento {
         SagaCheckpointEntity checkpoint = checkpointDaOs(os, fato);
         if (aprovar) {
             os.aprovarOrcamentoPrincipal(agora);
-            atualizar(checkpoint, STATUS_CONCLUIDA, "DECISAO_APROVADA", null);
+            atualizar(checkpoint, StatusSagaEnum.CONCLUIDA.getValor(), "DECISAO_APROVADA", null);
             String chave = "principal:" + texto(fato.payload(), "orcamentoId") + ":" + texto(fato.payload(), "versao");
             iniciarCompromisso(os, fato, "PRINCIPAL", chave, fato.payload());
         } else {
             os.finalizarPorOrcamentoRecusado(agora);
-            atualizar(checkpoint, STATUS_CONCLUIDA, "DECISAO_RECUSADA", null);
+            atualizar(checkpoint, StatusSagaEnum.CONCLUIDA.getValor(), "DECISAO_RECUSADA", null);
         }
     }
 
@@ -173,17 +187,17 @@ public class ProcessadorFatosAtendimento {
         conteudo.put("chave", chave);
         conteudo.put("orcamentoId", texto(origem, "orcamentoId"));
         conteudo.put("versao", texto(origem, "versao"));
-        criarCheckpoint(sagaId, os.getId(), TIPO_EXECUCAO_COMPROMISSO, STATUS_AGUARDANDO_RESULTADO,
+        criarCheckpoint(sagaId, os.getId(), TIPO_EXECUCAO_COMPROMISSO, StatusSagaEnum.AGUARDANDO_RESULTADO.getValor(),
                 "PREPARACAO_SOLICITADA", conteudo);
 
         Map<String, Object> payload = new LinkedHashMap<>(conteudo);
         payload.put("servicoIds", servicoIds(os));
-        comando(DESTINO_EXECUTION_COMMANDS, "execution.commitment.prepare.v1", os, sagaId, fato,
+        comando(DestinoSagaEnum.EXECUTION_COMMANDS.getFila(), "execution.commitment.prepare.v1", os, sagaId, fato,
                 "compromisso-" + chave, payload);
     }
 
     private void compromissoPreparado(OrdemServico os, EnvelopeFato fato) {
-        atualizar(checkpointObrigatorio(os, fato), STATUS_AGUARDANDO_RESULTADO, "PREPARADO", null);
+        atualizar(checkpointObrigatorio(os, fato), StatusSagaEnum.AGUARDANDO_RESULTADO.getValor(), "PREPARADO", null);
     }
 
     private void trabalhoIniciado(OrdemServico os, EnvelopeFato fato, LocalDateTime agora) {
@@ -193,13 +207,13 @@ public class ProcessadorFatosAtendimento {
         } else if (rank(status) < 4) {
             throw new IllegalStateException("Início de trabalho antes da aprovação; aguardar reentrega");
         }
-        atualizar(checkpointObrigatorio(os, fato), STATUS_AGUARDANDO_RESULTADO, "TRABALHO_INICIADO", null);
+        atualizar(checkpointObrigatorio(os, fato), StatusSagaEnum.AGUARDANDO_RESULTADO.getValor(), "TRABALHO_INICIADO", null);
     }
 
     private void compromissoConcluido(OrdemServico os, EnvelopeFato fato) {
         Map<String, Object> extra = new LinkedHashMap<>();
         extra.put("evidencias", paraMapa(fato.payload()));
-        atualizar(checkpointObrigatorio(os, fato), STATUS_CONCLUIDA, "CONCLUIDO", extra);
+        atualizar(checkpointObrigatorio(os, fato), StatusSagaEnum.CONCLUIDA.getValor(), "CONCLUIDO", extra);
         avaliarFechamento(os, fato);
     }
 
@@ -220,14 +234,16 @@ public class ProcessadorFatosAtendimento {
         Map<String, Object> conteudo = new LinkedHashMap<>();
         conteudo.put("additionalRequestId", requestId);
         conteudo.put("proposta", paraMapa(fato.payload()));
-        criarCheckpoint(sagaId, os.getId(), TIPO_ADICIONAL, STATUS_AGUARDANDO_RESULTADO,
+        criarCheckpoint(sagaId, os.getId(), TIPO_ADICIONAL, StatusSagaEnum.AGUARDANDO_RESULTADO.getValor(),
                 "ORCAMENTO_ADICIONAL_SOLICITADO", conteudo);
 
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("tipoOrcamento", "ADICIONAL");
+        payload.put("ordemServicoId", os.getId());
+        payload.put("numeroOs", os.getNumeroOs());
         payload.put("additionalRequestId", requestId);
         payload.put("proposta", paraMapa(fato.payload()));
-        comando(DESTINO_BILLING_COMMANDS, "billing.additional-quote.publish.v1", os, sagaId, fato,
+        comando(DestinoSagaEnum.BILLING_COMMANDS.getFila(), "billing.additional-quote.publish.v1", os, sagaId, fato,
                 "orcamento-adicional-" + requestId, payload);
     }
 
@@ -235,7 +251,7 @@ public class ProcessadorFatosAtendimento {
         Map<String, Object> extra = new LinkedHashMap<>();
         extra.put("orcamentoId", texto(fato.payload(), "orcamentoId"));
         extra.put("versao", texto(fato.payload(), "versao"));
-        atualizar(checkpointObrigatorio(os, fato), STATUS_AGUARDANDO_DECISAO_HUMANA,
+        atualizar(checkpointObrigatorio(os, fato), StatusSagaEnum.AGUARDANDO_DECISAO_HUMANA.getValor(),
                 "AGUARDANDO_DECISAO_HUMANA", extra);
     }
 
@@ -244,15 +260,15 @@ public class ProcessadorFatosAtendimento {
         if (!TIPO_ADICIONAL.equals(checkpoint.getTipoSaga())) {
             throw new MensagemInvalidaException("Decisão adicional para checkpoint de outro tipo");
         }
-        if (STATUS_APROVADO.equals(checkpoint.getStatus()) || STATUS_RECUSADO.equals(checkpoint.getStatus())) return;
+        if (StatusSagaEnum.APROVADO.getValor().equals(checkpoint.getStatus()) || StatusSagaEnum.RECUSADO.getValor().equals(checkpoint.getStatus())) return;
 
         String decisao = texto(fato.payload(), "decisao");
         if ("APPROVE".equalsIgnoreCase(decisao)) {
-            atualizar(checkpoint, STATUS_APROVADO, "DECISAO_APROVADA", null);
+            atualizar(checkpoint, StatusSagaEnum.APROVADO.getValor(), "DECISAO_APROVADA", null);
             String requestId = texto(lerConteudo(checkpoint), "additionalRequestId");
             iniciarCompromisso(os, fato, "ADICIONAL", "adicional:" + requestId, fato.payload());
         } else if ("REJECT".equalsIgnoreCase(decisao)) {
-            atualizar(checkpoint, STATUS_RECUSADO, "DECISAO_RECUSADA", null);
+            atualizar(checkpoint, StatusSagaEnum.RECUSADO.getValor(), "DECISAO_RECUSADA", null);
             avaliarFechamento(os, fato);
         } else {
             throw new MensagemInvalidaException("Decisão de adicional desconhecida: " + decisao);
@@ -271,15 +287,15 @@ public class ProcessadorFatosAtendimento {
         List<SagaCheckpointEntity> compromissos =
                 checkpointRepository.findByOrdemServicoIdAndTipoSaga(os.getId(), TIPO_EXECUCAO_COMPROMISSO);
         if (compromissos.isEmpty()
-                || compromissos.stream().anyMatch(c -> !STATUS_CONCLUIDA.equals(c.getStatus()))) return;
+                || compromissos.stream().anyMatch(c -> !StatusSagaEnum.CONCLUIDA.getValor().equals(c.getStatus()))) return;
         List<SagaCheckpointEntity> adicionais =
                 checkpointRepository.findByOrdemServicoIdAndTipoSaga(os.getId(), TIPO_ADICIONAL);
-        if (adicionais.stream().anyMatch(a -> STATUS_AGUARDANDO_RESULTADO.equals(a.getStatus())
-                || STATUS_AGUARDANDO_DECISAO_HUMANA.equals(a.getStatus()))) return;
+        if (adicionais.stream().anyMatch(a -> StatusSagaEnum.AGUARDANDO_RESULTADO.getValor().equals(a.getStatus())
+                || StatusSagaEnum.AGUARDANDO_DECISAO_HUMANA.getValor().equals(a.getStatus()))) return;
 
         SagaCheckpointEntity fechamento = checkpointRepository
                 .findByOrdemServicoIdAndTipoSaga(os.getId(), TIPO_FECHAMENTO_OS).stream().findFirst().orElse(null);
-        if (fechamento != null && !STATUS_CONFLITO.equals(fechamento.getStatus())) return;
+        if (fechamento != null && !StatusSagaEnum.CONFLITO.getValor().equals(fechamento.getStatus())) return;
 
         UUID closureId = UUID.randomUUID();
         List<Map<String, Object>> esperados = new ArrayList<>();
@@ -305,14 +321,14 @@ public class ProcessadorFatosAtendimento {
         extra.put("comandoFechamento", payload);
         UUID sagaId = fechamento != null ? fechamento.getSagaId() : idDeterministico("fechamento:" + os.getId());
         if (fechamento == null) {
-            fechamento = criarCheckpoint(sagaId, os.getId(), TIPO_FECHAMENTO_OS, STATUS_AGUARDANDO_RESULTADO,
+            fechamento = criarCheckpoint(sagaId, os.getId(), TIPO_FECHAMENTO_OS, StatusSagaEnum.AGUARDANDO_RESULTADO.getValor(),
                     "FECHAMENTO_SOLICITADO", extra);
         } else {
-            atualizar(fechamento, STATUS_AGUARDANDO_RESULTADO, "FECHAMENTO_SOLICITADO", extra);
+            atualizar(fechamento, StatusSagaEnum.AGUARDANDO_RESULTADO.getValor(), "FECHAMENTO_SOLICITADO", extra);
         }
-        fechamento.setIdFechamento(closureId);
+        fechamento.setFechamentoId(closureId);
         checkpointRepository.save(fechamento);
-        comando(DESTINO_BILLING_COMMANDS, "billing.closure.freeze.v1", os, sagaId, fato,
+        comando(DestinoSagaEnum.BILLING_COMMANDS.getFila(), "billing.closure.freeze.v1", os, sagaId, fato,
                 "fechamento-" + closureId, payload);
     }
 
@@ -320,20 +336,20 @@ public class ProcessadorFatosAtendimento {
         SagaCheckpointEntity checkpoint = checkpointObrigatorio(os, fato);
         if (fechamentoAntigo(checkpoint, fato)) return;
         if (rank(os.getStatus()) < 6) os.finalizarFechamentoComercial(agora);
-        atualizar(checkpoint, STATUS_CONFIRMADO, "FECHAMENTO_CONFIRMADO", null);
+        atualizar(checkpoint, StatusSagaEnum.CONFIRMADO.getValor(), "FECHAMENTO_CONFIRMADO", null);
     }
 
     private void fechamentoResultado(OrdemServico os, EnvelopeFato fato, String status, String etapa) {
         SagaCheckpointEntity checkpoint = checkpointObrigatorio(os, fato);
-        if (fechamentoAntigo(checkpoint, fato) || STATUS_CONFIRMADO.equals(checkpoint.getStatus())) return;
+        if (fechamentoAntigo(checkpoint, fato) || StatusSagaEnum.CONFIRMADO.getValor().equals(checkpoint.getStatus())) return;
         atualizar(checkpoint, status, etapa, null);
     }
 
     /** Resultado de um closureId diferente do atual do checkpoint é resposta atrasada e é ignorado. */
     private boolean fechamentoAntigo(SagaCheckpointEntity checkpoint, EnvelopeFato fato) {
         String closureId = texto(fato.payload(), "closureId");
-        return !closureId.isBlank() && checkpoint.getIdFechamento() != null
-                && !closureId.equals(checkpoint.getIdFechamento().toString());
+        return !closureId.isBlank() && checkpoint.getFechamentoId() != null
+                && !closureId.equals(checkpoint.getFechamentoId().toString());
     }
 
     // ---- Infra interna ----
@@ -365,7 +381,7 @@ public class ProcessadorFatosAtendimento {
         c.setTipoSaga(tipo);
         c.setStatus(status);
         c.setStep(etapa);
-        c.setConteudoJson(json(conteudo));
+        c.setPayloadJson(json(conteudo));
         c.setVersaoAgregado(1);
         c.setCriadoEm(agora);
         c.setAtualizadoEm(agora);
@@ -380,15 +396,15 @@ public class ProcessadorFatosAtendimento {
         if (extra != null && !extra.isEmpty()) {
             ObjectNode atual = lerConteudo(c);
             extra.forEach((chave, valor) -> atual.set(chave, objectMapper.valueToTree(valor)));
-            c.setConteudoJson(atual.toString());
+            c.setPayloadJson(atual.toString());
         }
         checkpointRepository.save(c);
     }
 
     private ObjectNode lerConteudo(SagaCheckpointEntity c) {
         try {
-            if (c.getConteudoJson() == null || c.getConteudoJson().isBlank()) return objectMapper.createObjectNode();
-            return (ObjectNode) objectMapper.readTree(c.getConteudoJson());
+            if (c.getPayloadJson() == null || c.getPayloadJson().isBlank()) return objectMapper.createObjectNode();
+            return (ObjectNode) objectMapper.readTree(c.getPayloadJson());
         } catch (JsonProcessingException | ClassCastException exception) {
             throw new IllegalStateException("Conteúdo de checkpoint inválido: " + c.getSagaId(), exception);
         }

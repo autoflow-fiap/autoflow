@@ -23,7 +23,7 @@ public class EntregarOrdemServicoUseCaseImpl implements EntregarOrdemServicoUseC
             RegistrarHistoricoStatusOsService registrarHistoricoStatusOs,
             Clock clock) {
         this(ordemServicoGateway, registrarHistoricoStatusOs,
-                ordemServicoId -> BillingGateway.StatusPagamento.UNKNOWN, clock);
+                ordemServicoId -> BillingGateway.StatusPagamento.DESCONHECIDO, clock);
     }
 
     /** Sem o serviço transacional injetado: uso em testes unitários (sem fronteira de transação). */
@@ -61,7 +61,7 @@ public class EntregarOrdemServicoUseCaseImpl implements EntregarOrdemServicoUseC
                 .orElseThrow(() -> ApplicationException.notFound("Ordem de serviço não encontrada."));
         BillingGateway.StatusPagamento status =
                 billingGateway.consultarStatus(os.getId());
-        if (status != BillingGateway.StatusPagamento.SETTLED) {
+        if (status != BillingGateway.StatusPagamento.CONCLUIDO) {
             throw ApplicationException.conflict(
                     "Entrega bloqueada: pagamento não confirmado autoritativamente.");
         }
