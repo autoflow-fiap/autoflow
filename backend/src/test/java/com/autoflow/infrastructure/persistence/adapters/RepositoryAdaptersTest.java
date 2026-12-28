@@ -4,6 +4,7 @@ import com.autoflow.application.input.PageQuery;
 import com.autoflow.application.input.ordemservico.OrdemServicoFiltroInput;
 import com.autoflow.application.input.pecainsumo.PecaInsumoFiltro;
 import com.autoflow.application.input.pecainsumo.PecaInsumoInput;
+import com.autoflow.application.gateway.UserAuthGateway;
 import com.autoflow.application.output.pecainsumo.EstoqueItemOutput;
 import com.autoflow.application.output.pecainsumo.PecaInsumoOutput;
 import com.autoflow.domain.orcamento.Orcamento;
@@ -13,6 +14,7 @@ import com.autoflow.domain.ordemservico.HistoricoStatusOs;
 import com.autoflow.domain.ordemservico.OrdemServico;
 import com.autoflow.domain.pecainsumo.CategoriaPecaInsumo;
 import com.autoflow.domain.usuario.RoleEnum;
+import com.autoflow.domain.usuario.Usuario;
 import com.autoflow.infrastructure.persistence.entity.orcamento.OrcamentoPersistenceEntity;
 import com.autoflow.infrastructure.persistence.entity.ordemservico.HistoricoStatusOsEntity;
 import com.autoflow.infrastructure.persistence.entity.ordemservico.OrdemServicoEntity;
@@ -113,7 +115,8 @@ class RepositoryAdaptersTest {
     @Test
     void usuarioAdapterDeveDelegarConsultas() {
         var mapper = Mappers.getMapper(UsuarioPersistenceMapper.class);
-        var adapter = new UsuarioRepositoryAdapter(usuarioRepository, mapper);
+        var adapter = new UsuarioRepositoryAdapter(
+                usuarioRepository, mapper, mock(UserAuthGateway.class));
         var usuario = new UsuarioEntity();
         usuario.setRole(RoleEnum.MECANICO);
         when(usuarioRepository.findAll()).thenReturn(List.of(usuario));
@@ -129,6 +132,28 @@ class RepositoryAdaptersTest {
         assertTrue(adapter.findByEmail("mecanico@email.com").isPresent());
         assertTrue(adapter.findByCpfCnpj("52998224725").isPresent());
         assertTrue(adapter.existsByEmail("mecanico@email.com"));
+    }
+
+    @Test
+    void usuarioAdapterDeveSincronizarCredencialAposSalvar() {
+        var mapper = Mappers.getMapper(UsuarioPersistenceMapper.class);
+        var userAuthGateway = mock(UserAuthGateway.class);
+        var adapter = new UsuarioRepositoryAdapter(usuarioRepository, mapper, userAuthGateway);
+        Usuario usuario = new Usuario();
+        usuario.setId(123L);
+        usuario.setCpfCnpj("12345678901");
+        usuario.setSenha("$2b$12$hash_bcrypt");
+        usuario.setRole(RoleEnum.CLIENTE);
+        when(usuarioRepository.save(any(UsuarioEntity.class))).thenAnswer(invocation -> {
+            UsuarioEntity saved = invocation.getArgument(0);
+            saved.setId(123L);
+            return saved;
+        });
+
+        Usuario saved = adapter.save(usuario);
+
+        assertEquals(123L, saved.getId());
+        verify(userAuthGateway).save(saved);
     }
 
     @Test
