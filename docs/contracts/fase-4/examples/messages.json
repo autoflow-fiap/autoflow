@@ -1,0 +1,481 @@
+{
+  "execution.diagnosis.start.v1": {
+    "naturezaMensagem": "command",
+    "tipoMensagem": "execution.diagnosis.start.v1",
+    "versaoEsquema": 1,
+    "idMensagem": "621cfe89-7412-4c60-b8a3-3558cf056f11",
+    "servicoOrigem": "atendimento",
+    "ordemServicoId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "filialId": "331297ee-4d18-42a1-aa8f-110cf702fd77",
+    "correlationId": "81e9228d-56b8-46b1-aa42-78582e37a194",
+    "idCausadora": "e353ceac-8bea-487c-a74e-d55f7cbfe1f1",
+    "idSaga": "ebc4a29f-b72f-4122-bca2-1babf48b21f9",
+    "chaveIdempotencia": "diagnosis-start-0b86de52-1",
+    "tipoAgregado": "serviceOrder",
+    "idAgregado": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "versaoAgregado": 1,
+    "sequenciaPublicacao": 1,
+    "ocorridoEm": "2026-12-02T18:30:00Z",
+    "dados": {
+      "diagnosticoId": "d4ce0f95-5a1b-4799-a68d-495de4e5ad9b",
+      "itensCatalogoIds": [1]
+    }
+  },
+  "execution.diagnosis.started.v1": {
+    "naturezaMensagem": "event",
+    "tipoMensagem": "execution.diagnosis.started.v1",
+    "versaoEsquema": 1,
+    "idMensagem": "0caa05fc-ade0-4302-a50d-31fbef7b61a1",
+    "servicoOrigem": "execution",
+    "ordemServicoId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "filialId": "331297ee-4d18-42a1-aa8f-110cf702fd77",
+    "correlationId": "81e9228d-56b8-46b1-aa42-78582e37a194",
+    "idCausadora": "621cfe89-7412-4c60-b8a3-3558cf056f11",
+    "idSaga": "ebc4a29f-b72f-4122-bca2-1babf48b21f9",
+    "tipoAgregado": "diagnosis",
+    "idAgregado": "d4ce0f95-5a1b-4799-a68d-495de4e5ad9b",
+    "versaoAgregado": 1,
+    "sequenciaPublicacao": 1,
+    "ocorridoEm": "2026-12-02T18:31:00Z",
+    "dados": {
+      "diagnosticoId": "d4ce0f95-5a1b-4799-a68d-495de4e5ad9b",
+      "revisaoDiagnostico": 1,
+      "iniciadoEm": "2026-12-02T18:31:00Z"
+    }
+  },
+  "execution.diagnosis.completed.v1": {
+    "naturezaMensagem": "event",
+    "tipoMensagem": "execution.diagnosis.completed.v1",
+    "versaoEsquema": 1,
+    "idMensagem": "99bcc17b-882b-4c59-8d80-3e6a46b80c5c",
+    "servicoOrigem": "execution",
+    "ordemServicoId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "filialId": "331297ee-4d18-42a1-aa8f-110cf702fd77",
+    "correlationId": "81e9228d-56b8-46b1-aa42-78582e37a194",
+    "idCausadora": "0caa05fc-ade0-4302-a50d-31fbef7b61a1",
+    "idSaga": "ebc4a29f-b72f-4122-bca2-1babf48b21f9",
+    "tipoAgregado": "diagnosis",
+    "idAgregado": "d4ce0f95-5a1b-4799-a68d-495de4e5ad9b",
+    "versaoAgregado": 2,
+    "sequenciaPublicacao": 2,
+    "ocorridoEm": "2026-12-02T18:35:00Z",
+    "dados": {
+      "diagnosticoId": "d4ce0f95-5a1b-4799-a68d-495de4e5ad9b",
+      "revisaoDiagnostico": 1,
+      "referenciaLaudo": "diagnosis/0b86de52/report/1",
+      "constatacoes": "Falha intermitente no sistema de ignição.",
+      "trabalhoProposto": [
+        {
+          "itemCatalogoId": "a9f61a9b-0313-45a2-a81d-070d39da32a2",
+          "descricaoCongelada": "Diagnóstico e reparo do sistema de ignição",
+          "quantidade": 1,
+          "valorUnitarioReferencia": "428.00",
+          "moeda": "BRL"
+        }
+      ],
+      "concluidoEm": "2026-12-02T18:35:00Z"
+    }
+  },
+  "execution.additional-work.proposed.v1": {
+    "naturezaMensagem": "event",
+    "tipoMensagem": "execution.additional-work.proposed.v1",
+    "versaoEsquema": 1,
+    "idMensagem": "ac03e4b8-6b1d-4d4a-9d48-d922537c0367",
+    "servicoOrigem": "execution",
+    "ordemServicoId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "filialId": "331297ee-4d18-42a1-aa8f-110cf702fd77",
+    "correlationId": "81e9228d-56b8-46b1-aa42-78582e37a194",
+    "idCausadora": "0eccb0d6-a26c-437e-8e07-14b6f89d8f4c",
+    "idSaga": "543dd759-762b-41be-91d7-8a9ed3e04e26",
+    "idCompromisso": "66587df5-b173-42dc-946f-fb46286fac8b",
+    "revisaoCompromisso": 1,
+    "tipoAgregado": "diagnosis",
+    "idAgregado": "d4ce0f95-5a1b-4799-a68d-495de4e5ad9b",
+    "versaoAgregado": 5,
+    "sequenciaPublicacao": 5,
+    "ocorridoEm": "2026-12-02T18:46:00Z",
+    "dados": {
+      "idSolicitacaoAdicional": "c5422e5e-88e1-4b40-85c2-fb5833e6d0cf",
+      "revisaoAdicional": 1,
+      "diagnosticoId": "d4ce0f95-5a1b-4799-a68d-495de4e5ad9b",
+      "revisaoDiagnostico": 2,
+      "motivo": "Desgaste adicional identificado ap?s abertura do conjunto.",
+      "trabalhoProposto": [
+        {
+          "itemCatalogoId": "16a375bf-d024-4666-a627-f6077aa1f910",
+          "descricaoCongelada": "Substituir componente identificado durante a execução",
+          "quantidade": 1,
+          "valorUnitarioReferencia": "120.00",
+          "moeda": "BRL"
+        }
+      ],
+      "propostoEm": "2026-12-02T18:46:00Z"
+    }
+  },
+  "billing.quote.publish.v1": {
+    "naturezaMensagem": "command",
+    "tipoMensagem": "billing.quote.publish.v1",
+    "versaoEsquema": 1,
+    "idMensagem": "3b3be90f-eb4e-4365-8bf9-fba03e66028e",
+    "servicoOrigem": "atendimento",
+    "ordemServicoId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "filialId": "331297ee-4d18-42a1-aa8f-110cf702fd77",
+    "correlationId": "81e9228d-56b8-46b1-aa42-78582e37a194",
+    "idCausadora": "99bcc17b-882b-4c59-8d80-3e6a46b80c5c",
+    "idSaga": "ebc4a29f-b72f-4122-bca2-1babf48b21f9",
+    "chaveIdempotencia": "quote-main-0b86de52-revision-1",
+    "tipoAgregado": "quote",
+    "idAgregado": "88a90c0a-29ac-4cad-8854-b66149c955c0",
+    "versaoAgregado": 1,
+    "sequenciaPublicacao": 2,
+    "ocorridoEm": "2026-12-02T18:36:00Z",
+    "dados": {
+      "idOrcamento": "88a90c0a-29ac-4cad-8854-b66149c955c0",
+      "revisaoOrcamento": 1,
+      "tipo": "MAIN",
+      "linhas": [
+        {
+          "descricao": "Diagnóstico e reparo do sistema de ignição",
+          "quantidade": 1,
+          "valorUnitarioReferencia": "428.00",
+          "moeda": "BRL"
+        }
+      ],
+      "referenciaOrigem": {
+        "tipo": "DIAGNOSIS",
+        "identificador": "d4ce0f95-5a1b-4799-a68d-495de4e5ad9b",
+        "revisao": 1
+      }
+    }
+  },
+  "billing.quote.available.v1": {
+    "naturezaMensagem": "event",
+    "tipoMensagem": "billing.quote.available.v1",
+    "versaoEsquema": 1,
+    "idMensagem": "69b4b963-c890-4da4-ad9b-589cdb0dccb9",
+    "servicoOrigem": "billing",
+    "ordemServicoId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "filialId": "331297ee-4d18-42a1-aa8f-110cf702fd77",
+    "correlationId": "81e9228d-56b8-46b1-aa42-78582e37a194",
+    "idCausadora": "3b3be90f-eb4e-4365-8bf9-fba03e66028e",
+    "idSaga": "ebc4a29f-b72f-4122-bca2-1babf48b21f9",
+    "tipoAgregado": "quote",
+    "idAgregado": "88a90c0a-29ac-4cad-8854-b66149c955c0",
+    "versaoAgregado": 1,
+    "sequenciaPublicacao": 1,
+    "ocorridoEm": "2026-12-02T18:37:00Z",
+    "dados": {
+      "idOrcamento": "88a90c0a-29ac-4cad-8854-b66149c955c0",
+      "revisaoOrcamento": 1,
+      "tipo": "MAIN",
+      "total": "428.00",
+      "moeda": "BRL",
+      "disponivelEm": "2026-12-02T18:37:00Z"
+    }
+  },
+  "billing.quote.decision-recorded.v1": {
+    "naturezaMensagem": "event",
+    "tipoMensagem": "billing.quote.decision-recorded.v1",
+    "versaoEsquema": 1,
+    "idMensagem": "2ae06109-041a-4519-a3ec-d1d045a95a2a",
+    "servicoOrigem": "billing",
+    "ordemServicoId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "filialId": "331297ee-4d18-42a1-aa8f-110cf702fd77",
+    "correlationId": "81e9228d-56b8-46b1-aa42-78582e37a194",
+    "idCausadora": "5d9541ce-8427-42d2-b75f-3b318ee16f25",
+    "idSaga": "ebc4a29f-b72f-4122-bca2-1babf48b21f9",
+    "tipoAgregado": "quote",
+    "idAgregado": "88a90c0a-29ac-4cad-8854-b66149c955c0",
+    "versaoAgregado": 2,
+    "sequenciaPublicacao": 2,
+    "ocorridoEm": "2026-12-02T18:40:00Z",
+    "dados": {
+      "idDecisao": "5d9541ce-8427-42d2-b75f-3b318ee16f25",
+      "idOrcamento": "88a90c0a-29ac-4cad-8854-b66149c955c0",
+      "revisaoOrcamento": 1,
+      "decisao": "APPROVE",
+      "idCompromisso": "66587df5-b173-42dc-946f-fb46286fac8b",
+      "revisaoCompromisso": 1,
+      "decididoEm": "2026-12-02T18:40:00Z"
+    }
+  },
+  "execution.commitment.prepare.v1": {
+    "naturezaMensagem": "command",
+    "tipoMensagem": "execution.commitment.prepare.v1",
+    "versaoEsquema": 1,
+    "idMensagem": "d151aeb6-3ac8-459c-882f-b526e4ee3889",
+    "servicoOrigem": "atendimento",
+    "ordemServicoId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "filialId": "331297ee-4d18-42a1-aa8f-110cf702fd77",
+    "correlationId": "81e9228d-56b8-46b1-aa42-78582e37a194",
+    "idCausadora": "2ae06109-041a-4519-a3ec-d1d045a95a2a",
+    "idSaga": "543dd759-762b-41be-91d7-8a9ed3e04e26",
+    "idCompromisso": "66587df5-b173-42dc-946f-fb46286fac8b",
+    "revisaoCompromisso": 1,
+    "chaveIdempotencia": "reservation-66587df5-revision-1",
+    "tipoAgregado": "commitment",
+    "idAgregado": "66587df5-b173-42dc-946f-fb46286fac8b",
+    "versaoAgregado": 1,
+    "sequenciaPublicacao": 3,
+    "ocorridoEm": "2026-12-02T18:41:00Z",
+    "dados": {
+      "idReserva": "f43a8063-1ea0-4eea-a36d-3f4d634b30af",
+      "idOrcamento": "88a90c0a-29ac-4cad-8854-b66149c955c0",
+      "revisaoOrcamento": 1,
+      "linhas": [
+        {
+          "idItemTrabalho": "713465f1-375f-460d-a8e9-749bce98cf4d",
+          "itemCatalogoId": "a9f61a9b-0313-45a2-a81d-070d39da32a2",
+          "quantidade": 1
+        }
+      ]
+    }
+  },
+  "execution.commitment.preparation-result.v1": {
+    "naturezaMensagem": "event",
+    "tipoMensagem": "execution.commitment.preparation-result.v1",
+    "versaoEsquema": 1,
+    "idMensagem": "9bd25270-b39e-45fe-90d3-62a6b2f2e8db",
+    "servicoOrigem": "execution",
+    "ordemServicoId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "filialId": "331297ee-4d18-42a1-aa8f-110cf702fd77",
+    "correlationId": "81e9228d-56b8-46b1-aa42-78582e37a194",
+    "idCausadora": "d151aeb6-3ac8-459c-882f-b526e4ee3889",
+    "idSaga": "543dd759-762b-41be-91d7-8a9ed3e04e26",
+    "idCompromisso": "66587df5-b173-42dc-946f-fb46286fac8b",
+    "revisaoCompromisso": 1,
+    "tipoAgregado": "reservation",
+    "idAgregado": "f43a8063-1ea0-4eea-a36d-3f4d634b30af",
+    "versaoAgregado": 1,
+    "sequenciaPublicacao": 1,
+    "ocorridoEm": "2026-12-02T18:42:00Z",
+    "dados": {
+      "idReserva": "f43a8063-1ea0-4eea-a36d-3f4d634b30af",
+      "resultado": "PREPARED",
+      "codigoMotivo": null,
+      "alocacoes": [
+        {
+          "idItemTrabalho": "713465f1-375f-460d-a8e9-749bce98cf4d",
+          "itemEstoqueId": "5d95500c-835b-4c1b-b137-134fe72ce46c",
+          "quantidade": 1
+        }
+      ],
+      "confirmadoEm": "2026-12-02T18:42:00Z"
+    }
+  },
+  "execution.reservation.release.v1": {
+    "naturezaMensagem": "command",
+    "tipoMensagem": "execution.reservation.release.v1",
+    "versaoEsquema": 1,
+    "idMensagem": "f4ec96f0-0b87-46e6-8804-01a756cd3b08",
+    "servicoOrigem": "atendimento",
+    "ordemServicoId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "filialId": "331297ee-4d18-42a1-aa8f-110cf702fd77",
+    "correlationId": "81e9228d-56b8-46b1-aa42-78582e37a194",
+    "idCausadora": "9bd25270-b39e-45fe-90d3-62a6b2f2e8db",
+    "idSaga": "543dd759-762b-41be-91d7-8a9ed3e04e26",
+    "idCompromisso": "66587df5-b173-42dc-946f-fb46286fac8b",
+    "revisaoCompromisso": 1,
+    "chaveIdempotencia": "release-f43a8063-1ea0-4eea-a36d-3f4d634b30af",
+    "tipoAgregado": "reservation",
+    "idAgregado": "f43a8063-1ea0-4eea-a36d-3f4d634b30af",
+    "versaoAgregado": 1,
+    "sequenciaPublicacao": 4,
+    "ocorridoEm": "2026-12-02T18:43:00Z",
+    "dados": {
+      "idReserva": "f43a8063-1ea0-4eea-a36d-3f4d634b30af",
+      "codigoMotivo": "DEFINITIVE_ABORT_BEFORE_WORK"
+    }
+  },
+  "execution.reservation.release-result.v1": {
+    "naturezaMensagem": "event",
+    "tipoMensagem": "execution.reservation.release-result.v1",
+    "versaoEsquema": 1,
+    "idMensagem": "72c23025-c833-4240-b47c-09830166033a",
+    "servicoOrigem": "execution",
+    "ordemServicoId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "filialId": "331297ee-4d18-42a1-aa8f-110cf702fd77",
+    "correlationId": "81e9228d-56b8-46b1-aa42-78582e37a194",
+    "idCausadora": "f4ec96f0-0b87-46e6-8804-01a756cd3b08",
+    "idSaga": "543dd759-762b-41be-91d7-8a9ed3e04e26",
+    "idCompromisso": "66587df5-b173-42dc-946f-fb46286fac8b",
+    "revisaoCompromisso": 1,
+    "tipoAgregado": "reservation",
+    "idAgregado": "f43a8063-1ea0-4eea-a36d-3f4d634b30af",
+    "versaoAgregado": 2,
+    "sequenciaPublicacao": 2,
+    "ocorridoEm": "2026-12-02T18:43:01Z",
+    "dados": {
+      "idReserva": "f43a8063-1ea0-4eea-a36d-3f4d634b30af",
+      "resultado": "RELEASED",
+      "codigoMotivo": null,
+      "confirmadoEm": "2026-12-02T18:43:01Z"
+    }
+  },
+  "execution.work.started.v1": {
+    "naturezaMensagem": "event",
+    "tipoMensagem": "execution.work.started.v1",
+    "versaoEsquema": 1,
+    "idMensagem": "0eccb0d6-a26c-437e-8e07-14b6f89d8f4c",
+    "servicoOrigem": "execution",
+    "ordemServicoId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "filialId": "331297ee-4d18-42a1-aa8f-110cf702fd77",
+    "correlationId": "81e9228d-56b8-46b1-aa42-78582e37a194",
+    "idCausadora": "d151aeb6-3ac8-459c-882f-b526e4ee3889",
+    "idSaga": "543dd759-762b-41be-91d7-8a9ed3e04e26",
+    "idCompromisso": "66587df5-b173-42dc-946f-fb46286fac8b",
+    "revisaoCompromisso": 1,
+    "tipoAgregado": "commitment",
+    "idAgregado": "66587df5-b173-42dc-946f-fb46286fac8b",
+    "versaoAgregado": 2,
+    "sequenciaPublicacao": 2,
+    "ocorridoEm": "2026-12-02T18:45:00Z",
+    "dados": {
+      "idInicio": "bb1b80d0-2d57-4c47-a68c-36c9eff8d6b2",
+      "idItemTrabalho": "713465f1-375f-460d-a8e9-749bce98cf4d",
+      "iniciadoEm": "2026-12-02T18:45:00Z",
+      "primeiroInicioFisico": true
+    }
+  },
+  "execution.inventory.consumed.v1": {
+    "naturezaMensagem": "event",
+    "tipoMensagem": "execution.inventory.consumed.v1",
+    "versaoEsquema": 1,
+    "idMensagem": "3b9e2922-94cb-46e9-baa2-ef273d37a24c",
+    "servicoOrigem": "execution",
+    "ordemServicoId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "filialId": "331297ee-4d18-42a1-aa8f-110cf702fd77",
+    "correlationId": "81e9228d-56b8-46b1-aa42-78582e37a194",
+    "idCausadora": "0eccb0d6-a26c-437e-8e07-14b6f89d8f4c",
+    "idSaga": "543dd759-762b-41be-91d7-8a9ed3e04e26",
+    "idCompromisso": "66587df5-b173-42dc-946f-fb46286fac8b",
+    "revisaoCompromisso": 1,
+    "tipoAgregado": "commitment",
+    "idAgregado": "66587df5-b173-42dc-946f-fb46286fac8b",
+    "versaoAgregado": 3,
+    "sequenciaPublicacao": 3,
+    "ocorridoEm": "2026-12-02T18:50:00Z",
+    "dados": {
+      "idConsumo": "57452222-c575-4b61-a2e8-d71fba781c56",
+      "itens": [
+        {
+          "itemEstoqueId": "5d95500c-835b-4c1b-b137-134fe72ce46c",
+          "quantidade": 1
+        }
+      ],
+      "consumidoEm": "2026-12-02T18:50:00Z"
+    }
+  },
+  "execution.commitment.completed.v1": {
+    "naturezaMensagem": "event",
+    "tipoMensagem": "execution.commitment.completed.v1",
+    "versaoEsquema": 1,
+    "idMensagem": "18007d2e-aa98-43dd-ad34-ecc8a8bde4ac",
+    "servicoOrigem": "execution",
+    "ordemServicoId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "filialId": "331297ee-4d18-42a1-aa8f-110cf702fd77",
+    "correlationId": "81e9228d-56b8-46b1-aa42-78582e37a194",
+    "idCausadora": "3b9e2922-94cb-46e9-baa2-ef273d37a24c",
+    "idSaga": "543dd759-762b-41be-91d7-8a9ed3e04e26",
+    "idCompromisso": "66587df5-b173-42dc-946f-fb46286fac8b",
+    "revisaoCompromisso": 1,
+    "tipoAgregado": "commitment",
+    "idAgregado": "66587df5-b173-42dc-946f-fb46286fac8b",
+    "versaoAgregado": 4,
+    "sequenciaPublicacao": 4,
+    "ocorridoEm": "2026-12-02T18:55:00Z",
+    "dados": {
+      "idConclusao": "3211edca-9a8c-4bdd-980b-c4c839e781b4",
+      "idReserva": "f43a8063-1ea0-4eea-a36d-3f4d634b30af",
+      "evidencias": [
+        {
+          "idEvidencia": "169d2a5c-c74d-4cfc-aed5-bc4273a14fd9",
+          "tipo": "WORK_REPORT",
+          "referencia": "evidence/0b86de52/713465f1/report-1",
+          "capturadoEm": "2026-12-02T18:54:00Z"
+        }
+      ],
+      "concluidoEm": "2026-12-02T18:55:00Z"
+    }
+  },
+  "billing.closure.freeze.v1": {
+    "naturezaMensagem": "command",
+    "tipoMensagem": "billing.closure.freeze.v1",
+    "versaoEsquema": 1,
+    "idMensagem": "690c08cf-5181-4a75-8a18-5cc226d1d1bc",
+    "servicoOrigem": "atendimento",
+    "ordemServicoId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "filialId": "331297ee-4d18-42a1-aa8f-110cf702fd77",
+    "correlationId": "81e9228d-56b8-46b1-aa42-78582e37a194",
+    "idCausadora": "18007d2e-aa98-43dd-ad34-ecc8a8bde4ac",
+    "idSaga": "8caa8886-a557-4f11-b581-5005308b0826",
+    "idFechamento": "f132468b-9a60-4e2e-8ded-3d3e59cf4935",
+    "chaveIdempotencia": "f132468b-9a60-4e2e-8ded-3d3e59cf4935",
+    "tipoAgregado": "serviceOrder",
+    "idAgregado": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "versaoAgregado": 8,
+    "sequenciaPublicacao": 6,
+    "ocorridoEm": "2026-12-02T18:56:00Z",
+    "dados": {
+      "compromissosEsperados": [
+        {
+          "idCompromisso": "66587df5-b173-42dc-946f-fb46286fac8b",
+          "revisaoCompromisso": 1,
+          "idOrcamento": "88a90c0a-29ac-4cad-8854-b66149c955c0",
+          "revisaoOrcamento": 1
+        }
+      ]
+    }
+  },
+  "billing.closure.result.v1": {
+    "naturezaMensagem": "event",
+    "tipoMensagem": "billing.closure.result.v1",
+    "versaoEsquema": 1,
+    "idMensagem": "86c6d2cb-38c4-4cde-a2fc-8d757fc679b0",
+    "servicoOrigem": "billing",
+    "ordemServicoId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "filialId": "331297ee-4d18-42a1-aa8f-110cf702fd77",
+    "correlationId": "81e9228d-56b8-46b1-aa42-78582e37a194",
+    "idCausadora": "690c08cf-5181-4a75-8a18-5cc226d1d1bc",
+    "idSaga": "8caa8886-a557-4f11-b581-5005308b0826",
+    "idFechamento": "f132468b-9a60-4e2e-8ded-3d3e59cf4935",
+    "tipoAgregado": "serviceOrder",
+    "idAgregado": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "versaoAgregado": 9,
+    "sequenciaPublicacao": 1,
+    "ocorridoEm": "2026-12-02T18:57:00Z",
+    "dados": {
+      "resultado": "CONFIRMED",
+      "codigoMotivo": null,
+      "idObrigacao": "5da90a45-9ba5-449a-9fea-b00d55fc2ae6",
+      "valor": "428.00",
+      "moeda": "BRL",
+      "confirmadoEm": "2026-12-02T18:57:00Z"
+    }
+  },
+  "billing.payment.outcome.v1": {
+    "naturezaMensagem": "event",
+    "tipoMensagem": "billing.payment.outcome.v1",
+    "versaoEsquema": 1,
+    "idMensagem": "74d22c8b-480c-40e4-95ea-aae1a324b129",
+    "servicoOrigem": "billing",
+    "ordemServicoId": "0b86de52-44e5-44d0-980e-bac914eb4b83",
+    "filialId": "331297ee-4d18-42a1-aa8f-110cf702fd77",
+    "correlationId": "81e9228d-56b8-46b1-aa42-78582e37a194",
+    "idCausadora": "51ec78d3-4c5c-4fb8-a83f-8a71e075c88a",
+    "idSaga": "8caa8886-a557-4f11-b581-5005308b0826",
+    "tipoAgregado": "paymentAttempt",
+    "idAgregado": "3be39cf6-0897-4b7f-b0da-c383e85ea8f6",
+    "versaoAgregado": 2,
+    "sequenciaPublicacao": 1,
+    "ocorridoEm": "2026-12-02T18:59:00Z",
+    "dados": {
+      "idTentativaPagamento": "3be39cf6-0897-4b7f-b0da-c383e85ea8f6",
+      "idObrigacao": "5da90a45-9ba5-449a-9fea-b00d55fc2ae6",
+      "resultado": "CONFIRMED",
+      "valor": "428.00",
+      "moeda": "BRL",
+      "alteradoEm": "2026-12-02T18:59:00Z"
+    }
+  }
+}

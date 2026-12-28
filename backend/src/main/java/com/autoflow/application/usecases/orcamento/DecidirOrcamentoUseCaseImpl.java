@@ -15,7 +15,7 @@ import lombok.RequiredArgsConstructor;
 
 /**
  * Orquestra a autorização do solicitante com a decisão de aprovação ou recusa.
- * As transições de estado permanecem nos casos de uso específicos.
+ * As transições de status permanecem nos casos de uso específicos.
  */
 
 @RequiredArgsConstructor

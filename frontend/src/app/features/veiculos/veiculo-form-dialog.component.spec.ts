@@ -214,7 +214,7 @@ describe('VeiculoFormDialogComponent', () => {
     });
 
     it('deve exibir mensagem padrao quando o corpo nao mapeia nenhum campo conhecido', () => {
-      mockVeiculoService.cadastrar.and.returnValue(throwError(() => ({ error: { campoDesconhecido: 'x' } })));
+      mockVeiculoService.cadastrar.and.returnValue(throwError(() => ({ error: { campounknown: 'x' } })));
       const component = criarComponente({ veiculo: null }, 'ADMIN');
       preencherFormularioValido(component);
 

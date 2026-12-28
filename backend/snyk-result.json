@@ -5,7 +5,7 @@
       "title": "Uncontrolled Recursion",
       "CVSSv3": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:H",
       "credit": [
-        "Unknown"
+        "DESCONHECIDO"
       ],
       "semver": {
         "vulnerable": [
@@ -288,7 +288,7 @@
       "title": "Timing Attack",
       "CVSSv3": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N",
       "credit": [
-        "Unknown"
+        "DESCONHECIDO"
       ],
       "semver": {
         "vulnerable": [
@@ -415,7 +415,7 @@
       "title": "Improper Authorization",
       "CVSSv3": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:L/A:N",
       "credit": [
-        "Unknown"
+        "DESCONHECIDO"
       ],
       "semver": {
         "vulnerable": [
@@ -669,7 +669,7 @@
       "title": "Improper Handling of Case Sensitivity",
       "CVSSv3": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:L/A:N",
       "credit": [
-        "Unknown"
+        "DESCONHECIDO"
       ],
       "semver": {
         "vulnerable": [
@@ -792,7 +792,7 @@
       "title": "Improper Authentication",
       "CVSSv3": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N",
       "credit": [
-        "Unknown"
+        "DESCONHECIDO"
       ],
       "semver": {
         "vulnerable": [
@@ -866,7 +866,7 @@
           "modificationTime": "2026-05-29T13:32:19.179365Z"
         }
       ],
-      "description": "## Overview\n[org.apache.tomcat.embed:tomcat-embed-core](https://mvnrepository.com/artifact/org.apache.tomcat.embed/tomcat-embed-core) is a Core Tomcat implementation.\n\nAffected versions of this package are vulnerable to Improper Authentication when DIGEST authentication is configured. An attacker can gain unauthorized access by providing any unknown username, as the system will incorrectly authenticate the user.\n## Remediation\nUpgrade `org.apache.tomcat.embed:tomcat-embed-core` to version 9.0.118, 10.1.55, 11.0.22 or higher.\n## References\n- [Apache Mailing List](https://lists.apache.org/thread/7x09x7o12solvclslw3sz0288xc8wx73)\n- [GitHub Commit](https://github.com/apache/tomcat/commit/6565a6cb6499e56fe2f34457cec99f9d1c4f39e9)\n",
+      "description": "## Overview\n[org.apache.tomcat.embed:tomcat-embed-core](https://mvnrepository.com/artifact/org.apache.tomcat.embed/tomcat-embed-core) is a Core Tomcat implementation.\n\nAffected versions of this package are vulnerable to Improper Authentication when DIGEST authentication is configured. An attacker can gain unauthorized access by providing any DESCONHECIDO username, as the system will incorrectly authenticate the user.\n## Remediation\nUpgrade `org.apache.tomcat.embed:tomcat-embed-core` to version 9.0.118, 10.1.55, 11.0.22 or higher.\n## References\n- [Apache Mailing List](https://lists.apache.org/thread/7x09x7o12solvclslw3sz0288xc8wx73)\n- [GitHub Commit](https://github.com/apache/tomcat/commit/6565a6cb6499e56fe2f34457cec99f9d1c4f39e9)\n",
       "epssDetails": {
         "percentile": "0.33422",
         "probability": "0.00139",
@@ -1163,7 +1163,7 @@
         "title": "Uncontrolled Recursion",
         "CVSSv3": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:H",
         "credit": [
-          "Unknown"
+          "DESCONHECIDO"
         ],
         "semver": {
           "vulnerable": [
@@ -1357,6 +1357,6 @@
   "uniqueCount": 8,
   "projectName": "com:autoflow",
   "displayTargetFile": "pom.xml",
-  "hasUnknownVersions": false,
+  "hasDESCONHECIDOVersions": false,
   "path": "C:\\Users\\Bruno\\Documents\\Autoflow\\autoflow"
 }

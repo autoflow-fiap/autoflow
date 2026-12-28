@@ -4,6 +4,7 @@ import com.autoflow.application.output.ordemservico.acompanhamento.Acompanhament
 import com.autoflow.application.output.ordemservico.acompanhamento.OrcamentoResumoOutput;
 import com.autoflow.domain.orcamento.StatusOrcamento;
 import com.autoflow.domain.ordemservico.StatusOrdemServico;
+import com.autoflow.domain.ordemservico.StatusOrdemServicoLegado;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
 
@@ -32,7 +33,7 @@ class AcompanhamentoMapperTest {
         assertAll(
                 () -> assertEquals("OS-001", response.numeroOs()),
                 () -> assertEquals("ABC1D23", response.placa()),
-                () -> assertEquals(StatusOrdemServico.AGUARDANDO_APROVACAO, response.statusAtual()),
+                () -> assertEquals(StatusOrdemServicoLegado.AGUARDANDO_APROVACAO, response.statusAtual()),
                 () -> assertEquals(StatusOrcamento.DISPONIVEL, response.situacaoAprovacao()),
                 () -> assertNotNull(response.orcamentoAtual()),
                 () -> assertEquals(

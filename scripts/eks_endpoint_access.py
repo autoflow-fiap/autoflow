@@ -45,7 +45,7 @@ class AwsOperationError(RuntimeError):
     def __init__(self, operation, error):
         stderr = error.stderr or ""
         match = re.search(r"An error occurred \(([^)]+)\) when calling ([^:]+)", stderr)
-        self.code = match.group(1) if match else "UnknownAWSException"
+        self.code = match.group(1) if match else "DESCONHECIDOAWSException"
         self.operation = operation
         detail = next((line.strip() for line in stderr.splitlines() if "An error occurred (" in line), self.code)
         super().__init__(f"Comando AWS '{operation}' falhou: {detail}")
@@ -131,7 +131,7 @@ def aws_error(stderr):
     if match:
         code = match.group(1)
         if code not in SAFE_AWS_ERROR_CODES:
-            code = "UnknownAWSException"
+            code = "DESCONHECIDOAWSException"
         return code, match.group(2)
     return None, None
 

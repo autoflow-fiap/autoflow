@@ -56,4 +56,13 @@ public class OrdemServicoExecucaoController {
     public OrdemServicoResponse entregar(@PathVariable String numeroOs) {
         return OrdemServicoResponse.fromDomain(entregar.execute(numeroOs));
     }
+
+    @Operation(summary = "Registrar retirada sem reparo",
+            description = "Confirma a retirada física após encerramento sem reparo, sem consulta financeira")
+    @PatchMapping("/{numeroOs}/retirar-sem-reparo")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    @PreAuthorize("hasAnyRole('ADMIN', 'ATENDENTE')")
+    public OrdemServicoResponse retirarSemReparo(@PathVariable String numeroOs) {
+        return OrdemServicoResponse.fromDomain(entregar.executarRetiradaSemReparo(numeroOs));
+    }
 }

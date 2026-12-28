@@ -87,14 +87,14 @@ class ReparoAdicionalTest {
     }
 
     @Test
-    void testReparoAdicionalTransitionPendingToAprovado() {
+    void testReparoAdicionalTransitionPENDENTEToAprovado() {
         assertEquals(StatusReparoAdicional.PENDENTE_APROVACAO, reparoAdicional.getStatus());
         reparoAdicional.aprovar();
         assertEquals(StatusReparoAdicional.APROVADO, reparoAdicional.getStatus());
     }
 
     @Test
-    void testReparoAdicionalTransitionPendingToRecusado() {
+    void testReparoAdicionalTransitionPENDENTEToRecusado() {
         assertEquals(StatusReparoAdicional.PENDENTE_APROVACAO, reparoAdicional.getStatus());
         reparoAdicional.recusar("Motivo");
         assertEquals(StatusReparoAdicional.RECUSADO, reparoAdicional.getStatus());

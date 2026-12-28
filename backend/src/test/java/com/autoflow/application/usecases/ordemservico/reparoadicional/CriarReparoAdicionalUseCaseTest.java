@@ -139,7 +139,7 @@ class CriarReparoAdicionalUseCaseTest {
 
     @ParameterizedTest
     @EnumSource(value = StatusOrdemServico.class, names = {"FINALIZADA", "ENTREGUE"})
-    void deveRejeitarOrdemServicoEmEstadoFinal(StatusOrdemServico status) {
+    void deveRejeitarOrdemServicoEmstatusFinal(StatusOrdemServico status) {
         when(ordemServicoGateway.findByNumeroOsForUpdate("OS-123"))
                 .thenReturn(Optional.of(ordemServico(status)));
         var command = command(5L, 7L, 2);

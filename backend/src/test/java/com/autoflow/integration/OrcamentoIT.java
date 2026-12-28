@@ -16,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Testa fluxos de orçamento: consulta autenticada, aprovação, recusa, acesso negado e filtros.
- * Cada teste recria uma OS completa até o estado AGUARDANDO_APROVACAO.
+ * Cada teste recria uma OS completa até o status AGUARDANDO_APROVACAO.
  */
 @DisplayName("Orçamento - Testes de Integração")
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)

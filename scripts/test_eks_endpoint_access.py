@@ -33,7 +33,7 @@ class LeaseStorageTests(unittest.TestCase):
             ),
             (
                 "An error occurred (SECRET_VALUE) when calling the GetObject operation: denied",
-                "UnknownAWSException",
+                "DESCONHECIDOAWSException",
             ),
             ("Could not connect to the endpoint URL: SECRET_VALUE", "rede"),
         )
@@ -48,8 +48,8 @@ class LeaseStorageTests(unittest.TestCase):
                     endpoint.load_lease()
                 self.assertNotIn("SECRET_VALUE", str(raised.exception))
 
-    def test_unknown_lease_document_fails_closed_without_removing_or_overwriting_it(self):
-        def write_unknown_lease(arguments, **_kwargs):
+    def test_DESCONHECIDO_lease_document_fails_closed_without_removing_or_overwriting_it(self):
+        def write_DESCONHECIDO_lease(arguments, **_kwargs):
             Path(arguments[-3]).write_text("{}", encoding="utf-8")
             return subprocess.CompletedProcess(arguments, 0, stdout="{}")
 
@@ -57,12 +57,12 @@ class LeaseStorageTests(unittest.TestCase):
             "AWS_EXPECTED_ACCOUNT_ID": "123456789012",
             "EKS_LEASE_BUCKET": "state-bucket",
             "EKS_LEASE_KEY": "ci/eks-endpoint-lease-autoflow-homolog.json",
-        }), patch("eks_endpoint_access.subprocess.run", side_effect=write_unknown_lease):
+        }), patch("eks_endpoint_access.subprocess.run", side_effect=write_DESCONHECIDO_lease):
             with self.assertRaisesRegex(RuntimeError, "desconhecido"):
                 endpoint.load_lease()
 
-    def test_reconcile_does_not_touch_eks_for_unknown_lease_content(self):
-        def write_unknown_lease(arguments, **_kwargs):
+    def test_reconcile_does_not_touch_eks_for_DESCONHECIDO_lease_content(self):
+        def write_DESCONHECIDO_lease(arguments, **_kwargs):
             Path(arguments[-3]).write_text('{"temporary_cidr":"0.0.0.0/0"}', encoding="utf-8")
             return subprocess.CompletedProcess(arguments, 0, stdout="{}")
 
@@ -70,7 +70,7 @@ class LeaseStorageTests(unittest.TestCase):
             "AWS_EXPECTED_ACCOUNT_ID": "123456789012",
             "EKS_LEASE_BUCKET": "state-bucket",
             "EKS_LEASE_KEY": "ci/eks-endpoint-lease-autoflow-homolog.json",
-        }), patch("eks_endpoint_access.subprocess.run", side_effect=write_unknown_lease), patch.object(endpoint, "aws") as eks:
+        }), patch("eks_endpoint_access.subprocess.run", side_effect=write_DESCONHECIDO_lease), patch.object(endpoint, "aws") as eks:
             with self.assertRaisesRegex(RuntimeError, "desconhecido"):
                 endpoint.reconcile("eks-autoflow", "us-east-1")
         eks.assert_not_called()
@@ -140,7 +140,7 @@ class EndpointTests(unittest.TestCase):
         self.cidrs = {"189.6.8.245/32", "203.0.113.9/32"}
         self.calls = []
         self.lease = None
-        self.pending_updates = []
+        self.PENDENTE_updates = []
         self.update_status = {}
         self.update_conflicts = 0
         self.update_error = None
@@ -165,7 +165,7 @@ class EndpointTests(unittest.TestCase):
             if args[1] == "describe-update":
                 return {"update": {"status": self.update_status.get(args[-1], "Successful")}}
             if args[1] == "list-updates":
-                return {"updateIds": list(self.pending_updates)}
+                return {"updateIds": list(self.PENDENTE_updates)}
             raise AssertionError(args)
 
         self.aws_patch = patch.object(endpoint, "aws", side_effect=fake_aws)
@@ -203,7 +203,7 @@ class EndpointTests(unittest.TestCase):
 
     @patch("eks_endpoint_access.time.sleep")
     def test_waits_for_existing_update_before_adding_runner_cidr(self, _sleep):
-        self.pending_updates = ["existing-update"]
+        self.PENDENTE_updates = ["existing-update"]
         endpoint.authorize("eks-autoflow", "us-east-1", "198.51.100.23")
         operations = [args[1] for args in self.calls]
         self.assertLess(operations.index("list-updates"), operations.index("update-cluster-config"))
@@ -240,7 +240,7 @@ class EndpointTests(unittest.TestCase):
     @patch("eks_endpoint_access.time.sleep")
     def test_active_update_timeout_keeps_temporary_cidr_and_lease(self, _sleep):
         self.cidrs.add("198.51.100.23/32")
-        self.pending_updates = ["stuck-update"]
+        self.PENDENTE_updates = ["stuck-update"]
         self.update_status["stuck-update"] = "InProgress"
         self.lease = {
             "temporary_cidr": "198.51.100.23/32", "original_cidrs": ["189.6.8.245/32"]

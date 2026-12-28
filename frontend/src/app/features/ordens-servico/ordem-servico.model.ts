@@ -9,7 +9,7 @@ export type StatusOrdemServico =
 export type StatusServicoOs = 'AGUARDANDO' | 'EM_EXECUCAO' | 'FINALIZADO' | 'CANCELADO';
 export type StatusOrcamento = 'DISPONIVEL' | 'APROVADO' | 'REPROVADO' | 'SUBSTITUIDO';
 export type TipoOrcamento = 'PRINCIPAL' | 'COMPLEMENTAR';
-export type StatusItemNecessario = 'DISPONIVEL' | 'PENDENTE' | 'UTILIZADO' | 'CANCELADO';
+export type StatusItemNecessario = 'DISPONIVEL' | 'pending' | 'UTILIZADO' | 'CANCELADO';
 export type CategoriaPecaInsumo = string;
 
 export const STATUS_OS_LABEL: Record<StatusOrdemServico, string> = {
@@ -30,13 +30,13 @@ export const STATUS_SERVICO_OS_LABEL: Record<StatusServicoOs, string> = {
 
 export const STATUS_ITEM_NECESSARIO_LABEL: Record<StatusItemNecessario, string> = {
   DISPONIVEL: 'Disponível',
-  PENDENTE:   'Pendência de peça',
+  pending:   'Pendência de peça',
   UTILIZADO:  'Baixa de estoque',
   CANCELADO:  'Cancelado',
 };
 
 export const STATUS_ORCAMENTO_LABEL: Record<StatusOrcamento, string> = {
-  DISPONIVEL: 'Pendente',
+  DISPONIVEL: 'pending',
   APROVADO: 'Aprovado',
   REPROVADO: 'Reprovado',
   SUBSTITUIDO: 'Substituído',

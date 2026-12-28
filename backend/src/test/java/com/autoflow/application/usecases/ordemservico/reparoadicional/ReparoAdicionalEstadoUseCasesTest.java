@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-class ReparoAdicionalEstadoUseCasesTest {
+class ReparoAdicionalstatusUseCasesTest {
 
     @Mock ReparoAdicionalGateway reparoAdicionalGateway;
     @Mock OrdemServicoGateway ordemServicoGateway;
@@ -85,7 +85,7 @@ class ReparoAdicionalEstadoUseCasesTest {
     }
 
     @Test
-    void deveRejeitarAprovacaoForaDoEstadoPendenteSemPersistir() {
+    void deveRejeitarAprovacaoForaDostatusPendenteSemPersistir() {
         var reparo = reparoPendente();
         reparo.aprovar();
         when(reparoAdicionalGateway.findByIdForUpdate(40L)).thenReturn(Optional.of(reparo));
@@ -119,7 +119,7 @@ class ReparoAdicionalEstadoUseCasesTest {
     }
 
     @Test
-    void deveRejeitarRecusaForaDoEstadoPendenteSemPersistir() {
+    void deveRejeitarRecusaForaDostatusPendenteSemPersistir() {
         var reparo = reparoPendente();
         reparo.recusar("primeira recusa");
         when(reparoAdicionalGateway.findByIdForUpdate(40L)).thenReturn(Optional.of(reparo));
