@@ -158,13 +158,15 @@ public class OrdemServico {
     }
 
     public void finalizarPorOrcamentoRecusado(LocalDateTime dataHora) {
-        validarTransicao(StatusOrdemServico.AGUARDANDO_APROVACAO, StatusOrdemServico.ENCERRADA_SEM_REPARO);
+        validarTransicao(StatusOrdemServico.AGUARDANDO_APROVACAO, StatusOrdemServico.ENCERRADA_SEM_REPARO,
+                StatusOrdemServico.AGUARDANDO_ORCAMENTO);
         status = StatusOrdemServico.ENCERRADA_SEM_REPARO;
         atualizarUltimaAtualizacao(dataHora);
     }
 
     public void aprovarOrcamentoPrincipal(LocalDateTime dataHora) {
-        validarTransicao(StatusOrdemServico.AGUARDANDO_APROVACAO, StatusOrdemServico.AGUARDANDO_EXECUCAO);
+        validarTransicao(StatusOrdemServico.AGUARDANDO_APROVACAO, StatusOrdemServico.AGUARDANDO_EXECUCAO,
+                StatusOrdemServico.AGUARDANDO_ORCAMENTO);
         status = StatusOrdemServico.AGUARDANDO_EXECUCAO;
         atualizarUltimaAtualizacao(dataHora);
     }
@@ -202,9 +204,15 @@ public class OrdemServico {
         atualizarUltimaAtualizacao(dataHora);
     }
 
-    private void validarTransicao(StatusOrdemServico esperado, StatusOrdemServico destino) {
-        if (status != esperado) throw new IllegalStateException("Transicao invalida: OS esta " + status
-                + " e nao pode ir para " + destino + ". Status esperado: " + esperado);
+    private void validarTransicao(StatusOrdemServico esperado, StatusOrdemServico destino,
+                                  StatusOrdemServico... esperadosAlternativos) {
+        if (status == esperado || Arrays.stream(esperadosAlternativos).anyMatch(alternativo -> status == alternativo)) {
+            return;
+        }
+        StringJoiner estadosEsperados = new StringJoiner(" ou ").add(esperado.name());
+        Arrays.stream(esperadosAlternativos).map(Enum::name).forEach(estadosEsperados::add);
+        throw new IllegalStateException("Transicao invalida: OS esta " + status
+                + " e nao pode ir para " + destino + ". Status esperado: " + estadosEsperados);
     }
 
     private static void validarVeiculo(Veiculo veiculo) {

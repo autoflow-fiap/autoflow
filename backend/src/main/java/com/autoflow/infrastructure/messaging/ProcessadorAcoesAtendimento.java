@@ -161,7 +161,8 @@ public class ProcessadorAcoesAtendimento {
             throw new MensagemInvalidaException("Decisão conflitante com o estado atual da OS: " + status);
         }
         if (rank(status) >= 4) return;
-        if (status != StatusOrdemServico.AGUARDANDO_APROVACAO) {
+        if (status != StatusOrdemServico.AGUARDANDO_APROVACAO
+                && status != StatusOrdemServico.AGUARDANDO_ORCAMENTO) {
             throw new IllegalStateException("Decisão antes da disponibilização do orçamento; aguardar reentrega");
         }
         SagaCheckpointEntity checkpoint = checkpointDaOs(os, fato);
