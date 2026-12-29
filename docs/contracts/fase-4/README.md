@@ -11,7 +11,7 @@ A branch de F4-02 parte do commit documental `f7bff2e422f8c50c148a39ba1ba9b3d70d
 ## Artefatos
 
 - [`openapi/`](openapi/) — OpenAPI por autoridade: Atendimento, Billing, Execution e Lambda; componentes HTTP comuns em `shared.yaml`.
-- [`schemas/messages.schema.json`](schemas/messages.schema.json) — envelope versionado e schemas de comandos e eventos.
+- [`schemas/messages.schema.json`](schemas/messages.schema.json) — envelope e schemas de comandos e eventos com chaves em português.
 - [`examples/messages.json`](examples/messages.json) — um exemplo válido por mensagem assíncrona.
 - [`examples/invalid-messages.json`](examples/invalid-messages.json) — exemplos inválidos para verificar rejeição de payload/versão.
 - [`integration-matrix.md`](integration-matrix.md) — produtores, consumidores, ownership, gatilhos, guardas e falhas.

@@ -123,7 +123,7 @@ class ApplyNewRelicLicenseSecretTests(unittest.TestCase):
         aws.assert_not_called()
         kube.assert_not_called()
 
-    def test_unknown_environment_blocks_sync(self):
+    def test_DESCONHECIDO_environment_blocks_sync(self):
         self.env["GITHUB_DEPLOYMENT_ENVIRONMENT"] = "development"
         with patch.dict(os.environ, self.env, clear=True), patch("boto3.client") as aws, patch.object(sync.subprocess, "run") as kube:
             self.assertEqual(sync.main([]), 2)

@@ -3,6 +3,7 @@ package com.autoflow.presentation.ordemservico.response;
 import com.autoflow.application.output.ordemservico.OrdemServicoCriadaOutput;
 import com.autoflow.domain.ordemservico.OrdemServico;
 import com.autoflow.domain.ordemservico.StatusOrdemServico;
+import com.autoflow.domain.ordemservico.StatusOrdemServicoLegado;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -12,7 +13,7 @@ public record OrdemServicoResponse(
         String numeroOs,
         String clienteNome,
         String clienteCpfCnpj,
-        StatusOrdemServico status,
+        StatusOrdemServicoLegado status,
         LocalDateTime dataAbertura,
         LocalDateTime execucaoIniciadaEm,
         LocalDateTime finalizadaEm,
@@ -43,7 +44,7 @@ public record OrdemServicoResponse(
                 ordemServico.getNumeroOs(),
                 ordemServico.getCliente().getNome(),
                 ordemServico.getCliente().getCpfCnpj(),
-                ordemServico.getStatus(),
+                ordemServico.getStatus().projetarLegado(),
                 ordemServico.getDataAbertura(),
                 ordemServico.getExecucaoIniciadaEm(),
                 ordemServico.getFinalizadaEm(),

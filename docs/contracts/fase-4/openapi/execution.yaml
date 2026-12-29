@@ -409,7 +409,7 @@ components:
         commitmentId: { type: string, format: uuid }
         commitmentRevision: { type: integer, minimum: 1 }
         status: { type: string, enum: [PREPARING, PREPARED, STARTED, IN_PROGRESS, COMPLETED, REJECTED] }
-        reservationStatus: { type: string, enum: [NONE, RESERVED, RELEASED, CONSUMED, UNKNOWN] }
+        reservationStatus: { type: string, enum: [NONE, RESERVED, RELEASED, CONSUMED, DESCONHECIDO] }
     WorkStartRequest:
       type: object
       additionalProperties: false

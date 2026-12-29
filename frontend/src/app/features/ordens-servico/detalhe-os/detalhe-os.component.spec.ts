@@ -167,19 +167,19 @@ describe('DetalheOsComponent', () => {
   });
 
   describe('passoStatus', () => {
-    it('deve retornar "pendente" quando nao ha OS carregada', () => {
+    it('deve retornar "pending" quando nao ha OS carregada', () => {
       const component = criarComponente('ADMIN');
-      expect(component.passoStatus('RECEBIDA')).toBe('pendente');
+      expect(component.passoStatus('RECEBIDA')).toBe('pending');
     });
 
-    it('deve classificar passos como concluido, atual e pendente', () => {
+    it('deve classificar passos como concluido, atual e pending', () => {
       mockOsService.buscarPorNumeroOs.and.returnValue(of(osFixture({ status: 'EM_EXECUCAO' })));
       const component = criarComponente('ADMIN');
       component.ngOnInit();
 
       expect(component.passoStatus('RECEBIDA')).toBe('concluido');
       expect(component.passoStatus('EM_EXECUCAO')).toBe('atual');
-      expect(component.passoStatus('ENTREGUE')).toBe('pendente');
+      expect(component.passoStatus('ENTREGUE')).toBe('pending');
     });
   });
 
@@ -189,7 +189,7 @@ describe('DetalheOsComponent', () => {
       expect(component.labelStatusOs('EM_DIAGNOSTICO')).toBe('Em Diagnóstico');
       expect(component.labelStatusServico('FINALIZADO')).toBe('Finalizado');
       expect(component.labelStatusOrcamento('APROVADO')).toBe('Aprovado');
-      expect(component.labelStatusItem('PENDENTE')).toBe('Pendência de peça');
+      expect(component.labelStatusItem('pending')).toBe('Pendência de peça');
     });
   });
 

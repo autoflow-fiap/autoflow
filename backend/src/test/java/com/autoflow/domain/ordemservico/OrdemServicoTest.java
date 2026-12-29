@@ -23,7 +23,9 @@ class OrdemServicoTest {
         ordem.iniciarDiagnostico(AGORA);
         ordem.registrarLaudo("Laudo", AGORA);
         ordem.finalizarDiagnostico(AGORA);
+        ordem.aguardarOrcamento(AGORA);
         ordem.aguardarAprovacao(AGORA);
+        ordem.aprovarOrcamentoPrincipal(AGORA);
         ordem.iniciarExecucao(AGORA);
 
         assertEquals(StatusOrdemServico.EM_EXECUCAO, ordem.getStatus());
@@ -41,7 +43,7 @@ class OrdemServicoTest {
     }
 
     @Test
-    void deveCriarOrdemComIdentificadoresEDataDeAbertura() {
+    void deveCriarOrdemComidesEDataDeAbertura() {
         OrdemServico ordem = OrdemServico.criar(
                 Cliente.reconstituir(1L, "Cliente", "123", null, "cliente@email.com"),
                 new Veiculo(2L, "ABC1D23", "Honda", "Civic", 2020), "OS-3", AGORA);

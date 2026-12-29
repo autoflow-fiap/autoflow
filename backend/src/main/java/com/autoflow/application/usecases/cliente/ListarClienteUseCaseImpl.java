@@ -14,12 +14,12 @@ public class ListarClienteUseCaseImpl implements ListarClienteUseCase {
 
     @Override
     public ClienteOutput execute(Long documento) {
-        String identificador = String.valueOf(documento).replaceAll("\\D", "");
+        String id = String.valueOf(documento).replaceAll("\\D", "");
 
-        if (identificador.matches("\\d{11}|\\d{14}")) {
-            return clienteGateway.findByCpfCnpj(identificador)
+        if (id.matches("\\d{11}|\\d{14}")) {
+            return clienteGateway.findByCpfCnpj(id)
                     .orElseThrow(() -> new ClienteNaoEncontradoException(
-                            "Cliente não encontrado com o CPF/CNPJ: " + identificador));
+                            "Cliente não encontrado com o CPF/CNPJ: " + id));
         }
 
         return clienteGateway.findById(documento)

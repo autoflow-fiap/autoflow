@@ -543,6 +543,7 @@ jobs:
           AUTOFLOW_JWT_SECRET: ${{ secrets.AUTOFLOW_JWT_SECRET }}
           AUTOFLOW_MAIL_PASSWORD: ${{ secrets.AUTOFLOW_MAIL_PASSWORD }}
           AUTOFLOW_PUBLIC_TOKEN_SECRET: ${{ secrets.AUTOFLOW_PUBLIC_TOKEN_SECRET }}
+          INTERNAL_SERVICE_JWT_SECRET: ${{ secrets.INTERNAL_SERVICE_JWT_SECRET }}
           TF_PLAN_ENCRYPTION_KEY: ${{ secrets.TF_PLAN_ENCRYPTION_KEY }}
           ENABLE_NEWRELIC_APM: ${{ vars.ENABLE_NEWRELIC_APM }}
           NEW_RELIC_LICENSE_KEY: ${{ secrets.NEW_RELIC_LICENSE_KEY }}
@@ -552,7 +553,7 @@ jobs:
           for name in AWS_REGION AWS_EXPECTED_ACCOUNT_ID AWS_TERRAFORM_STATE_BUCKET AWS_TF_STATE_KEY AWS_RDS_STATE_KEY TERRAFORM_APPLY_APPROVAL_CONFIGURED; do
             [[ -n "${!name}" ]] || { echo "A Variable $name precisa ter valor no GitHub Environment selecionado." >&2; exit 1; }
           done
-          for name in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AUTOFLOW_DB_USERNAME AUTOFLOW_DB_PASSWORD AUTOFLOW_JWT_SECRET AUTOFLOW_MAIL_PASSWORD AUTOFLOW_PUBLIC_TOKEN_SECRET TF_PLAN_ENCRYPTION_KEY; do
+          for name in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AUTOFLOW_DB_USERNAME AUTOFLOW_DB_PASSWORD AUTOFLOW_JWT_SECRET AUTOFLOW_MAIL_PASSWORD AUTOFLOW_PUBLIC_TOKEN_SECRET INTERNAL_SERVICE_JWT_SECRET TF_PLAN_ENCRYPTION_KEY; do
             [[ -n "${!name}" ]] || { echo "O Secret $name precisa ter valor no GitHub Environment selecionado." >&2; exit 1; }
           done
           test "$TERRAFORM_APPLY_APPROVAL_CONFIGURED" = true || { echo "Apply bloqueado: configure Required reviewers no Environment selecionado e TERRAFORM_APPLY_APPROVAL_CONFIGURED=true." >&2; exit 1; }
@@ -652,6 +653,7 @@ jobs:
           AUTOFLOW_JWT_SECRET: ${{ secrets.AUTOFLOW_JWT_SECRET }}
           AUTOFLOW_MAIL_PASSWORD: ${{ secrets.AUTOFLOW_MAIL_PASSWORD }}
           AUTOFLOW_PUBLIC_TOKEN_SECRET: ${{ secrets.AUTOFLOW_PUBLIC_TOKEN_SECRET }}
+          INTERNAL_SERVICE_JWT_SECRET: ${{ secrets.INTERNAL_SERVICE_JWT_SECRET }}
         run: python scripts/apply_k8s_secret.py
       - name: Preparar cliente AWS para bootstrap seguro do Secret
         if: env.ENABLE_NEWRELIC_APM == 'true'

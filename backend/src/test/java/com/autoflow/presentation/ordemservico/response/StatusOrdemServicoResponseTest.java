@@ -2,6 +2,7 @@ package com.autoflow.presentation.ordemservico.response;
 
 import com.autoflow.application.output.ordemservico.StatusOrdemServicoOutput;
 import com.autoflow.domain.ordemservico.StatusOrdemServico;
+import com.autoflow.domain.ordemservico.StatusOrdemServicoLegado;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
@@ -30,7 +31,7 @@ class StatusOrdemServicoResponseTest {
         StatusOrdemServicoResponse response = StatusOrdemServicoResponse.from(output);
 
         assertEquals("OS-123", response.numeroOs());
-        assertEquals(StatusOrdemServico.ENTREGUE, response.status());
+        assertEquals(StatusOrdemServicoLegado.ENTREGUE, response.status());
         assertEquals(ultimaAtualizacao, response.ultimaAtualizacao());
     }
 
@@ -38,7 +39,7 @@ class StatusOrdemServicoResponseTest {
     void deveSerializarSomenteOsCamposDoContratoEnxuto() throws Exception {
         StatusOrdemServicoResponse response = new StatusOrdemServicoResponse(
                 "OS-123",
-                StatusOrdemServico.EM_EXECUCAO,
+                StatusOrdemServicoLegado.EM_EXECUCAO,
                 LocalDateTime.of(2026, 5, 30, 12, 0));
 
         JsonNode json = objectMapper.readTree(objectMapper.writeValueAsString(response));

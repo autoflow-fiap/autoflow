@@ -17,6 +17,7 @@ public interface OrdemServicoGateway {
     Optional<OrdemServico> findByNumeroOs(String numeroOs);
 
     Optional<OrdemServico> findByNumeroOsForUpdate(String numeroOs);
+    Optional<OrdemServico> findByIdForUpdate(Long id);
 
     List<OrdemServico> findByClienteIdOrderByDataAberturaDesc(Long clienteId);
 

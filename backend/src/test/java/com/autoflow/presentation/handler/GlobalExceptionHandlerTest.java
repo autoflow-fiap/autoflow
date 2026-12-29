@@ -147,13 +147,15 @@ class GlobalExceptionHandlerTest {
             case CONFLICT -> ApplicationException.conflict("erro");
             case FORBIDDEN -> ApplicationException.forbidden("erro");
             case UNAUTHORIZED -> ApplicationException.unauthorized("erro");
+            case SERVICE_UNAVAILABLE -> ApplicationException.serviceUnavailable("erro");
         };
         Map<ApplicationException.ErrorType, HttpStatus> statuses = Map.of(
                 ApplicationException.ErrorType.BAD_REQUEST, HttpStatus.BAD_REQUEST,
                 ApplicationException.ErrorType.NOT_FOUND, HttpStatus.NOT_FOUND,
                 ApplicationException.ErrorType.CONFLICT, HttpStatus.CONFLICT,
                 ApplicationException.ErrorType.FORBIDDEN, HttpStatus.FORBIDDEN,
-                ApplicationException.ErrorType.UNAUTHORIZED, HttpStatus.UNAUTHORIZED
+                ApplicationException.ErrorType.UNAUTHORIZED, HttpStatus.UNAUTHORIZED,
+                ApplicationException.ErrorType.SERVICE_UNAVAILABLE, HttpStatus.SERVICE_UNAVAILABLE
         );
 
         ResponseEntity<Map<String, String>> response = handler.handleApplicationException(exception);
@@ -163,7 +165,7 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    void deveRetornarBadRequestQuandoRegraDeEstadoForViolada() {
+    void deveRetornarBadRequestQuandoRegraDestatusForViolada() {
         IllegalStateException exception =
                 new IllegalStateException("Servico deve estar em execucao para finalizar.");
 

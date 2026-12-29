@@ -50,7 +50,7 @@ import { CriarReparoAdicionalRequest } from '../../reparos-adicionais/reparo-adi
 import { DetalheOsFacade } from './detalhe-os.facade';
 import { CATEGORIA_PECA_INSUMO_LABEL } from '../../peca-insumo/peca-insumo.model';
 
-type PassoTimeline = 'concluido' | 'atual' | 'pendente';
+type PassoTimeline = 'concluido' | 'atual' | 'pending';
 
 @Component({
   selector: 'app-detalhe-os',
@@ -134,12 +134,12 @@ export class DetalheOsComponent implements OnInit {
 
   passoStatus(step: StatusOrdemServico): PassoTimeline {
     const osAtual = this.os();
-    if (!osAtual) return 'pendente';
+    if (!osAtual) return 'pending';
     const idx = this.ORDEM_STATUS.indexOf(osAtual.status);
     const i   = this.ORDEM_STATUS.indexOf(step);
     if (i < idx) return 'concluido';
     if (i === idx) return 'atual';
-    return 'pendente';
+    return 'pending';
   }
 
   labelStatusOs(status: StatusOrdemServico): string {

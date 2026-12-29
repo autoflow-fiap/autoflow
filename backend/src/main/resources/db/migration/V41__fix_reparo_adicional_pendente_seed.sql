@@ -1,4 +1,4 @@
--- Corrige o estado do seed do reparo adicional PENDENTE_APROVACAO da OS-8.
+-- Corrige o status do seed do reparo adicional PENDENTE_APROVACAO da OS-8.
 -- O serviço "Troca de velas de ignição" foi incorretamente inserido na OS antes da aprovação.
 -- Para um reparo em PENDENTE_APROVACAO, o serviço deve existir sem ordem_servico_id,
 -- sendo copiado para a OS apenas ao aprovar o orçamento complementar.

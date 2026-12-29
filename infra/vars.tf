@@ -6,6 +6,12 @@ variable "region_default" {
   default = "us-east-1"
 }
 
+variable "enable_sqs_messaging" {
+  description = "Liga publisher/consumer SQS do Atendimento (filas criadas no autoflow-infra)."
+  type        = bool
+  default     = false
+}
+
 variable "terraform_state_bucket" {
   description = "Bucket externo que contém o state Terraform do RDS no ambiente Learner Lab."
   type        = string

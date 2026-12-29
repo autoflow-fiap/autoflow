@@ -142,19 +142,46 @@ public class OrdemServico {
     }
 
     public void aguardarAprovacao(LocalDateTime dataHora) {
-        validarTransicao(StatusOrdemServico.EM_DIAGNOSTICO, StatusOrdemServico.AGUARDANDO_APROVACAO);
+        if (status == StatusOrdemServico.EM_DIAGNOSTICO) {
+            status = StatusOrdemServico.AGUARDANDO_APROVACAO;
+            atualizarUltimaAtualizacao(dataHora);
+            return;
+        }
+        validarTransicao(StatusOrdemServico.AGUARDANDO_ORCAMENTO, StatusOrdemServico.AGUARDANDO_APROVACAO);
         status = StatusOrdemServico.AGUARDANDO_APROVACAO; atualizarUltimaAtualizacao(dataHora);
     }
 
+    public void aguardarOrcamento(LocalDateTime dataHora) {
+        validarTransicao(StatusOrdemServico.EM_DIAGNOSTICO, StatusOrdemServico.AGUARDANDO_ORCAMENTO);
+        status = StatusOrdemServico.AGUARDANDO_ORCAMENTO;
+        atualizarUltimaAtualizacao(dataHora);
+    }
+
     public void finalizarPorOrcamentoRecusado(LocalDateTime dataHora) {
-        validarTransicao(StatusOrdemServico.AGUARDANDO_APROVACAO, StatusOrdemServico.FINALIZADA);
-        status = StatusOrdemServico.FINALIZADA; finalizadaEm = validarDataHora(dataHora); atualizarUltimaAtualizacao(dataHora);
+        validarTransicao(StatusOrdemServico.AGUARDANDO_APROVACAO, StatusOrdemServico.ENCERRADA_SEM_REPARO,
+                StatusOrdemServico.AGUARDANDO_ORCAMENTO);
+        status = StatusOrdemServico.ENCERRADA_SEM_REPARO;
+        atualizarUltimaAtualizacao(dataHora);
+    }
+
+    public void aprovarOrcamentoPrincipal(LocalDateTime dataHora) {
+        validarTransicao(StatusOrdemServico.AGUARDANDO_APROVACAO, StatusOrdemServico.AGUARDANDO_EXECUCAO,
+                StatusOrdemServico.AGUARDANDO_ORCAMENTO);
+        status = StatusOrdemServico.AGUARDANDO_EXECUCAO;
+        atualizarUltimaAtualizacao(dataHora);
     }
 
     public void iniciarExecucao(LocalDateTime dataHora) {
-        validarTransicao(StatusOrdemServico.AGUARDANDO_APROVACAO, StatusOrdemServico.EM_EXECUCAO);
+        validarTransicao(StatusOrdemServico.AGUARDANDO_EXECUCAO, StatusOrdemServico.EM_EXECUCAO);
         if (execucaoIniciadaEm == null) execucaoIniciadaEm = validarDataHora(dataHora);
         atualizarUltimaAtualizacao(dataHora); status = StatusOrdemServico.EM_EXECUCAO;
+    }
+
+    public void finalizarFechamentoComercial(LocalDateTime dataHora) {
+        validarTransicao(StatusOrdemServico.EM_EXECUCAO, StatusOrdemServico.FINALIZADA);
+        finalizadaEm = validarDataHora(dataHora);
+        status = StatusOrdemServico.FINALIZADA;
+        atualizarUltimaAtualizacao(dataHora);
     }
 
     public void finalizarSeTodosServicosFinalizados(LocalDateTime dataHora) {
@@ -170,9 +197,22 @@ public class OrdemServico {
         status = StatusOrdemServico.ENTREGUE; entregueEm = validarDataHora(dataHora); atualizarUltimaAtualizacao(dataHora);
     }
 
-    private void validarTransicao(StatusOrdemServico esperado, StatusOrdemServico destino) {
-        if (status != esperado) throw new IllegalStateException("Transicao invalida: OS esta " + status
-                + " e nao pode ir para " + destino + ". Status esperado: " + esperado);
+    public void entregarSemReparo(LocalDateTime dataHora) {
+        validarTransicao(StatusOrdemServico.ENCERRADA_SEM_REPARO, StatusOrdemServico.ENTREGUE_SEM_REPARO);
+        status = StatusOrdemServico.ENTREGUE_SEM_REPARO;
+        entregueEm = validarDataHora(dataHora);
+        atualizarUltimaAtualizacao(dataHora);
+    }
+
+    private void validarTransicao(StatusOrdemServico esperado, StatusOrdemServico destino,
+                                  StatusOrdemServico... esperadosAlternativos) {
+        if (status == esperado || Arrays.stream(esperadosAlternativos).anyMatch(alternativo -> status == alternativo)) {
+            return;
+        }
+        StringJoiner estadosEsperados = new StringJoiner(" ou ").add(esperado.name());
+        Arrays.stream(esperadosAlternativos).map(Enum::name).forEach(estadosEsperados::add);
+        throw new IllegalStateException("Transicao invalida: OS esta " + status
+                + " e nao pode ir para " + destino + ". Status esperado: " + estadosEsperados);
     }
 
     private static void validarVeiculo(Veiculo veiculo) {

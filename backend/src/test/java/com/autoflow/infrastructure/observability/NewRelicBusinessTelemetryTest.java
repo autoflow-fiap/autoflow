@@ -117,11 +117,11 @@ class NewRelicBusinessTelemetryTest {
         withReversedDiagnosis.setDiagnostico(reversed);
 
         try (MockedStatic<NewRelic> newRelic = mockStatic(NewRelic.class)) {
-            telemetry.recordSuccessfulUseCase("unknown", new Object());
+            telemetry.recordSuccessfulUseCase("DESCONHECIDO", new Object());
             telemetry.recordSuccessfulUseCase("FinalizarDiagnosticoUseCaseImpl", withoutDiagnosis);
             telemetry.recordSuccessfulUseCase("FinalizarDiagnosticoUseCaseImpl", withIncompleteDiagnosis);
             telemetry.recordSuccessfulUseCase("FinalizarDiagnosticoUseCaseImpl", withReversedDiagnosis);
-            telemetry.recordSuccessfulUseCase("unknown", new FinalizarDiagnosticoOutput(null, null, null));
+            telemetry.recordSuccessfulUseCase("DESCONHECIDO", new FinalizarDiagnosticoOutput(null, null, null));
             newRelic.verifyNoInteractions();
         }
     }
@@ -155,10 +155,10 @@ class NewRelicBusinessTelemetryTest {
                 .recordCustomEvent(eq("AutoFlowIntegrationFailure"), attributes.capture());
         assertThat(attributes.getAllValues().get(1)).containsEntry("failureType", "IllegalStateException")
                 .doesNotContainValue("private details");
-        assertThat(attributes.getAllValues().get(2)).containsEntry("failureType", "UnknownFailure");
+        assertThat(attributes.getAllValues().get(2)).containsEntry("failureType", "DESCONHECIDOFailure");
         verify(insights).recordCustomEvent(eq("AutoFlowOrderProcessingFailure"), attributes.capture());
         assertThat(attributes.getAllValues().get(3)).containsEntry("operation", "START_EXECUTION")
-                .containsEntry("failureType", "UnknownFailure");
+                .containsEntry("failureType", "DESCONHECIDOFailure");
     }
 
     @Test

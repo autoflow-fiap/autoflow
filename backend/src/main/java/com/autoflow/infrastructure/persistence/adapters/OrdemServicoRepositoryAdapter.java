@@ -46,6 +46,11 @@ public class OrdemServicoRepositoryAdapter implements OrdemServicoGateway {
     }
 
     @Override
+    public Optional<OrdemServico> findByIdForUpdate(Long id) {
+        return repository.findByIdForUpdate(id).map(mapper::toDomain);
+    }
+
+    @Override
     public List<OrdemServico> findByClienteIdOrderByDataAberturaDesc(Long clienteId) {
         return repository.findByCliente_IdOrderByDataAberturaDesc(clienteId).stream().map(mapper::toDomain).toList();
     }

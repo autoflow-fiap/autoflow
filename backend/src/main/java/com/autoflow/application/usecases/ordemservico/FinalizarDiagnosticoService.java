@@ -10,6 +10,6 @@ public class FinalizarDiagnosticoService {
 
     public void finalizar(OrdemServico ordemServico, LocalDateTime dataHora) {
         ordemServico.finalizarDiagnostico(dataHora);
-        ordemServico.aguardarAprovacao(dataHora);
+        ordemServico.aguardarOrcamento(dataHora);
     }
 }
