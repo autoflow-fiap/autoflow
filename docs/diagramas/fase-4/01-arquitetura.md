@@ -166,6 +166,8 @@ flowchart TB
         ExecRepo[autoflow-execucao<br/>Diagnóstico, catálogo, estoque e execução]
     end
 
+    LegacyOS[autoflow-ordemservico<br/>fora da arquitetura ativa<br/>histórico preservado]
+
     Docs[Referência oficial: guia, RFC e diagramas Fase 4]
     Platform[Plataforma compartilhada<br/>compatibilidade e validação AWS pendentes]
     F3Database[Banco e modelo relacional da aplicação Fase 3<br/>baseline preservada]
@@ -189,7 +191,7 @@ flowchart TB
     ExecResources -->|usa, sem possuir a plataforma| Platform
 ```
 
-Os três repositórios de serviços já existem e a nomenclatura está confirmada. Cada serviço mantém seu código, dados, migrations, contratos, testes, imagem e ciclo de entrega; o desenvolvimento da aplicação também inclui Angular e Lambda. `autoflow-infra` mantém a plataforma compartilhada de implantação. `autoflow-db` mantém infraestrutura de persistência, mas a divisão específica de ownership dos recursos F4 será delimitada durante a implementação. A organização não altera os limites de negócio nem presume que os serviços estejam completos ou implantados.
+Os três repositórios ativos de serviços já existem e a nomenclatura está confirmada. `autoflow-ordemservico` está fora da arquitetura ativa; seu histórico permanece preservado. Cada serviço ativo mantém seu código, dados, migrations, contratos, testes, imagem e ciclo de entrega; `autoflow` também mantém a SPA Angular e o coordenador interno da Saga. `autoflow-infra` mantém a plataforma compartilhada de implantação. `autoflow-db` mantém infraestrutura de persistência, mas a divisão específica de ownership dos recursos F4 será delimitada durante a implementação. A organização não altera os limites de negócio nem presume que os serviços estejam completos ou implantados.
 
 | Repositório | Papel confirmado |
 |---|---|
@@ -206,4 +208,5 @@ Na fundação local preparada, Atendimento usa a porta 8083 e PostgreSQL local n
 ## Referências
 
 - [RFC-003](../../rfc/RFC-003-microsservicos-fase-4.md), [ADR-003](../../adr/ADR-003-fronteiras-microsservicos-fase-4.md), [ADR-009](../../adr/ADR-009-persistencia-integracao-pagamento.md) e [ADR-010](../../adr/ADR-010-identidade-e-isolamento-filial.md).
+- [ADR-011 — mapeamento dos repositórios ativos da Fase 4](../../adr/ADR-011-mapeamento-repositorios-arquitetura-fase-4.md).
 - [Baseline Fase 3](../../architecture.md).

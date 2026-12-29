@@ -41,7 +41,7 @@ O fluxo de abertura da OS está em [fluxo_principal.md](docs/diagramas-sequencia
 
 ## Arquitetura-alvo aprovada da Fase 4
 
-A arquitetura aprovada separa o negócio em três serviços independentes: Atendimento/OS mantém a autoridade global e a coordenação Saga; Billing mantém os fatos comerciais e financeiros; Execution mantém os fatos operacionais. A SPA Angular permanece única. Durante a transição, este repositório mantém o frontend Angular, a integração local e o monólito da Fase 3 como legado; os serviços estão nos repositórios existentes, [`autoflow-billing`](https://github.com/autoflow-fiap/autoflow-billing) e [`autoflow-execucao`](https://github.com/autoflow-fiap/autoflow-execucao). O mapa completo de ownership está em [01 — Arquitetura](docs/diagramas/fase-4/01-arquitetura.md). A fundação local foi preparada, ainda não publicada e segue em validação complementar; os microsserviços ainda não estão funcionalmente completos nem implantados na AWS. A arquitetura *as built* será documentada após estabilização, em F4-12.
+A arquitetura aprovada separa o negócio em três serviços independentes: este repositório `autoflow` mantém Atendimento/OS, a coordenação interna da Saga e a SPA Angular; [`autoflow-billing`](https://github.com/autoflow-fiap/autoflow-billing) mantém Orçamento e Cobrança; [`autoflow-execucao`](https://github.com/autoflow-fiap/autoflow-execucao) mantém Diagnóstico, Estoque e Execução. `autoflow-ordemservico` fica fora da arquitetura ativa, com histórico preservado. O PR #130 foi integrado a `develop` e seus checks passaram; isso não comprova compatibilidade contratual ponta a ponta nem implantação. O mapa completo está em [01 — Arquitetura](docs/diagramas/fase-4/01-arquitetura.md) e na [ADR-011](docs/adr/ADR-011-mapeamento-repositorios-arquitetura-fase-4.md). A arquitetura *as built* e os contratos implementados continuam pendentes de validação F4-12/F4-02.
 
 ### Fundação local preparada
 
@@ -147,6 +147,7 @@ dashboards, alertas e Synthetic são gerenciados pelo root `autoflow-infra` conf
 - [ADR-008 — Sagas e recuperação](docs/adr/ADR-008-sagas-e-recuperacao.md)
 - [ADR-009 — persistência, integração e pagamento (preferências condicionadas)](docs/adr/ADR-009-persistencia-integracao-pagamento.md)
 - [ADR-010 — identidade e isolamento por filial](docs/adr/ADR-010-identidade-e-isolamento-filial.md)
+- [ADR-011 — mapeamento dos repositórios ativos da Fase 4](docs/adr/ADR-011-mapeamento-repositorios-arquitetura-fase-4.md)
 - [Arquitetura e limites das camadas](docs/architecture.md)
 - [Diagrama de sequência da abertura de OS](docs/diagramas-sequencia/fluxo_principal.md)
 - [Fluxo de orçamento público](docs/fluxo-orcamento-publico.md)
