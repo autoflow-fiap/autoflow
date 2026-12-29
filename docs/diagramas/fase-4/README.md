@@ -2,13 +2,13 @@
 
 ## Estado documental
 
-Este conjunto representa a arquitetura-alvo da Fase 4, derivada de decisões aprovadas e preferências explicitamente condicionadas. A fundação local foi preparada e segue em validação complementar; isso não significa que os microsserviços estejam funcionalmente completos ou que recursos estejam implantados na AWS. O mapa de repositórios existentes está em [01 — Arquitetura](01-arquitetura.md).
+Este conjunto representa a arquitetura-alvo da Fase 4, derivada de decisões aprovadas e preferências explicitamente condicionadas. O PR #130 foi integrado à `develop`, mas não comprova aderência aos contratos nem implantação. `autoflow` mantém Atendimento/OS, o coordenador interno da Saga e Angular; `autoflow-billing` mantém Orçamento/Cobrança; `autoflow-execucao` mantém Diagnóstico/Estoque/Execução; `autoflow-ordemservico` fica fora da arquitetura ativa, com histórico preservado. O mapa está em [01 — Arquitetura](01-arquitetura.md) e na [ADR-011](../../adr/ADR-011-mapeamento-repositorios-arquitetura-fase-4.md).
 
 - **Fase 3 — baseline existente:** os diagramas já presentes nos quatro repositórios originais permanecem preservados como registros históricos da aplicação, configuração e processos da Fase 3. O inventário abaixo identifica esses documentos sem substituí-los.
 - **Fase 4 — arquitetura-alvo aprovada:** os diagramas canônicos deste diretório descrevem limites, fluxos e diretrizes aprovadas, sem antecipar endpoints, payloads, schemas ou topologia de filas.
 - **Arquitetura efetivamente implementada:** será documentada como *as built* após a estabilização, em F4-12, a partir do código, contratos e evidências finais.
 
-F4-02 formalizará contratos REST, comandos, fatos, eventos e schemas. Até lá, os nomes de operações e mensagens nos diagramas são conceituais. Nenhum arquivo depende de `ai-assets`; os documentos versionáveis do `autoflow` e as ADRs vinculadas contêm o contexto necessário.
+Os contratos-alvo REST, comandos, fatos, eventos e schemas estão versionados em [contracts/fase-4](../../contracts/fase-4/README.md). Os nomes nos diagramas indicam fluxos conceituais e não atestam o wire format implementado; a compatibilidade entre contratos e código segue como trabalho técnico de F4-02. Nenhum arquivo depende de `ai-assets`; os documentos versionáveis do `autoflow` e as ADRs vinculadas contêm o contexto necessário.
 
 ## Índice da Fase 4
 
@@ -55,5 +55,6 @@ Os arquivos abaixo já continham diagramas Mermaid no workspace. Seus diagramas 
 
 - [Regras funcionais da Fase 4](../../requisitos-funcionais-fase-4.md).
 - [RFC-003 — arquitetura e integração da Fase 4](../../rfc/RFC-003-microsservicos-fase-4.md).
+- [ADR-011 — mapeamento dos repositórios ativos da Fase 4](../../adr/ADR-011-mapeamento-repositorios-arquitetura-fase-4.md).
 - [ADR-003 — fronteiras](../../adr/ADR-003-fronteiras-microsservicos-fase-4.md), [ADR-004 — cobrança](../../adr/ADR-004-cobranca-unica-por-os.md), [ADR-005 — Saga orquestrada](../../adr/ADR-005-saga-orquestrada.md), [ADR-006 — módulo em Atendimento](../../adr/ADR-006-coordenador-no-atendimento-os.md), [ADR-007 — ciclo e fechamento](../../adr/ADR-007-ciclo-global-e-fechamento-comercial.md), [ADR-008 — recuperação](../../adr/ADR-008-sagas-e-recuperacao.md), [ADR-009 — persistência e integração](../../adr/ADR-009-persistencia-integracao-pagamento.md) e [ADR-010 — identidade e filial](../../adr/ADR-010-identidade-e-isolamento-filial.md).
 - [Baseline de arquitetura da Fase 3](../../architecture.md).
