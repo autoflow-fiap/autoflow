@@ -9,8 +9,10 @@ import com.autoflow.domain.veiculo.Veiculo;
 import com.autoflow.infrastructure.messaging.enums.DestinoSagaEnum;
 import com.autoflow.infrastructure.messaging.enums.StatusSagaEnum;
 import com.autoflow.infrastructure.persistence.entity.integration.InboxEntity;
+import com.autoflow.infrastructure.persistence.entity.integration.OrdemServicoIdentityEntity;
 import com.autoflow.infrastructure.persistence.entity.saga.SagaCheckpointEntity;
 import com.autoflow.infrastructure.persistence.repository.InboxRepository;
+import com.autoflow.infrastructure.persistence.repository.OrdemServicoIdentityRepository;
 import com.autoflow.infrastructure.persistence.repository.SagaCheckpointRepository;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonMappingException;
@@ -50,6 +52,7 @@ class ProcessadorAcoesAtendimentoTest {
     private final List<SagaCheckpointEntity> checkpoints = new ArrayList<>();
     private final List<InboxEntity> inbox = new ArrayList<>();
     private InboxRepository inboxRepository;
+    private OrdemServicoIdentityRepository identityRepository;
     private SagaCheckpointRepository checkpointRepository;
     private OrdemServicoGateway ordemServicoGateway;
     private RegistrarHistoricoStatusOsService historico;
@@ -61,6 +64,7 @@ class ProcessadorAcoesAtendimentoTest {
     @BeforeEach
     void preparar() {
         inboxRepository = mock(InboxRepository.class);
+        identityRepository = mock(OrdemServicoIdentityRepository.class);
         checkpointRepository = mock(SagaCheckpointRepository.class);
         ordemServicoGateway = mock(OrdemServicoGateway.class);
         historico = mock(RegistrarHistoricoStatusOsService.class);
@@ -85,8 +89,8 @@ class ProcessadorAcoesAtendimentoTest {
         when(ordemServicoGateway.findByIdForUpdate(10L)).thenAnswer(i -> Optional.of(os));
         when(ordemServicoGateway.save(any())).thenAnswer(i -> i.getArgument(0));
 
-        processador = new ProcessadorAcoesAtendimento(inboxRepository, checkpointRepository, ordemServicoGateway,
-                historico, outboxWriter, mapper, CLOCK);
+        processador = new ProcessadorAcoesAtendimento(inboxRepository, identityRepository, checkpointRepository,
+                ordemServicoGateway, historico, outboxWriter, mapper, CLOCK);
 
         os = OrdemServico.criar(1L, "Cliente", "123", "c@e.com", "11",
                 new Veiculo(2L, "ABC1D23", "Honda", "Civic", 2020), "OS-1", LocalDateTime.now(CLOCK));
@@ -121,6 +125,130 @@ class ProcessadorAcoesAtendimentoTest {
         assertEquals(sagaPublicacao, comando.sagaId());
         assertEquals("orcamento-principal-10", comando.chaveIdempotencia());
         assertEquals(List.of(5L), comando.payload().get("servicoIds"));
+    }
+
+    @Test
+    void fluxoFase4AvancaComIdentidadeERevisaoDeOrcamentoPersistidas() {
+        UUID publicOsId = UUID.randomUUID();
+        UUID branchId = UUID.randomUUID();
+        UUID diagnosisId = UUID.randomUUID();
+        OrdemServicoIdentityEntity identity = new OrdemServicoIdentityEntity();
+        identity.setOsId(publicOsId);
+        identity.setOrdemServicoId(10L);
+        identity.setFilialId(branchId);
+        when(identityRepository.findByOsId(publicOsId)).thenReturn(Optional.of(identity));
+
+        assertEquals(Resultado.APLICADA, processador.processar(fatoFase4("execution.diagnosis.started.v1",
+                publicOsId, branchId, sagaPublicacao, "diagnosis", diagnosisId, 1, 1,
+                Map.of("diagnosticoId", diagnosisId.toString(), "revisaoDiagnostico", 1))));
+        assertEquals(StatusOrdemServico.EM_DIAGNOSTICO, os.getStatus());
+
+        Map<String, Object> proposed = Map.of("itemCatalogoId", UUID.randomUUID().toString(),
+                "descricaoCongelada", "Ignition repair", "quantidade", BigDecimal.ONE,
+                "valorUnitarioReferencia", "428.00", "moeda", "BRL");
+        assertEquals(Resultado.APLICADA, processador.processar(fatoFase4("execution.diagnosis.completed.v1",
+                publicOsId, branchId, sagaPublicacao, "diagnosis", diagnosisId, 2, 2,
+                Map.of("diagnosticoId", diagnosisId.toString(), "revisaoDiagnostico", 1,
+                        "referenciaLaudo", diagnosisId.toString(), "constatacoes", "Ignition fault",
+                        "trabalhoProposto", List.of(proposed), "concluidoEm", Instant.now(CLOCK).toString()))));
+        assertEquals(StatusOrdemServico.AGUARDANDO_ORCAMENTO, os.getStatus());
+        OutboxWriter.Comando quoteCommand = comandoEnfileirado();
+        UUID quoteId = UUID.fromString(quoteCommand.payload().get("idOrcamento").toString());
+
+        assertEquals(Resultado.APLICADA, processador.processar(fatoFase4("billing.quote.available.v1",
+                publicOsId, branchId, sagaPublicacao, "quote", quoteId, 1, 1,
+                Map.of("idOrcamento", quoteId.toString(), "revisaoOrcamento", 1, "tipo", "MAIN",
+                        "total", "428.00", "moeda", "BRL"))));
+        assertEquals(StatusOrdemServico.AGUARDANDO_APROVACAO, os.getStatus());
+        assertEquals("AGUARDANDO_DECISAO_HUMANA", checkpoints.get(0).getStep());
+        assertEquals(3, inbox.size());
+
+        UUID commitmentId = UUID.randomUUID();
+        assertEquals(Resultado.APLICADA, processador.processar(fatoFase4("billing.quote.decision-recorded.v1",
+                publicOsId, branchId, sagaPublicacao, "quote", quoteId, 2, 2,
+                Map.of("idDecisao", UUID.randomUUID().toString(), "idOrcamento", quoteId.toString(),
+                        "revisaoOrcamento", 1, "decisao", "APPROVE", "idCompromisso", commitmentId.toString(),
+                        "revisaoCompromisso", 1, "decididoEm", Instant.now(CLOCK).toString()))));
+        assertEquals(StatusOrdemServico.AGUARDANDO_EXECUCAO, os.getStatus());
+        ArgumentCaptor<OutboxWriter.Comando> captor = ArgumentCaptor.forClass(OutboxWriter.Comando.class);
+        verify(outboxWriter, times(2)).enfileirar(captor.capture());
+        OutboxWriter.Comando preparation = captor.getAllValues().get(1);
+        assertEquals("execution.commitment.prepare.v1", preparation.tipoMensagem());
+        assertEquals("commitment", preparation.tipoAgregado());
+        assertEquals(commitmentId, preparation.idAgregado());
+        assertEquals(1L, preparation.versaoAgregado());
+        assertEquals(1, ((List<?>) preparation.payload().get("linhas")).size());
+
+        UUID reservationId = UUID.fromString(preparation.payload().get("idReserva").toString());
+        assertEquals(Resultado.APLICADA, processador.processar(fatoFase4(
+                "execution.commitment.preparation-result.v1", publicOsId, branchId, preparation.sagaId(),
+                "reservation", reservationId, 1, 1,
+                Map.of("idReserva", reservationId.toString(), "idCompromisso", commitmentId.toString(),
+                        "revisaoCompromisso", 1, "resultado", "PREPARED", "alocacoes", List.of(),
+                        "confirmadoEm", Instant.now(CLOCK).toString()))));
+        assertEquals("PREPARADO", checkpoints.get(1).getStep());
+        assertEquals(Resultado.APLICADA, processador.processar(fatoFase4("execution.work.started.v1",
+                publicOsId, branchId, preparation.sagaId(), "commitment", commitmentId, 2, 2,
+                Map.of("idInicio", UUID.randomUUID().toString(), "idItemTrabalho",
+                        ((Map<?, ?>) ((List<?>) preparation.payload().get("linhas")).get(0)).get("idItemTrabalho"),
+                        "idCompromisso", commitmentId.toString(), "revisaoCompromisso", 1,
+                        "iniciadoEm", Instant.now(CLOCK).toString(), "primeiroInicioFisico", true))));
+        assertEquals(StatusOrdemServico.EM_EXECUCAO, os.getStatus());
+    }
+
+    @Test
+    void aprovacaoFase4ComOrigemInvalidaFalhaAntesDeAlterarAOsOuASaga() {
+        UUID publicOsId = UUID.randomUUID();
+        UUID branchId = UUID.randomUUID();
+        UUID quoteId = UUID.randomUUID();
+        OrdemServicoIdentityEntity identity = new OrdemServicoIdentityEntity();
+        identity.setOsId(publicOsId);
+        identity.setOrdemServicoId(10L);
+        identity.setFilialId(branchId);
+        when(identityRepository.findByOsId(publicOsId)).thenReturn(Optional.of(identity));
+        irPara(StatusOrdemServico.AGUARDANDO_APROVACAO);
+        checkpoints.get(0).setPayloadJson("{\"orcamentoId\":\"" + quoteId + "\",\"versao\":1}");
+
+        assertThrows(MensagemInvalidaException.class, () -> processador.processar(fatoFase4(
+                "billing.quote.decision-recorded.v1", publicOsId, branchId, sagaPublicacao, "quote", quoteId,
+                2, 2, Map.of("idOrcamento", quoteId.toString(), "revisaoOrcamento", 1,
+                        "decisao", "APPROVE", "idCompromisso", "not-a-uuid", "revisaoCompromisso", 1))));
+
+        assertEquals(StatusOrdemServico.AGUARDANDO_APROVACAO, os.getStatus());
+        assertEquals("INICIAL", checkpoints.get(0).getStep());
+        assertEquals(1, checkpoints.size());
+        assertTrue(inbox.isEmpty());
+        verifyNoInteractions(outboxWriter);
+    }
+
+    @Test
+    void fatoFase4SemPayloadDeDadosEFalhaPermanenteAntesDeCarregarAOrdem() {
+        irPara(StatusOrdemServico.AGUARDANDO_APROVACAO);
+
+        assertThrows(MensagemInvalidaException.class, () -> processador.processar(fatoFase4SemDados(
+                "billing.quote.decision-recorded.v1", UUID.randomUUID(), UUID.randomUUID(), sagaPublicacao,
+                "quote", UUID.randomUUID(), 2, 2)));
+
+        assertEquals(StatusOrdemServico.AGUARDANDO_APROVACAO, os.getStatus());
+        assertTrue(inbox.isEmpty());
+        verifyNoInteractions(identityRepository, ordemServicoGateway, outboxWriter);
+    }
+
+    @Test
+    void eventoFase4DeOutraFilialNaoAlteraAOrdem() {
+        UUID publicOsId = UUID.randomUUID();
+        UUID branchId = UUID.randomUUID();
+        OrdemServicoIdentityEntity identity = new OrdemServicoIdentityEntity();
+        identity.setOsId(publicOsId);
+        identity.setOrdemServicoId(10L);
+        identity.setFilialId(UUID.randomUUID());
+        when(identityRepository.findByOsId(publicOsId)).thenReturn(Optional.of(identity));
+
+        assertThrows(MensagemInvalidaException.class, () -> processador.processar(fatoFase4(
+                "execution.diagnosis.started.v1", publicOsId, branchId, sagaPublicacao,
+                "diagnosis", UUID.randomUUID(), 1, 1, Map.of("diagnosticoId", UUID.randomUUID().toString()))));
+        assertEquals(StatusOrdemServico.RECEBIDA, os.getStatus());
+        assertTrue(inbox.isEmpty());
     }
 
     @Test
@@ -206,7 +334,7 @@ class ProcessadorAcoesAtendimentoTest {
         irPara(StatusOrdemServico.AGUARDANDO_APROVACAO);
 
         processador.processar(fato("billing.quote.decision-recorded.v1", sagaPublicacao,
-                Map.of("decisao", "APPROVE", "orcamentoId", 7, "versao", 1)));
+                Map.of("decisao", "APPROVE", "orcamentoId", 7, "versao", "1")));
 
         assertEquals(StatusOrdemServico.AGUARDANDO_EXECUCAO, os.getStatus());
         var comando = comandoEnfileirado();
@@ -215,6 +343,20 @@ class ProcessadorAcoesAtendimentoTest {
         assertNotEquals(sagaPublicacao, comando.sagaId());
         assertEquals(2, checkpoints.size());
         assertEquals(TIPO_EXECUCAO_COMPROMISSO, checkpoints.get(1).getTipoSaga());
+    }
+
+    @Test
+    void aprovacaoPrincipalSemDadosDeOrigemFalhaAntesDeAlterarAOsOuASaga() {
+        irPara(StatusOrdemServico.AGUARDANDO_APROVACAO);
+
+        assertThrows(MensagemInvalidaException.class, () -> processador.processar(fato(
+                "billing.quote.decision-recorded.v1", sagaPublicacao, Map.of("decisao", "APPROVE"))));
+
+        assertEquals(StatusOrdemServico.AGUARDANDO_APROVACAO, os.getStatus());
+        assertEquals("INICIAL", checkpoints.get(0).getStep());
+        assertEquals(1, checkpoints.size());
+        assertTrue(inbox.isEmpty());
+        verifyNoInteractions(outboxWriter);
     }
 
     @Test
@@ -593,7 +735,7 @@ class ProcessadorAcoesAtendimentoTest {
         doThrow(new JsonMappingException(null, "falha de serializacao"))
                 .when(mapperComFalha)
                 .writeValueAsString(any(Object.class));
-        processador = new ProcessadorAcoesAtendimento(inboxRepository, checkpointRepository,
+        processador = new ProcessadorAcoesAtendimento(inboxRepository, identityRepository, checkpointRepository,
                 ordemServicoGateway, historico, outboxWriter, mapperComFalha, CLOCK);
 
         IllegalStateException erro = assertThrows(IllegalStateException.class,
@@ -747,6 +889,44 @@ class ProcessadorAcoesAtendimentoTest {
         envelope.put("correlationId", UUID.randomUUID().toString());
         envelope.put("servicoOrigem", "execution");
         return escreverEnvelope(envelope);
+    }
+
+    private String fatoFase4(String tipo, UUID osId, UUID filialId, UUID sagaId, String tipoAgregado,
+                             UUID idAgregado, long versao, long sequencia, Map<String, Object> dados) {
+        return escreverEnvelope(envelopeFase4(tipo, osId, filialId, sagaId, tipoAgregado, idAgregado,
+                versao, sequencia, dados));
+    }
+
+    private String fatoFase4SemDados(String tipo, UUID osId, UUID filialId, UUID sagaId, String tipoAgregado,
+                                     UUID idAgregado, long versao, long sequencia) {
+        Map<String, Object> envelope = envelopeFase4(tipo, osId, filialId, sagaId, tipoAgregado, idAgregado,
+                versao, sequencia, Map.of());
+        envelope.remove("dados");
+        return escreverEnvelope(envelope);
+    }
+
+    private Map<String, Object> envelopeFase4(String tipo, UUID osId, UUID filialId, UUID sagaId,
+                                               String tipoAgregado, UUID idAgregado, long versao,
+                                               long sequencia, Map<String, Object> dados) {
+        Map<String, Object> envelope = new LinkedHashMap<>();
+        envelope.put("naturezaMensagem", "event");
+        envelope.put("tipoMensagem", tipo);
+        envelope.put("versaoEsquema", 1);
+        envelope.put("idMensagem", UUID.randomUUID().toString());
+        envelope.put("servicoOrigem", tipo.startsWith("billing.") ? "billing" : "execution");
+        envelope.put("ordemServicoId", osId.toString());
+        envelope.put("filialId", filialId.toString());
+        envelope.put("idSaga", sagaId.toString());
+        envelope.put("correlationId", UUID.randomUUID().toString());
+        envelope.put("idCausadora", UUID.randomUUID().toString());
+        envelope.put("chaveIdempotencia", "f4-test-key-" + UUID.randomUUID());
+        envelope.put("tipoAgregado", tipoAgregado);
+        envelope.put("idAgregado", idAgregado.toString());
+        envelope.put("versaoAgregado", versao);
+        envelope.put("sequenciaPublicacao", sequencia);
+        envelope.put("ocorridoEm", Instant.now(CLOCK).toString());
+        envelope.put("dados", dados);
+        return envelope;
     }
 
     private String escreverEnvelope(Map<String, Object> envelope) {

@@ -74,7 +74,7 @@ Não foram realizados testes de integração ou comparações de desempenho/cust
 
 Permanecem pendentes: prazos, lembretes e tratamento operacional de ausência de resposta; efeitos de cancelamento de serviço; descontos, revisões, estornos e exceções de entrega para OS com obrigação financeira. Não foi aprovado cancelamento automático, expiração, reabertura ou transferência de adicionais para nova OS. O bloqueio por adicional pendente e a gratuidade do diagnóstico na recusa do principal estão aprovados.
 
-Esta ADR complementa a ADR-003 sem alterar as fronteiras dos serviços. As regras funcionais do fechamento e do pagamento foram centralizadas no [guia funcional oficial](../requisitos-funcionais-fase-4.md) e complementadas pelas ADRs-007 a 009. Contratos de integração, escolha final do produto Mercado Pago e implementação continuam pendentes.
+Esta ADR complementa a ADR-003 sem alterar as fronteiras dos serviços. As regras funcionais do fechamento e do pagamento foram centralizadas no [guia funcional](../requisitos-funcionais-fase-4.md) e complementadas pelas ADRs-007 a 009. A obrigação única por OS permanece; o escopo atual usa o simulador Mercado Pago conforme [ADR-012](ADR-012-pagamentos-simulados-fase-4.md), sem integração real nesta entrega.
 
 ## Referências
 

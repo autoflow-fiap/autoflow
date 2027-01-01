@@ -6,6 +6,8 @@
 - **RFC relacionada:** [RFC-003 — microsserviços da Fase 4](../rfc/RFC-003-microsservicos-fase-4.md).
 - **Regras funcionais:** [AutoFlow — regras funcionais da Fase 4](../requisitos-funcionais-fase-4.md).
 
+> **Atualização de escopo em 01/01/2027:** a preferência condicionada por Checkout Pro Orders abaixo é mantida como histórico da decisão original. Para esta entrega ela foi substituída pela decisão de usar somente o simulador, sem chamadas externas, credenciais reais ou checkout real. Consulte [RFC-004](../rfc/RFC-004-pagamentos-simulados-fase-4.md) e [ADR-012](ADR-012-pagamentos-simulados-fase-4.md). O enunciado oficial não foi alterado e não se declara dispensa da FIAP.
+
 ## Contexto
 
 A separação em três serviços exige bancos próprios e comunicação sem acesso a banco alheio. D-04 a D-06 e D-08 encerraram investigações e aprovaram princípios e preferências condicionadas. As tecnologias e recursos AWS ainda dependem de validação operacional posterior.

@@ -5,6 +5,9 @@ import com.autoflow.infrastructure.messaging.enums.DestinoSagaEnum;
 import com.autoflow.infrastructure.messaging.enums.StatusSagaEnum;
 import com.autoflow.infrastructure.persistence.entity.saga.SagaCheckpointEntity;
 import com.autoflow.infrastructure.persistence.repository.SagaCheckpointRepository;
+import com.autoflow.infrastructure.persistence.entity.integration.OrdemServicoIdentityEntity;
+import com.autoflow.infrastructure.persistence.repository.OrdemServicoIdentityRepository;
+import org.springframework.beans.factory.annotation.Value;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -25,15 +28,27 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class AtendimentoSagaAdapter implements AtendimentoSagaGateway {
     private final SagaCheckpointRepository checkpointRepository;
+    private final OrdemServicoIdentityRepository identityRepository;
     private final OutboxWriter outboxWriter;
     private final Clock clock;
+    @Value("${app.integration.default-branch-id}")
+    private UUID defaultBranchId;
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    public void iniciarSagaDeDiagnostico(Long ordemServicoId, List<Long> servicoIds) {
+    public void iniciarSagaDeDiagnostico(Long ordemServicoId, List<Long> servicoIds, UUID requestedFilialId) {
+        UUID osId = UUID.randomUUID();
+        UUID filialId = requestedFilialId == null ? defaultBranchId : requestedFilialId;
         UUID sagaId = UUID.randomUUID();
         UUID correlationId = UUID.randomUUID();
         LocalDateTime agora = LocalDateTime.now(clock);
+
+        OrdemServicoIdentityEntity identity = new OrdemServicoIdentityEntity();
+        identity.setOrdemServicoId(ordemServicoId);
+        identity.setOsId(osId);
+        identity.setFilialId(filialId);
+        identity.setCriadoEm(agora);
+        identityRepository.save(identity);
 
         SagaCheckpointEntity checkpoint = new SagaCheckpointEntity();
         checkpoint.setSagaId(sagaId);
@@ -47,12 +62,13 @@ public class AtendimentoSagaAdapter implements AtendimentoSagaGateway {
         checkpointRepository.save(checkpoint);
 
         Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("diagnosticoId", UUID.randomUUID().toString());
-        payload.put("servicoIds", servicoIds);
+        UUID diagnosticoId = UUID.randomUUID();
+        payload.put("diagnosticoId", diagnosticoId.toString());
 
         outboxWriter.enfileirar(new OutboxWriter.Comando(
                 DestinoSagaEnum.EXECUTION_COMMANDS.getFila(), "execution.diagnosis.start.v1",
                 ordemServicoId, sagaId, correlationId, null,
-                "diagnostico-inicio-" + ordemServicoId, payload));
+                "diagnostico-inicio-" + ordemServicoId, payload, osId, filialId,
+                "serviceOrder", osId, 1L));
     }
 }

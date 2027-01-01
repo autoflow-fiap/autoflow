@@ -33,7 +33,7 @@ sequenceDiagram
     participant OS as Atendimento/OS e módulo Saga
     participant Execution
     participant Billing
-    participant MP as Mercado Pago externo
+    participant MP as SimulatedMercadoPagoGateway interno ao Billing
 
     Atendente->>SPA: Inicia abertura da OS e informa filial
     SPA->>Gateway: Solicitação conceitual de abertura (REST)
@@ -61,7 +61,7 @@ sequenceDiagram
         Billing->>Billing: Transação local congela escopo e persiste obrigação e Outbox
         Billing--)OS: Fato confirmado do fechamento comercial
         OS->>OS: Avança para FINALIZADA
-        Billing->>MP: Processa pagamento e reconciliação
+        Billing->>MP: Simula pagamento e reconciliação
         OS->>Billing: Consulta financeira autoritativa imediatamente antes da entrega reparada (REST síncrono)
         Billing-->>OS: Confirmação financeira ou estado ainda não confirmado
         alt Pagamento confirmado

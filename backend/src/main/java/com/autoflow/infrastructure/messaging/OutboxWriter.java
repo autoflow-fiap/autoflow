@@ -33,7 +33,14 @@ public class OutboxWriter {
 
     public record Comando(String destino, String tipoMensagem, Long ordemServicoId, UUID sagaId,
                           UUID correlationId, UUID idCausadora, String chaveIdempotencia,
-                          Map<String, Object> payload) {
+                          Map<String, Object> payload, UUID osId, UUID filialId, String tipoAgregado,
+                          UUID idAgregado, Long versaoAgregado) {
+        public Comando(String destino, String tipoMensagem, Long ordemServicoId, UUID sagaId,
+                       UUID correlationId, UUID idCausadora, String chaveIdempotencia,
+                       Map<String, Object> payload) {
+            this(destino, tipoMensagem, ordemServicoId, sagaId, correlationId, idCausadora,
+                    chaveIdempotencia, payload, null, null, null, null, null);
+        }
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
@@ -41,27 +48,39 @@ public class OutboxWriter {
         UUID mensagemId = UUID.randomUUID();
         UUID correlationId = comando.correlationId() != null ? comando.correlationId() : UUID.randomUUID();
         UUID idCausadora = comando.idCausadora() != null ? comando.idCausadora() : mensagemId;
-        String idAgregado = Long.toString(comando.ordemServicoId());
-        long sequencia = outboxRepository.proximaSequencia(TIPO_AGREGADO, idAgregado);
+        boolean contratoFase4 = comando.osId() != null && comando.filialId() != null;
+        String tipoAgregado = contratoFase4 && comando.tipoAgregado() != null
+                ? comando.tipoAgregado() : TIPO_AGREGADO;
+        String idAgregado = contratoFase4 && comando.idAgregado() != null
+                ? comando.idAgregado().toString()
+                : contratoFase4 ? comando.osId().toString() : Long.toString(comando.ordemServicoId());
+        long sequencia = outboxRepository.proximaSequencia(tipoAgregado, idAgregado);
+        long versaoAgregado = contratoFase4 && comando.versaoAgregado() != null
+                ? comando.versaoAgregado() : sequencia;
         LocalDateTime agora = LocalDateTime.now(clock);
 
         Map<String, Object> envelope = new LinkedHashMap<>();
         envelope.put("naturezaMensagem", "command");
         envelope.put("tipoMensagem", comando.tipoMensagem());
         envelope.put("versaoEsquema", 1);
-        envelope.put("mensagemId", mensagemId.toString());
+        envelope.put(contratoFase4 ? "idMensagem" : "mensagemId", mensagemId.toString());
         envelope.put("servicoOrigem", SERVICO_ORIGEM);
-        envelope.put("ordemServicoId", idAgregado);
+        envelope.put("ordemServicoId", contratoFase4 ? comando.osId().toString() : idAgregado);
+        if (contratoFase4) envelope.put("filialId", comando.filialId().toString());
         envelope.put("correlationId", correlationId.toString());
         envelope.put("idCausadora", idCausadora.toString());
-        envelope.put("sagaId", comando.sagaId().toString());
+        envelope.put(contratoFase4 ? "idSaga" : "sagaId", comando.sagaId().toString());
         envelope.put("chaveIdempotencia", comando.chaveIdempotencia());
-        envelope.put("tipoAgregado", TIPO_AGREGADO);
+        envelope.put("tipoAgregado", tipoAgregado);
         envelope.put("idAgregado", idAgregado);
-        envelope.put("versaoAgregado", sequencia);
+        envelope.put("versaoAgregado", versaoAgregado);
+        if (contratoFase4 && "execution.commitment.prepare.v1".equals(comando.tipoMensagem())) {
+            envelope.put("idCompromisso", idAgregado);
+            envelope.put("revisaoCompromisso", versaoAgregado);
+        }
         envelope.put("sequenciaPublicacao", sequencia);
         envelope.put("ocorridoEm", agora.atOffset(ZoneOffset.UTC).toString());
-        envelope.put("payload", comando.payload());
+        envelope.put(contratoFase4 ? "dados" : "payload", comando.payload());
 
         OutboxEntity mensagem = new OutboxEntity();
         mensagem.setMensagemId(mensagemId);
@@ -71,9 +90,9 @@ public class OutboxWriter {
         mensagem.setCorrelationId(correlationId);
         mensagem.setIdCausadora(idCausadora);
         mensagem.setSagaId(comando.sagaId());
-        mensagem.setTipoAgregado(TIPO_AGREGADO);
+        mensagem.setTipoAgregado(tipoAgregado);
         mensagem.setIdAgregado(idAgregado);
-        mensagem.setVersaoAgregado(sequencia);
+        mensagem.setVersaoAgregado(versaoAgregado);
         mensagem.setSequenciaPublicacao(sequencia);
         mensagem.setPayloadJson(serializar(envelope));
         mensagem.setQuantidadeTentativasEnvio(0);

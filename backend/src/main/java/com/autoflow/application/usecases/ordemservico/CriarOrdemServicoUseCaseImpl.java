@@ -75,7 +75,8 @@ public class CriarOrdemServicoUseCaseImpl implements CriarOrdemServicoUseCase {
         registrarHistoricoStatusOs.registrar(salva);
         atendimentoSagaGateway.iniciarSagaDeDiagnostico(
                 salva.getId(),
-                salva.getServicosSolicitados().stream().map(ServicoSolicitado::getServicoId).toList());
+                salva.getServicosSolicitados().stream().map(ServicoSolicitado::getServicoId).toList(),
+                command.filialId());
         TokenAcompanhamentoOutput token = gerarToken.execute(salva.getId());
         try {
             enviarLink.execute(salva, token.token());
@@ -117,6 +118,7 @@ public class CriarOrdemServicoUseCaseImpl implements CriarOrdemServicoUseCase {
                 String.valueOf(command.cpfCnpj()),
                 String.valueOf(veiculo.placa()), String.valueOf(veiculo.marca()),
                 String.valueOf(veiculo.modelo()), String.valueOf(veiculo.ano()),
+                String.valueOf(command.filialId()),
                 command.servicoIds().stream().sorted().map(String::valueOf).reduce("", (a, b) -> a + "," + b));
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")

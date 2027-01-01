@@ -162,6 +162,24 @@ class CriarOrdemServicoUseCaseTest {
     }
 
     @Test
+    void mesmaChaveEmOutraFilialEConflito() {
+        var filialOriginal = java.util.UUID.randomUUID();
+        var original = new CriarOrdemServicoCommand("123",
+                new VeiculoInput("Honda", 2020, "ABC1D23", "Civic"), java.util.List.of(10L), "chave-branch",
+                filialOriginal);
+        var registro = capturarRegistroDaPrimeiraAbertura(original);
+        when(idempotenciaGateway.buscarChave("chave-branch")).thenReturn(Optional.of(registro));
+
+        var diferente = new CriarOrdemServicoCommand("123",
+                new VeiculoInput("Honda", 2020, "ABC1D23", "Civic"), java.util.List.of(10L), "chave-branch",
+                java.util.UUID.randomUUID());
+
+        assertThrows(com.autoflow.application.exception.ApplicationException.class,
+                () -> novoCasoDeUso().execute(diferente));
+        verify(ordemServicoGateway, never()).save(any());
+    }
+
+    @Test
     void aberturaComChaveRegistraAIdempotenciaNaMesmaOperacao() {
         ClienteOutput cliente = ClienteOutput.builder()
                 .id(1L).nome("Cliente").cpfCnpj("123").telefone("11999999999")
@@ -184,7 +202,7 @@ class CriarOrdemServicoUseCaseTest {
                 new VeiculoInput("Honda", 2020, "ABC1D23", "Civic"), java.util.List.of(10L), "chave-2"));
 
         verify(idempotenciaGateway).registrar(eq("chave-2"), any(), eq(77L));
-        verify(atendimentoSagaGateway).iniciarSagaDeDiagnostico(eq(77L), any());
+        verify(atendimentoSagaGateway).iniciarSagaDeDiagnostico(eq(77L), any(), isNull());
     }
 
     /** Obtém o hash que o caso de uso calcularia, executando uma abertura real contra os mocks. */

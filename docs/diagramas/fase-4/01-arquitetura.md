@@ -15,11 +15,10 @@ flowchart LR
 
     subgraph AutoFlow[AutoFlow — três serviços de negócio]
         OS[Atendimento/OS<br/>autoridade global da OS<br/>Saga como módulo interno]
-        Billing[Billing<br/>autoridade comercial e financeira]
+        Billing[Billing<br/>autoridade comercial e financeira<br/>simulador de pagamento interno]
         Execution[Execution<br/>autoridade operacional e de estoque]
     end
 
-    MP[Mercado Pago<br/>sistema externo]
     NR[New Relic existente<br/>reaproveitamento condicionado]
     Messaging[Mensageria assíncrona<br/>componente lógico<br/>SQS Standard direto: preferência condicionada]
 
@@ -39,13 +38,12 @@ flowchart LR
     Billing ==>|fatos comerciais confirmados| Messaging
     Execution ==>|fatos operacionais confirmados| Messaging
     Messaging ==>|fatos confirmados| OS
-    Billing -->|integração de pagamento exclusiva| MP
     OS -.->|telemetria| NR
     Billing -.->|telemetria| NR
     Execution -.->|telemetria| NR
 ```
 
-O contrato autenticado da Lambda termina em Atendimento; não há acesso da Lambda ao banco. A chamada REST a Billing representa consultas que precisam de resposta imediata, em especial a consulta financeira autoritativa antes da entrega reparada. Comandos e fatos de Saga passam pelo componente lógico de mensageria. SQS Standard direto é preferência condicionada, não seleção validada; os conectores não fixam endpoints, payloads, quantidade ou nomes de filas, roteamento nem topologia física. Checkout Pro Orders é apenas preferência condicionada para avaliação, não seleção técnica final.
+O contrato autenticado da Lambda termina em Atendimento; não há acesso da Lambda ao banco. A chamada REST a Billing representa consultas que precisam de resposta imediata, em especial a consulta financeira autoritativa antes da entrega reparada. Comandos e fatos de Saga passam pelo componente lógico de mensageria. SQS Standard direto é preferência condicionada, não seleção validada; os conectores não fixam endpoints, payloads, quantidade ou nomes de filas, roteamento nem topologia física. O pagamento desta entrega é simulado dentro do Billing; não há integração externa.
 
 ## 2. C4 — containers
 
@@ -58,7 +56,7 @@ flowchart TB
 
     subgraph EKS[EKS compartilhado — workloads de aplicação]
         OS[Atendimento/OS<br/>serviço de negócio<br/>inclui módulo Saga e Outbox/Inbox simples]
-        BILL[Billing<br/>serviço de negócio<br/>inclui Outbox/Inbox simples]
+        BILL[Billing<br/>serviço de negócio<br/>inclui Outbox/Inbox simples e simulador]
         EXEC[Execution<br/>serviço de negócio<br/>inclui Outbox/Inbox simples]
     end
 
@@ -70,7 +68,6 @@ flowchart TB
         DDB[(DynamoDB Execution<br/>preferência condicionada)]
     end
 
-    MP[Mercado Pago<br/>integração externa]
     NR[New Relic existente<br/>reaproveitamento condicionado]
 
     User --> SPA
@@ -91,7 +88,6 @@ flowchart TB
     BILL ==>|fato comercial confirmado| Messaging
     EXEC ==>|fato operacional confirmado| Messaging
     Messaging ==>|fato confirmado| OS
-    BILL -->|integração externa| MP
 
     OS -.->|observabilidade| NR
     BILL -.->|observabilidade| NR
@@ -100,14 +96,13 @@ flowchart TB
 
 O EKS contém somente os workloads dos três serviços. PostgreSQL e DynamoDB são representados como recursos gerenciados separados, fora do limite do cluster; as tecnologias são preferências condicionadas, não validação ou provisionamento AWS. Mensageria aparece somente como componente lógico compartilhado; SQS Standard direto é preferência condicionada, sem fixar quantidade ou nomes de filas, roteamento, fan-out ou topologia física. Não foi aprovada uma fila durável central por OS nem SNS.
 
-Atendimento mantém o estado global e a Saga; Billing mantém orçamento, congelamento, obrigação e pagamento; Execution mantém diagnóstico, estoque por filial, trabalho e evidências. Cada serviço acessa apenas sua persistência própria. Mercado Pago é externo e Billing é o único serviço que o integra.
+Atendimento mantém o estado global e a Saga; Billing mantém orçamento, congelamento, obrigação, pagamento e o simulador; Execution mantém diagnóstico, estoque por filial, trabalho e evidências. Cada serviço acessa apenas sua persistência própria. Billing simula respostas compatíveis com o formato Mercado Pago, sem conexão externa nesta entrega.
 
 ## 3. Infraestrutura AWS proposta
 
 ```mermaid
 flowchart LR
     SPA[Angular SPA única<br/>hospedagem não fixada neste desenho]
-    MP[Mercado Pago<br/>externo ao AutoFlow]
     NR[New Relic existente<br/>reaproveitamento condicionado<br/>observabilidade externa]
 
     subgraph AWS[AWS — arquitetura-alvo conceitual; validação operacional adiada]
@@ -117,7 +112,7 @@ flowchart LR
         subgraph VPC[VPC e plataforma compartilhada reaproveitadas da Fase 3]
             subgraph EKS[EKS compartilhado — somente workloads]
                 OS[Atendimento/OS<br/>deploy próprio]
-                BILL[Billing<br/>deploy próprio]
+                BILL[Billing<br/>deploy próprio<br/>simulador de pagamento interno]
                 EXEC[Execution<br/>deploy próprio]
             end
         end
@@ -141,7 +136,6 @@ flowchart LR
     OS -.-> EXEC
     BILL ==>|fatos comerciais confirmados| OS
     EXEC ==>|fatos operacionais confirmados| OS
-    BILL <-->|integração externa exclusiva| MP
 
     OS -.->|telemetria| NR
     BILL -.->|telemetria| NR
