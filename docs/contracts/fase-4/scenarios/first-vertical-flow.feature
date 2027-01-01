@@ -1,5 +1,5 @@
-# Executar contra fakes de cada contrato até os três serviços terem implementação própria.
-# Os nomes de serviço e resultados esperados são os contratos de negócio F4-02.
+# O segmento inicial do primeiro cenário é executado localmente até AGUARDANDO_APROVACAO em local/test_first_vertical_flow.py.
+# Os cenários posteriores continuam especificando etapas ainda fora desta primeira fatia.
 
 Feature: Primeiro fluxo vertical da OS com Sagas recuperáveis
 

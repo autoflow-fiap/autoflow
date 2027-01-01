@@ -10,6 +10,7 @@ import com.autoflow.infrastructure.messaging.enums.StatusSagaEnum;
 import com.autoflow.infrastructure.persistence.entity.integration.InboxEntity;
 import com.autoflow.infrastructure.persistence.entity.saga.SagaCheckpointEntity;
 import com.autoflow.infrastructure.persistence.repository.InboxRepository;
+import com.autoflow.infrastructure.persistence.repository.OrdemServicoIdentityRepository;
 import com.autoflow.infrastructure.persistence.repository.SagaCheckpointRepository;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -49,6 +50,7 @@ public class ProcessadorAcoesAtendimento {
     public enum Resultado { APLICADA, DUPLICADA }
 
     private final InboxRepository inboxRepository;
+    private final OrdemServicoIdentityRepository identityRepository;
     private final SagaCheckpointRepository checkpointRepository;
     private final OrdemServicoGateway ordemServicoGateway;
     private final RegistrarHistoricoStatusOsService registrarHistoricoStatusOs;
@@ -68,9 +70,19 @@ public class ProcessadorAcoesAtendimento {
                     "Mensagem " + fato.mensagemId() + " reenviada com conteúdo diferente");
         }
 
-        OrdemServico os = ordemServicoGateway.findByIdForUpdate(fato.ordemServicoId())
+        Long ordemServicoId = fato.ordemServicoId();
+        if (fato.osId() != null) {
+            var identity = identityRepository.findByOsId(fato.osId())
+                    .orElseThrow(() -> new MensagemInvalidaException("OS externa não registrada: " + fato.osId()));
+            if (!identity.getFilialId().equals(fato.filialId())) {
+                throw new MensagemInvalidaException("Filial do evento não corresponde à identidade persistida da OS");
+            }
+            ordemServicoId = identity.getOrdemServicoId();
+        }
+        Long localOrderId = ordemServicoId;
+        OrdemServico os = ordemServicoGateway.findByIdForUpdate(localOrderId)
                 .orElseThrow(() -> new MensagemInvalidaException(
-                        "OS não encontrada para o fato: " + fato.ordemServicoId()));
+                        "OS não encontrada para o fato: " + localOrderId));
         StatusOrdemServico antes = os.getStatus();
         LocalDateTime agora = LocalDateTime.now(clock);
 
@@ -114,26 +126,60 @@ public class ProcessadorAcoesAtendimento {
         if (rank(os.getStatus()) >= 2) return;
         os.aguardarOrcamento(agora);
         SagaCheckpointEntity checkpoint = checkpointDaOs(os, fato);
-        atualizar(checkpoint, StatusSagaEnum.AGUARDANDO_RESULTADO.getValor(), "ORCAMENTO_SOLICITADO", null);
 
         Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("tipoOrcamento", "PRINCIPAL");
-        payload.put("ordemServicoId", os.getId());
-        payload.put("numeroOs", os.getNumeroOs());
-        payload.put("cliente", Map.of(
-                "nome", os.getCliente().getNome(),
-                "cpfCnpj", os.getCliente().getCpfCnpj(),
-                "email", os.getCliente().getEmail(),
-                "telefone", os.getCliente().getTelefone() == null ? "" : os.getCliente().getTelefone()));
-        payload.put("veiculo", os.getVeiculo() == null ? Map.of() : Map.of(
-                "placa", os.getVeiculo().placa(),
-                "marca", os.getVeiculo().marca() == null ? "" : os.getVeiculo().marca(),
-                "modelo", os.getVeiculo().modelo() == null ? "" : os.getVeiculo().modelo(),
-                "ano", os.getVeiculo().ano() == null ? 0 : os.getVeiculo().ano()));
-        payload.put("servicoIds", servicoIds(os));
-        payload.put("diagnostico", paraMapa(fato.payload()));
+        UUID quoteId = null;
+        long quoteRevision = 1;
+        if (fato.osId() != null) {
+            UUID diagnosisId = UUID.fromString(texto(fato.payload(), "diagnosticoId"));
+            int diagnosisRevision = fato.payload().path("revisaoDiagnostico").asInt(1);
+            quoteId = idDeterministico("quote:" + checkpoint.getSagaId());
+            List<Map<String, Object>> linhas = new ArrayList<>();
+            JsonNode trabalhoProposto = fato.payload().path("trabalhoProposto");
+            if (!trabalhoProposto.isArray() || trabalhoProposto.isEmpty()) {
+                throw new MensagemInvalidaException("Diagnóstico concluído sem trabalhoProposto");
+            }
+            for (JsonNode linha : trabalhoProposto) {
+                Map<String, Object> item = new LinkedHashMap<>();
+                item.put("descricao", texto(linha, "descricaoCongelada"));
+                item.put("quantidade", linha.path("quantidade").asDouble());
+                item.put("valorUnitarioReferencia", texto(linha, "valorUnitarioReferencia"));
+                item.put("moeda", texto(linha, "moeda"));
+                linhas.add(item);
+            }
+            payload.put("idOrcamento", quoteId.toString());
+            payload.put("revisaoOrcamento", quoteRevision);
+            payload.put("tipo", "MAIN");
+            payload.put("referenciaOrigem", Map.of("tipo", "DIAGNOSIS", "identificador", diagnosisId.toString(),
+                    "revisao", diagnosisRevision));
+            payload.put("linhas", linhas);
+            Map<String, Object> checkpointData = new LinkedHashMap<>();
+            checkpointData.put("orcamentoId", quoteId.toString());
+            checkpointData.put("versao", quoteRevision);
+            checkpointData.put("diagnosticoId", diagnosisId.toString());
+            checkpointData.put("revisaoDiagnostico", diagnosisRevision);
+            atualizar(checkpoint, StatusSagaEnum.AGUARDANDO_RESULTADO.getValor(), "ORCAMENTO_SOLICITADO", checkpointData);
+        } else {
+            payload.put("tipoOrcamento", "PRINCIPAL");
+            payload.put("ordemServicoId", os.getId());
+            payload.put("numeroOs", os.getNumeroOs());
+            payload.put("cliente", Map.of(
+                    "nome", os.getCliente().getNome(),
+                    "cpfCnpj", os.getCliente().getCpfCnpj(),
+                    "email", os.getCliente().getEmail(),
+                    "telefone", os.getCliente().getTelefone() == null ? "" : os.getCliente().getTelefone()));
+            payload.put("veiculo", os.getVeiculo() == null ? Map.of() : Map.of(
+                    "placa", os.getVeiculo().placa(),
+                    "marca", os.getVeiculo().marca() == null ? "" : os.getVeiculo().marca(),
+                    "modelo", os.getVeiculo().modelo() == null ? "" : os.getVeiculo().modelo(),
+                    "ano", os.getVeiculo().ano() == null ? 0 : os.getVeiculo().ano()));
+            payload.put("servicoIds", servicoIds(os));
+            payload.put("diagnostico", paraMapa(fato.payload()));
+            atualizar(checkpoint, StatusSagaEnum.AGUARDANDO_RESULTADO.getValor(), "ORCAMENTO_SOLICITADO", null);
+        }
         comando(DestinoSagaEnum.BILLING_COMMANDS.getFila(), "billing.quote.publish.v1", os, checkpoint.getSagaId(), fato,
-                "orcamento-principal-" + os.getId(), payload);
+                quoteId == null ? "orcamento-principal-" + os.getId() : "quote-publish:" + os.getId(), payload,
+                quoteId == null ? null : "quote", quoteId, quoteRevision);
     }
 
     private void orcamentoDisponivel(OrdemServico os, EnvelopeFato fato, LocalDateTime agora) {
@@ -141,10 +187,22 @@ public class ProcessadorAcoesAtendimento {
         if (os.getStatus() != StatusOrdemServico.AGUARDANDO_ORCAMENTO) {
             throw new IllegalStateException("Orçamento disponível antes da conclusão do diagnóstico; aguardar reentrega");
         }
+        if (fato.osId() != null) {
+            ObjectNode esperado = lerConteudo(checkpointDaOs(os, fato));
+            String expectedId = esperado.path("orcamentoId").asText("");
+            int expectedRevision = esperado.path("versao").asInt(0);
+            if (!expectedId.equals(texto(fato.payload(), "idOrcamento"))
+                    || expectedRevision != fato.payload().path("revisaoOrcamento").asInt(0)
+                    || !"MAIN".equals(texto(fato.payload(), "tipo"))) {
+                throw new MensagemInvalidaException("Evento billing.quote.available não corresponde à revisão publicada");
+            }
+        }
         os.aguardarAprovacao(agora);
         Map<String, Object> extra = new LinkedHashMap<>();
-        extra.put("orcamentoId", texto(fato.payload(), "orcamentoId"));
-        extra.put("versao", texto(fato.payload(), "versao"));
+        extra.put("orcamentoId", fato.osId() == null ? texto(fato.payload(), "orcamentoId")
+                : texto(fato.payload(), "idOrcamento"));
+        extra.put("versao", fato.osId() == null ? texto(fato.payload(), "versao")
+                : fato.payload().path("revisaoOrcamento").asInt());
         atualizar(checkpointDaOs(os, fato), StatusSagaEnum.AGUARDANDO_DECISAO_HUMANA.getValor(), "AGUARDANDO_DECISAO_HUMANA", extra);
     }
 
@@ -161,11 +219,19 @@ public class ProcessadorAcoesAtendimento {
             throw new MensagemInvalidaException("Decisão conflitante com o estado atual da OS: " + status);
         }
         if (rank(status) >= 4) return;
-        if (status != StatusOrdemServico.AGUARDANDO_APROVACAO
-                && status != StatusOrdemServico.AGUARDANDO_ORCAMENTO) {
+        if (status != StatusOrdemServico.AGUARDANDO_APROVACAO) {
             throw new IllegalStateException("Decisão antes da disponibilização do orçamento; aguardar reentrega");
         }
         SagaCheckpointEntity checkpoint = checkpointDaOs(os, fato);
+        if (fato.osId() != null) {
+            ObjectNode esperado = lerConteudo(checkpoint);
+            String quoteId = texto(fato.payload(), "idOrcamento");
+            int revision = fato.payload().path("revisaoOrcamento").asInt(0);
+            if (!esperado.path("orcamentoId").asText("").equals(quoteId)
+                    || esperado.path("versao").asInt(0) != revision) {
+                throw new MensagemInvalidaException("Decisão não corresponde à revisão principal aguardada");
+            }
+        }
         if (aprovar) {
             os.aprovarOrcamentoPrincipal(agora);
             atualizar(checkpoint, StatusSagaEnum.CONCLUIDA.getValor(), "DECISAO_APROVADA", null);
@@ -413,8 +479,15 @@ public class ProcessadorAcoesAtendimento {
 
     private void comando(String destino, String tipo, OrdemServico os, UUID sagaId, EnvelopeFato causa,
                          String chave, Map<String, Object> payload) {
+        comando(destino, tipo, os, sagaId, causa, chave, payload, null, null, null);
+    }
+
+    private void comando(String destino, String tipo, OrdemServico os, UUID sagaId, EnvelopeFato causa,
+                         String chave, Map<String, Object> payload, String tipoAgregado, UUID idAgregado,
+                         Long versaoAgregado) {
         outboxWriter.enfileirar(new OutboxWriter.Comando(destino, tipo, os.getId(), sagaId,
-                causa.correlationId(), causa.mensagemId(), chave, payload));
+                causa.correlationId(), causa.mensagemId(), chave, payload, causa.osId(), causa.filialId(),
+                tipoAgregado, idAgregado, versaoAgregado));
     }
 
     private void registrarInbox(EnvelopeFato fato, String hash, LocalDateTime agora) {

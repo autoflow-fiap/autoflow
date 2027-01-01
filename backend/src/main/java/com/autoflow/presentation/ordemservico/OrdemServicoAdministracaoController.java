@@ -23,6 +23,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/ordens-servico")
@@ -56,13 +57,14 @@ public class OrdemServicoAdministracaoController {
     @PreAuthorize("hasAnyRole('ATENDENTE', 'ADMIN')")
     public OrdemServicoResponse criar(
             @Valid @RequestBody CriarOrdemServicoRequest request,
-            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            @RequestHeader(value = "X-Branch-Id", required = false) UUID filialId) {
         OrdemServicoCriadaOutput criada = criarOrdemServico.execute(new CriarOrdemServicoCommand(
                 request.cpfCnpj(),
                 new VeiculoInput(request.veiculo().marca(), request.veiculo().ano(),
                         request.veiculo().placa(), request.veiculo().modelo()),
                 request.servicosSolicitados().stream().map(ServicoSolicitadoRequest::servicoId).toList(),
-                idempotencyKey));
+                idempotencyKey, filialId));
         String url = criada.tokenAcompanhamento() == null ? null : acompanhamentoUrl.gerar(criada.tokenAcompanhamento());
         return OrdemServicoResponse.fromDomain(criada, url);
     }

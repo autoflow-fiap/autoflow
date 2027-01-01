@@ -1,0 +1,315 @@
+"""Black-box, distributed test for the first Fase 4 vertical slice (local Compose only)."""
+
+from __future__ import annotations
+
+import datetime as dt
+import hashlib
+import hmac
+import json
+import random
+import subprocess
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import uuid
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+COMPOSE = ["docker", "compose", "--env-file", str(ROOT / "local" / ".env"),
+           "-f", str(ROOT / "local" / "compose.yml")]
+ATTENDANCE = "http://localhost:8082"
+EXECUTION = "http://localhost:8084"
+EXTENDDB = "http://localhost:8000/"
+BRANCH_ID = str(uuid.uuid4())
+# Public AWS documentation sample values used only to sign requests to the local ExtendDB emulator.
+DYNAMODB_ACCESS_KEY = "AKIAIOSFODNN7EXAMPLE"
+DYNAMODB_SECRET_KEY = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
+
+
+def call(method: str, url: str, body: dict | None = None, headers: dict | None = None) -> dict:
+    request_headers = {"Accept": "application/json", **(headers or {})}
+    data = None
+    if body is not None:
+        request_headers["Content-Type"] = "application/json"
+        data = json.dumps(body).encode()
+    request = urllib.request.Request(url, data=data, headers=request_headers, method=method)
+    try:
+        with urllib.request.urlopen(request, timeout=8) as response:
+            payload = response.read()
+            return json.loads(payload) if payload else {}
+    except urllib.error.HTTPError as error:
+        raise AssertionError(f"{method} {url} returned {error.code}: {error.read().decode()}") from error
+
+
+def eventually(description: str, check, timeout: float = 90, interval: float = 0.5):
+    deadline = time.monotonic() + timeout
+    last_error = None
+    while time.monotonic() < deadline:
+        try:
+            result = check()
+            if result:
+                return result
+        except Exception as error:  # service startup or queue delivery is asynchronous
+            last_error = error
+        time.sleep(interval)
+    raise AssertionError(f"Timeout waiting for {description}; last error: {last_error}")
+
+
+def psql(service: str, database: str, sql: str) -> str:
+    user = "autoflow_atendimento" if service == "atendimento-postgres" else "autoflow_billing"
+    result = subprocess.run(COMPOSE + ["exec", "-T", service, "psql", "-U", user, "-d", database,
+                                       "-At", "-c", sql], check=True, capture_output=True, text=True,
+                           timeout=15)
+    return result.stdout.strip()
+
+
+def get_item(pk: str, sk: str) -> dict | None:
+    payload = {"TableName": "autoflow-execucao", "Key": {"pk": {"S": pk}, "sk": {"S": sk}}}
+    response = dynamodb_request("DynamoDB_20120810.GetItem", payload)
+    return response.get("Item") or None
+
+
+def dynamodb_request(target: str, payload: dict) -> dict:
+    body = json.dumps(payload, separators=(",", ":")).encode()
+    now = dt.datetime.now(dt.timezone.utc)
+    amz_date = now.strftime("%Y%m%dT%H%M%SZ")
+    date = now.strftime("%Y%m%d")
+    payload_hash = hashlib.sha256(body).hexdigest()
+    headers = {
+        "content-type": "application/x-amz-json-1.0",
+        "host": "localhost:8000",
+        "x-amz-date": amz_date,
+        "x-amz-target": target,
+        "x-amz-content-sha256": payload_hash,
+    }
+    signed_headers = ";".join(sorted(headers))
+    canonical_headers = "".join(f"{key}:{headers[key].strip()}\n" for key in sorted(headers))
+    canonical_request = "\n".join(("POST", "/", "", canonical_headers, signed_headers, payload_hash))
+    scope = f"{date}/us-east-1/dynamodb/aws4_request"
+    string_to_sign = "\n".join(("AWS4-HMAC-SHA256", amz_date, scope,
+                                 hashlib.sha256(canonical_request.encode()).hexdigest()))
+    def sign(key: bytes, value: str) -> bytes:
+        return hmac.new(key, value.encode(), hashlib.sha256).digest()
+    date_key = sign(b"AWS4" + DYNAMODB_SECRET_KEY.encode(), date)
+    region_key = sign(date_key, "us-east-1")
+    service_key = sign(region_key, "dynamodb")
+    signing_key = sign(service_key, "aws4_request")
+    signature = hmac.new(signing_key, string_to_sign.encode(), hashlib.sha256).hexdigest()
+    headers["Authorization"] = (f"AWS4-HMAC-SHA256 Credential={DYNAMODB_ACCESS_KEY}/{scope}, "
+                                f"SignedHeaders={signed_headers}, Signature={signature}")
+    request = urllib.request.Request(EXTENDDB, data=body, method="POST", headers=headers)
+    try:
+        with urllib.request.urlopen(request, timeout=5) as response:
+            return json.loads(response.read())
+    except urllib.error.HTTPError as error:
+        raise AssertionError(f"DynamoDB request failed: {error.code}: {error.read().decode()}") from error
+
+
+def dynamo_json(pk: str, sk: str) -> dict:
+    item = eventually(f"ExtendDB item {pk}/{sk}", lambda: get_item(pk, sk))
+    return json.loads(item["json"]["S"])
+
+
+def named_uuid(name: str) -> str:
+    return str(uuid.UUID(bytes=hashlib.md5(name.encode()).digest(), version=3))
+
+
+def send_sqs(queue: str, body: dict | str) -> None:
+    message_body = body if isinstance(body, str) else json.dumps(body, separators=(",", ":"), ensure_ascii=False)
+    form = urllib.parse.urlencode({"Action": "SendMessage", "Version": "2012-11-05",
+                                   "MessageBody": message_body}).encode()
+    request = urllib.request.Request(f"http://localhost:9324/000000000000/{queue}", data=form,
+                                     headers={"Content-Type": "application/x-www-form-urlencoded"})
+    with urllib.request.urlopen(request, timeout=5) as response:
+        if response.status != 200:
+            raise AssertionError(f"ElasticMQ returned {response.status} for {queue}")
+
+
+def main() -> None:
+    health_urls = [f"{ATTENDANCE}/actuator/health/readiness",
+                   "http://localhost:8083/actuator/health/readiness",
+                   f"{EXECUTION}/actuator/health/readiness"]
+    for url in health_urls:
+        eventually(f"healthy service {url}", lambda url=url: call("GET", url).get("status") == "UP")
+
+    login = call("POST", f"{ATTENDANCE}/auth/login", {"cpfCnpj": "52998224725", "senha": "Senha@1234"})
+    token = login["token"]
+    auth = {"Authorization": f"Bearer {token}"}
+    service_id = int(psql("atendimento-postgres", "autoflow_atendimento",
+                          "SELECT id FROM servicos ORDER BY id LIMIT 1"))
+    idempotency_key = f"f4-02-first-flow-{uuid.uuid4()}"
+    plate = f"TST{random.randint(0, 9)}{chr(random.randint(65, 90))}{random.randint(10, 99)}"
+    order_request = {"cpfCnpj": "11144477735", "veiculo": {"placa": plate, "marca": "Toyota",
+                     "modelo": "Etios", "ano": 2018}, "servicosSolicitados": [{"servicoId": service_id}]}
+    headers = {**auth, "Idempotency-Key": idempotency_key, "X-Branch-Id": BRANCH_ID}
+    opened = call("POST", f"{ATTENDANCE}/ordens-servico", order_request, headers)
+    repeated = call("POST", f"{ATTENDANCE}/ordens-servico", order_request, headers)
+    order_id = int(opened["id"])
+    assert int(repeated["id"]) == order_id, "Idempotency-Key opened a second OS"
+    conflicting_request = {**order_request, "veiculo": {**order_request["veiculo"], "modelo": "Etios alterado"}}
+    try:
+        call("POST", f"{ATTENDANCE}/ordens-servico", conflicting_request, headers)
+    except AssertionError as error:
+        assert "returned 409:" in str(error), f"Idempotency conflict returned an unexpected error: {error}"
+    else:
+        raise AssertionError("Atendimento accepted a changed body with the same Idempotency-Key")
+    external, branch = psql("atendimento-postgres", "autoflow_atendimento",
+                            f"SELECT os_id::text || ',' || filial_id::text FROM integration_order_identity "
+                            f"WHERE ordem_servico_id = {order_id}").split(",")
+    assert branch == BRANCH_ID, "Atendimento did not persist the selected branch identity"
+    order_id_uuid = uuid.UUID(external)
+
+    command_json = psql("atendimento-postgres", "autoflow_atendimento",
+                        "SELECT payload_json FROM integration_outbox "
+                        f"WHERE tipo_mensagem='execution.diagnosis.start.v1' "
+                        f"AND payload_json::jsonb ->> 'ordemServicoId' = '{external}' ORDER BY id LIMIT 1")
+    command = json.loads(command_json)
+    assert command["naturezaMensagem"] == "command" and "dados" in command
+    assert command["filialId"] == branch and command["dados"].keys() == {"diagnosticoId"}
+    diagnosis_id = command["dados"]["diagnosticoId"]
+    saga_id = command["idSaga"]
+    correlation_id = command["correlationId"]
+    local_identity = eventually("Execution's independent OS mapping", lambda: get_item("INTEGRATION_ORDER", external))
+    execution_local_id = json.loads(local_identity["json"]["S"])["localOsId"]
+    assert execution_local_id > 0
+    execution_order = dynamo_json(f"OS#{execution_local_id}", "ORDEM")
+    assert execution_order["diagnosticoId"] == diagnosis_id
+    start_event_id = named_uuid(f"diagnosis-started:{diagnosis_id}")
+    start_outbox = dynamo_json("OUTBOX", start_event_id)
+    start_event = json.loads(start_outbox["corpo"])
+    assert start_event["naturezaMensagem"] == "event"
+    assert start_event["tipoMensagem"] == "execution.diagnosis.started.v1"
+    assert dynamo_json("INBOX", command["idMensagem"])["tipo"] == "execution.diagnosis.start.v1"
+
+    def current_status() -> str:
+        return psql("atendimento-postgres", "autoflow_atendimento",
+                    f"SELECT status FROM ordem_servico WHERE id = {order_id}")
+
+    eventually("Atendimento EM_DIAGNOSTICO", lambda: current_status() == "EM_DIAGNOSTICO")
+    completion = {"diagnosisId": diagnosis_id, "findings": "Falha no sistema de ignição.",
+                  "proposedWork": [{"catalogItemId": str(uuid.uuid4()),
+                                    "descriptionSnapshot": "Diagnóstico e reparo do sistema de ignição",
+                                    "quantity": 1, "referenceUnitAmount": "428.00", "currency": "BRL"}]}
+    completion_key = f"f4-02-diagnosis-completion-{uuid.uuid4()}"
+    completion_headers = {**auth, "X-Branch-Id": branch, "Idempotency-Key": completion_key}
+    completion_url = f"{EXECUTION}/api/v1/orders/{external}/diagnosis/completions"
+    completed = call("POST", completion_url, completion, completion_headers)
+    repeated_completion = call("POST", completion_url, completion, completion_headers)
+    assert completed["status"] == "COMPLETED" and repeated_completion == completed
+    completion_event_id = named_uuid(f"diagnosis-completed:{diagnosis_id}:1")
+    completion_outbox = dynamo_json("OUTBOX", completion_event_id)
+    assert psql("atendimento-postgres", "autoflow_atendimento",
+                "SELECT count(*) FROM integration_outbox WHERE tipo_mensagem='billing.quote.publish.v1' "
+                f"AND payload_json::jsonb ->> 'ordemServicoId' = '{external}'") == "1"
+    try:
+        call("POST", completion_url, {**completion, "findings": "Outro laudo"}, completion_headers)
+    except AssertionError as error:
+        assert "returned 409:" in str(error), f"Idempotency conflict returned an unexpected error: {error}"
+    else:
+        raise AssertionError("Execution accepted a changed body with the same Idempotency-Key")
+    completion_event = json.loads(completion_outbox["corpo"])
+    assert completion_event["dados"]["trabalhoProposto"][0]["descricaoCongelada"] == \
+        "Diagnóstico e reparo do sistema de ignição"
+    assert completion_event["dados"]["trabalhoProposto"][0]["valorUnitarioReferencia"] == "428.00"
+
+    def final_status() -> bool:
+        status = current_status()
+        return status == "AGUARDANDO_APROVACAO"
+
+    eventually("Atendimento AGUARDANDO_APROVACAO", final_status)
+    quote_command_json = psql("atendimento-postgres", "autoflow_atendimento",
+                              "SELECT payload_json FROM integration_outbox "
+                              "WHERE tipo_mensagem='billing.quote.publish.v1' "
+                              f"AND payload_json::jsonb ->> 'ordemServicoId' = '{external}' ORDER BY id LIMIT 1")
+    quote_command = json.loads(quote_command_json)
+    quote_id = quote_command["dados"]["idOrcamento"]
+    assert quote_command["dados"]["referenciaOrigem"]["identificador"] == diagnosis_id
+    assert quote_command["tipoAgregado"] == "quote" and quote_command["idAgregado"] == quote_id
+    eventually("Billing Inbox commit", lambda: psql("billing-postgres", "autoflow_billing",
+              f"SELECT count(*) FROM billing_inbox WHERE mensagem_id='{quote_command['idMensagem']}'") == "1")
+    billing_rows = psql("billing-postgres", "autoflow_billing",
+                        "SELECT count(*) || ',' || max(total_geral)::text FROM orcamento "
+                        f"WHERE os_id='{external}' AND id_orcamento='{quote_id}'")
+    assert billing_rows == "1,428.00", f"Billing did not independently persist the expected quote: {billing_rows}"
+    billing_identity = psql("billing-postgres", "autoflow_billing",
+                            f"SELECT id::text || ',' || filial_id::text FROM billing_order_identity WHERE os_id='{external}'")
+    billing_local_id, billing_branch = billing_identity.split(",")
+    assert int(billing_local_id) > 0 and billing_branch == branch
+    billing_event_json = psql("billing-postgres", "autoflow_billing",
+                              "SELECT payload_json FROM billing_outbox "
+                              "WHERE tipo_mensagem='billing.quote.available.v1' "
+                              f"AND payload_json::jsonb ->> 'ordemServicoId' = '{external}'")
+    billing_event = json.loads(billing_event_json)
+    assert billing_event["naturezaMensagem"] == "event" and billing_event["dados"]["idOrcamento"] == quote_id
+    assert psql("atendimento-postgres", "autoflow_atendimento",
+                f"SELECT count(*) FROM integration_inbox WHERE mensagem_id='{billing_event['idMensagem']}'") == "1"
+    assert psql("billing-postgres", "autoflow_billing",
+                "SELECT count(*) FROM billing_outbox WHERE tipo_mensagem='billing.quote.available.v1' "
+                f"AND payload_json::jsonb ->> 'ordemServicoId' = '{external}'") == "1"
+    assert psql("atendimento-postgres", "autoflow_atendimento",
+                f"SELECT count(*) FROM orcamento WHERE ordem_servico_id={order_id}") == "0", \
+        "Atendimento stored a Billing-owned quote"
+    assert psql("atendimento-postgres", "autoflow_atendimento",
+                f"SELECT count(*) FROM integration_inbox WHERE mensagem_id='{billing_event['idMensagem']}' "
+                "AND tipo_mensagem='billing.quote.available.v1'") == "1"
+    assert psql("atendimento-postgres", "autoflow_atendimento",
+                f"SELECT count(*) FROM saga_checkpoint WHERE ordem_servico_id={order_id} "
+                "AND step='AGUARDANDO_DECISAO_HUMANA'") == "1"
+    history = psql("atendimento-postgres", "autoflow_atendimento",
+                   "SELECT string_agg(status, '>' ORDER BY registrado_em, id) "
+                   f"FROM ordem_servico_status_historico WHERE ordem_servico_id={order_id}")
+    for expected in ("RECEBIDA", "EM_DIAGNOSTICO", "AGUARDANDO_ORCAMENTO", "AGUARDANDO_APROVACAO"):
+        assert expected in history, f"Status history is missing {expected}: {history}"
+
+    # Redeliver the exact start and quote commands; both Inbox records must absorb them without new effects.
+    send_sqs("execution-commands", command_json)
+    send_sqs("billing-commands", quote_command_json)
+    time.sleep(2)
+    assert psql("atendimento-postgres", "autoflow_atendimento",
+                "SELECT count(*) FROM integration_outbox WHERE tipo_mensagem='execution.diagnosis.start.v1' "
+                f"AND payload_json::jsonb ->> 'ordemServicoId' = '{external}'") == "1"
+    assert psql("billing-postgres", "autoflow_billing",
+                f"SELECT count(*) FROM orcamento WHERE os_id='{external}' AND id_orcamento='{quote_id}'") == "1"
+    assert dynamo_json("OUTBOX", start_event_id)["mensagemId"] == start_event_id
+
+    # Redeliver the available-quote event and assert Atendimento's Inbox is idempotent too.
+    send_sqs("atendimento-events", billing_event_json)
+    send_sqs("atendimento-events", billing_event_json)
+    time.sleep(2)
+    assert psql("atendimento-postgres", "autoflow_atendimento",
+                f"SELECT count(*) FROM integration_inbox WHERE mensagem_id='{billing_event['idMensagem']}'") == "1"
+    assert current_status() == "AGUARDANDO_APROVACAO"
+    assert psql("atendimento-postgres", "autoflow_atendimento",
+                f"SELECT count(*) FROM ordem_servico_status_historico WHERE ordem_servico_id={order_id} "
+                "AND status='AGUARDANDO_APROVACAO'") == "1"
+
+    # A late, distinct diagnosis.started fact exercises out-of-order handling after the quote is available.
+    late_id = str(uuid.uuid4())
+    late_event = {"naturezaMensagem": "event", "tipoMensagem": "execution.diagnosis.started.v1",
+                  "versaoEsquema": 1, "idMensagem": late_id, "servicoOrigem": "execution",
+                  "ordemServicoId": external, "filialId": branch, "correlationId": correlation_id,
+                  "idCausadora": command["idMensagem"], "idSaga": saga_id, "chaveIdempotencia": f"late-start-{late_id}",
+                  "tipoAgregado": "diagnosis", "idAgregado": diagnosis_id, "versaoAgregado": 1,
+                  "sequenciaPublicacao": 1, "ocorridoEm": dt.datetime.now(dt.timezone.utc).isoformat(),
+                  "dados": {"diagnosticoId": diagnosis_id, "revisaoDiagnostico": 1,
+                            "iniciadoEm": start_event["dados"]["iniciadoEm"]}}
+    send_sqs("atendimento-events", late_event)
+    eventually("late start fact Inbox record", lambda: psql("atendimento-postgres", "autoflow_atendimento",
+              f"SELECT count(*) FROM integration_inbox WHERE mensagem_id='{late_id}'") == "1")
+    send_sqs("atendimento-events", late_event)
+    time.sleep(2)
+    assert current_status() == "AGUARDANDO_APROVACAO", "Late diagnosis.started regressed the OS"
+    assert psql("atendimento-postgres", "autoflow_atendimento",
+                f"SELECT count(*) FROM ordem_servico_status_historico WHERE ordem_servico_id={order_id} "
+                "AND status='AGUARDANDO_APROVACAO'") == "1"
+
+    print("PASS: OS idempotency, independent Atendimento/Billing/Execution persistence, canonical Outbox/Inbox, "
+          "quote revision checkpoint, duplicate delivery and late-event ordering")
+    print(f"OS internal id={order_id}; public osId={external}; Billing local id={billing_local_id}; "
+          f"Execution local id={execution_local_id}; status=AGUARDANDO_APROVACAO")
+
+
+if __name__ == "__main__":
+    main()

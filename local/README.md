@@ -1,46 +1,45 @@
-# Recursos locais da Fase 4
+# Ambiente integrado local da Fase 4
 
-Este Compose sobe somente dependências, sem imagens Java, monólito ou Angular. Para executar a baseline da Fase 3 e o Angular, use o Compose da raiz (`8081`, `5432` e `4200`); este ambiente publica recursos em `5433`, `5434`, `8000` e `9324`. Confira a disponibilidade das portas antes de iniciar.
+O Compose sobe Atendimento, Billing e Execution em processos separados, com bancos independentes, ElasticMQ e ExtendDB compatível com DynamoDB. Todos os endpoints e credenciais são locais; o profile `local` cria a tabela de Execution no emulador. Nenhum frontend ou recurso AWS é necessário.
 
 ## Preparar e iniciar
+
+Na raiz desta worktree:
 
 ```powershell
 Copy-Item local/.env.example local/.env
 docker compose --env-file local/.env -f local/compose.yml config
-docker compose --env-file local/.env -f local/compose.yml up -d
+docker compose --env-file local/.env -f local/compose.yml up -d --build
 docker compose --env-file local/.env -f local/compose.yml ps
 ```
 
-O arquivo `local/.env` contém apenas credenciais locais fictícias e é ignorado pelo Git. Para desenvolver um serviço, mantenha o Compose ativo e inicie somente seu backend pelo IntelliJ ou `mvnw.cmd spring-boot:run` no respectivo `backend/`. Não é necessário reconstruir imagens Java a cada alteração.
+As variáveis de contexto do arquivo `.env` apontam Billing e Execution para as worktrees `feature/f4-02-first-vertical-flow`. Os serviços ficam em Atendimento `http://localhost:8082`, Billing `http://localhost:8083` e Execution `http://localhost:8084`; PostgreSQL Atendimento/Billing em `5433`/`5434`, ExtendDB em `8000` e ElasticMQ em `9324`.
 
-## Endpoints publicados
+## Teste distribuído
 
-| Recurso | Host | Porta no container | Uso |
-| --- | --- | ---: | --- |
-| PostgreSQL Atendimento | `127.0.0.1` | `5432` | Host `5433`, database `autoflow_atendimento` |
-| PostgreSQL Billing | `127.0.0.1` | `5432` | Host `5434`, database `autoflow_billing` |
-| ExtendDB compatível com DynamoDB | `127.0.0.1` | `18080` | Host `8000`, endpoint `http://localhost:8000` |
-| ElasticMQ SQS | `127.0.0.1` | `9324` | Host `9324`, endpoint `http://localhost:9324` |
+Com os três serviços saudáveis:
 
-Cada Postgres tem banco, usuário, senha e volume próprios. Os serviços relacionais aplicam somente migrations em `classpath:db/migration/fase4`; a pasta inicia vazia e não contém tabelas fictícias. Execution não inicia datasource relacional.
+```powershell
+python local/test_first_vertical_flow.py
+```
+
+O teste abre a OS com `Idempotency-Key`, aguarda Execution persistir o diagnóstico e publicar o evento, conclui o diagnóstico pelo endpoint F4, espera Billing persistir/publicar o orçamento e confirma `AGUARDANDO_APROVACAO`. Também reentrega mensagens para verificar Inbox/idempotência e envia um evento `diagnosis.started` atrasado para comprovar que a OS não regride. Ele consulta os bancos e o documento local de Execution para conferir que cada serviço persiste seu próprio estado.
+
+O fluxo valida que a `filialId` recebida corresponde à identidade persistida da OS em cada serviço. A autorização completa do usuário para atuar na filial ainda é pendência de F4-07; este ambiente e seus testes não comprovam essa autorização e não representam prontidão para produção.
 
 ## Filas
 
-Os destinos contratuais mantêm o nome lógico; ElasticMQ usa os nomes físicos compatíveis com SQS abaixo. Cada fila tem visibility timeout de 30 segundos, long polling padrão de 20 segundos e DLQ após três recebimentos sem exclusão.
+| Fila física | Produtor e consumidor |
+| --- | --- |
+| `execution-commands` | Atendimento → Execution |
+| `billing-commands` | Atendimento → Billing |
+| `atendimento-events` | Execution/Billing → Atendimento |
+| `billing-execution-facts` | Reservada para fluxos posteriores da Fase 4 |
 
-| Destino lógico | Fila física | DLQ física |
-| --- | --- | --- |
-| `execution.commands` | `execution-commands` | `execution-commands-dlq` |
-| `billing.commands` | `billing-commands` | `billing-commands-dlq` |
-| `atendimento.events` | `atendimento-events` | `atendimento-events-dlq` |
-| `billing.execution-facts` | `billing-execution-facts` | `billing-execution-facts-dlq` |
-
-## Verificar e parar
+## Parar
 
 ```powershell
-docker compose --env-file local/.env -f local/compose.yml ps
-docker compose --env-file local/.env -f local/compose.yml logs --tail=100
 docker compose --env-file local/.env -f local/compose.yml stop
 ```
 
-`stop` preserva volumes e filas. Não use `down -v` em um workspace que possa conter estado que você queira manter. A compatibilidade do emulador cobre as operações exercitadas pela suíte; quotas, disponibilidade, durabilidade e garantias operacionais continuam diferentes dos serviços AWS.
+`stop` preserva volumes e filas. Não use `down -v` em um workspace que possa conter estado local que você queira manter.

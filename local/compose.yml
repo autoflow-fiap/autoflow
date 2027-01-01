@@ -20,6 +20,41 @@ services:
     networks:
       - autoflow-local
 
+  atendimento-backend:
+    build:
+      context: ${ATENDIMENTO_BACKEND_CONTEXT:-../backend}
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://atendimento-postgres:5432/${ATENDIMENTO_DATABASE_NAME:-autoflow_atendimento}
+      SPRING_DATASOURCE_USERNAME: ${ATENDIMENTO_DATABASE_USERNAME:-autoflow_atendimento}
+      SPRING_DATASOURCE_PASSWORD: ${ATENDIMENTO_DATABASE_PASSWORD:-atendimento_local}
+      JWT_SECRET: ${JWT_SECRET:-dev-local-jwt-secret-at-least-32-characters}
+      JWT_EXPIRATION: "3600000"
+      AUTH_CPF_HMAC_SECRET: ${AUTH_CPF_HMAC_SECRET:-dev-local-cpf-hmac-secret-at-least-32-characters}
+      APP_PUBLIC_TOKEN_SECRET: ${APP_PUBLIC_TOKEN_SECRET:-dev-local-public-token-secret}
+      APP_PUBLIC_BASE_URL: http://localhost:8082
+      CORS_ALLOWED_ORIGINS: http://localhost:4200
+      MAIL_USERNAME: ${MAIL_USERNAME:-local@example.invalid}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-local-only}
+      MAIL_HOST: 127.0.0.1
+      MAIL_PORT: "1"
+      INTERNAL_SERVICE_JWT_SECRET: ${INTERNAL_SERVICE_JWT_SECRET:-dev-local-internal-service-secret-32bytes-min}
+      APP_INTEGRATION_DEFAULT_BRANCH_ID: ${DEFAULT_BRANCH_ID:-00000000-0000-0000-0000-000000000001}
+      SQS_ENDPOINT: http://elasticmq:9324
+      SQS_EXECUTION_COMMANDS_URL: http://elasticmq:9324/000000000000/execution-commands
+      SQS_BILLING_COMMANDS_URL: http://elasticmq:9324/000000000000/billing-commands
+      SQS_ATENDIMENTO_EVENTS_URL: http://elasticmq:9324/000000000000/atendimento-events
+      SQS_PUBLISHER_ENABLED: "true"
+      SQS_CONSUMER_ENABLED: "true"
+    ports:
+      - "127.0.0.1:8082:8081"
+    depends_on:
+      atendimento-postgres:
+        condition: service_healthy
+      elasticmq:
+        condition: service_started
+    networks:
+      - autoflow-local
+
   billing-postgres:
     image: postgres:16.16-alpine3.24@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
     environment:
@@ -41,14 +76,18 @@ services:
 
   billing-backend:
     build:
-      context: ../../autoflow-billing/backend
+      context: ${BILLING_BACKEND_CONTEXT:-../../autoflow-billing-f4-02-first-vertical-flow/backend}
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://billing-postgres:5432/autoflow_billing
       SPRING_DATASOURCE_USERNAME: ${BILLING_DATABASE_USERNAME:-autoflow_billing}
       SPRING_DATASOURCE_PASSWORD: ${BILLING_DATABASE_PASSWORD:-billing_local}
-      JWT_SECRET: ${JWT_SECRET:-dev-local-jwt-secret-change-in-production}
+      JWT_SECRET: ${JWT_SECRET:-dev-local-jwt-secret-at-least-32-characters}
       JWT_EXPIRATION: "3600000"
       INTERNAL_SERVICE_JWT_SECRET: ${INTERNAL_SERVICE_JWT_SECRET:-dev-local-internal-service-secret-32bytes-min}
+      MAIL_USERNAME: ${MAIL_USERNAME:-local@example.invalid}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-local-only}
+      MAIL_HOST: 127.0.0.1
+      MAIL_PORT: "1"
       CORS_ALLOWED_ORIGINS: http://localhost:4200
       SQS_ENDPOINT: http://elasticmq:9324
       SQS_BILLING_COMMANDS_URL: http://elasticmq:9324/000000000000/billing-commands
@@ -60,6 +99,30 @@ services:
     depends_on:
       billing-postgres:
         condition: service_healthy
+      elasticmq:
+        condition: service_started
+    networks:
+      - autoflow-local
+
+  execucao-backend:
+    build:
+      context: ${EXECUCAO_BACKEND_CONTEXT:-../../autoflow-execucao-f4-02-first-vertical-flow/backend}
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      JWT_SECRET: ${JWT_SECRET:-dev-local-jwt-secret-at-least-32-characters}
+      CORS_ALLOWED_ORIGINS: http://localhost:4200
+      EXECUTION_DYNAMODB_TABLE: autoflow-execucao
+      DYNAMODB_ENDPOINT: http://dynamodb-local:18080
+      SQS_ENDPOINT: http://elasticmq:9324
+      SQS_EXECUTION_COMMANDS_URL: http://elasticmq:9324/000000000000/execution-commands
+      SQS_ATENDIMENTO_EVENTS_URL: http://elasticmq:9324/000000000000/atendimento-events
+      SQS_PUBLISHER_ENABLED: "true"
+      SQS_CONSUMER_ENABLED: "true"
+    ports:
+      - "127.0.0.1:8084:8084"
+    depends_on:
+      dynamodb-local:
+        condition: service_started
       elasticmq:
         condition: service_started
     networks:
@@ -86,13 +149,13 @@ services:
 
 volumes:
   atendimento-postgres-data:
-    name: autoflow-f4-atendimento-postgres-data
+    name: autoflow-f4-02-first-flow-atendimento-postgres-data-v2
   billing-postgres-data:
-    name: autoflow-f4-billing-postgres-data
+    name: autoflow-f4-02-first-flow-billing-postgres-data
   dynamodb-local-data:
-    name: autoflow-f4-dynamodb-data
+    name: autoflow-f4-02-first-flow-dynamodb-data
   elasticmq-data:
-    name: autoflow-f4-elasticmq-data
+    name: autoflow-f4-02-first-flow-elasticmq-data
 
 networks:
   autoflow-local:
