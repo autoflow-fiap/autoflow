@@ -9,6 +9,7 @@ import json
 import random
 import subprocess
 import time
+import xml.etree.ElementTree as ET
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -23,6 +24,7 @@ ATTENDANCE = "http://localhost:8082"
 EXECUTION = "http://localhost:8084"
 EXTENDDB = "http://localhost:8000/"
 BRANCH_ID = str(uuid.uuid4())
+ASYNC_REDELIVERY_TIMEOUT = 45  # one SQS visibility timeout plus processing/ack slack
 # Public AWS documentation sample values used only to sign requests to the local ExtendDB emulator.
 DYNAMODB_ACCESS_KEY = "AKIAIOSFODNN7EXAMPLE"
 DYNAMODB_SECRET_KEY = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
@@ -60,8 +62,10 @@ def eventually(description: str, check, timeout: float = 90, interval: float = 0
 def psql(service: str, database: str, sql: str) -> str:
     user = "autoflow_atendimento" if service == "atendimento-postgres" else "autoflow_billing"
     result = subprocess.run(COMPOSE + ["exec", "-T", service, "psql", "-U", user, "-d", database,
-                                       "-At", "-c", sql], check=True, capture_output=True, text=True,
-                           timeout=15)
+                                       "-At", "-c", sql], check=False, capture_output=True, text=True,
+                           encoding="utf-8", timeout=15)
+    if result.returncode != 0:
+        raise AssertionError(f"psql failed ({result.returncode}): {result.stderr.strip()}")
     return result.stdout.strip()
 
 
@@ -125,6 +129,39 @@ def send_sqs(queue: str, body: dict | str) -> None:
     with urllib.request.urlopen(request, timeout=5) as response:
         if response.status != 200:
             raise AssertionError(f"ElasticMQ returned {response.status} for {queue}")
+
+
+def queue_message_counts(queue: str) -> tuple[int, int]:
+    form = urllib.parse.urlencode({"Action": "GetQueueAttributes", "Version": "2012-11-05",
+                                   "AttributeName.1": "ApproximateNumberOfMessages",
+                                   "AttributeName.2": "ApproximateNumberOfMessagesNotVisible"}).encode()
+    request = urllib.request.Request(f"http://localhost:9324/000000000000/{queue}", data=form,
+                                     headers={"Content-Type": "application/x-www-form-urlencoded"})
+    with urllib.request.urlopen(request, timeout=5) as response:
+        root = ET.fromstring(response.read())
+    attributes = {}
+    for item in root.iter():
+        if item.tag.endswith("Attribute"):
+            name = next((child.text for child in item if child.tag.endswith("Name")), None)
+            value = next((child.text for child in item if child.tag.endswith("Value")), None)
+            if name and value is not None:
+                attributes[name] = int(value)
+    return (attributes["ApproximateNumberOfMessages"],
+            attributes["ApproximateNumberOfMessagesNotVisible"])
+
+
+def queue_drain_observed(queue: str, consecutive_observations: int = 3):
+    empty_observations = 0
+
+    def check() -> bool:
+        nonlocal empty_observations
+        if queue_message_counts(queue) != (0, 0):
+            empty_observations = 0
+            return False
+        empty_observations += 1
+        return empty_observations >= consecutive_observations
+
+    return check
 
 
 def main() -> None:
@@ -200,9 +237,10 @@ def main() -> None:
     assert completed["status"] == "COMPLETED" and repeated_completion == completed
     completion_event_id = named_uuid(f"diagnosis-completed:{diagnosis_id}:1")
     completion_outbox = dynamo_json("OUTBOX", completion_event_id)
-    assert psql("atendimento-postgres", "autoflow_atendimento",
-                "SELECT count(*) FROM integration_outbox WHERE tipo_mensagem='billing.quote.publish.v1' "
-                f"AND payload_json::jsonb ->> 'ordemServicoId' = '{external}'") == "1"
+    eventually("Billing quote publication command in Atendimento Outbox", lambda: psql(
+        "atendimento-postgres", "autoflow_atendimento",
+        "SELECT count(*) FROM integration_outbox WHERE tipo_mensagem='billing.quote.publish.v1' "
+        f"AND payload_json::jsonb ->> 'ordemServicoId' = '{external}'") == "1")
     try:
         call("POST", completion_url, {**completion, "findings": "Outro laudo"}, completion_headers)
     except AssertionError as error:
@@ -243,8 +281,9 @@ def main() -> None:
                               f"AND payload_json::jsonb ->> 'ordemServicoId' = '{external}'")
     billing_event = json.loads(billing_event_json)
     assert billing_event["naturezaMensagem"] == "event" and billing_event["dados"]["idOrcamento"] == quote_id
-    assert psql("atendimento-postgres", "autoflow_atendimento",
-                f"SELECT count(*) FROM integration_inbox WHERE mensagem_id='{billing_event['idMensagem']}'") == "1"
+    eventually("Atendimento Inbox commit for quote available event", lambda: psql(
+        "atendimento-postgres", "autoflow_atendimento",
+        f"SELECT count(*) FROM integration_inbox WHERE mensagem_id='{billing_event['idMensagem']}'") == "1")
     assert psql("billing-postgres", "autoflow_billing",
                 "SELECT count(*) FROM billing_outbox WHERE tipo_mensagem='billing.quote.available.v1' "
                 f"AND payload_json::jsonb ->> 'ordemServicoId' = '{external}'") == "1"
@@ -254,9 +293,10 @@ def main() -> None:
     assert psql("atendimento-postgres", "autoflow_atendimento",
                 f"SELECT count(*) FROM integration_inbox WHERE mensagem_id='{billing_event['idMensagem']}' "
                 "AND tipo_mensagem='billing.quote.available.v1'") == "1"
-    assert psql("atendimento-postgres", "autoflow_atendimento",
-                f"SELECT count(*) FROM saga_checkpoint WHERE ordem_servico_id={order_id} "
-                "AND step='AGUARDANDO_DECISAO_HUMANA'") == "1"
+    eventually("Atendimento quote decision checkpoint", lambda: psql(
+        "atendimento-postgres", "autoflow_atendimento",
+        f"SELECT count(*) FROM saga_checkpoint WHERE ordem_servico_id={order_id} "
+        "AND step='AGUARDANDO_DECISAO_HUMANA'") == "1")
     history = psql("atendimento-postgres", "autoflow_atendimento",
                    "SELECT string_agg(status, '>' ORDER BY registrado_em, id) "
                    f"FROM ordem_servico_status_historico WHERE ordem_servico_id={order_id}")
@@ -264,9 +304,13 @@ def main() -> None:
         assert expected in history, f"Status history is missing {expected}: {history}"
 
     # Redeliver the exact start and quote commands; both Inbox records must absorb them without new effects.
+    execution_commands_drained = queue_drain_observed("execution-commands")
+    billing_commands_drained = queue_drain_observed("billing-commands")
     send_sqs("execution-commands", command_json)
     send_sqs("billing-commands", quote_command_json)
-    time.sleep(2)
+    eventually("duplicate start and quote commands acknowledged",
+               lambda: execution_commands_drained() and billing_commands_drained(),
+               timeout=ASYNC_REDELIVERY_TIMEOUT, interval=0.25)
     assert psql("atendimento-postgres", "autoflow_atendimento",
                 "SELECT count(*) FROM integration_outbox WHERE tipo_mensagem='execution.diagnosis.start.v1' "
                 f"AND payload_json::jsonb ->> 'ordemServicoId' = '{external}'") == "1"
@@ -275,9 +319,11 @@ def main() -> None:
     assert dynamo_json("OUTBOX", start_event_id)["mensagemId"] == start_event_id
 
     # Redeliver the available-quote event and assert Atendimento's Inbox is idempotent too.
+    attendance_events_drained = queue_drain_observed("atendimento-events")
     send_sqs("atendimento-events", billing_event_json)
     send_sqs("atendimento-events", billing_event_json)
-    time.sleep(2)
+    eventually("duplicate quote events acknowledged", attendance_events_drained,
+               timeout=ASYNC_REDELIVERY_TIMEOUT, interval=0.25)
     assert psql("atendimento-postgres", "autoflow_atendimento",
                 f"SELECT count(*) FROM integration_inbox WHERE mensagem_id='{billing_event['idMensagem']}'") == "1"
     assert current_status() == "AGUARDANDO_APROVACAO"
@@ -298,17 +344,124 @@ def main() -> None:
     send_sqs("atendimento-events", late_event)
     eventually("late start fact Inbox record", lambda: psql("atendimento-postgres", "autoflow_atendimento",
               f"SELECT count(*) FROM integration_inbox WHERE mensagem_id='{late_id}'") == "1")
+    late_event_drained = queue_drain_observed("atendimento-events")
     send_sqs("atendimento-events", late_event)
-    time.sleep(2)
+    eventually("duplicate late diagnosis event acknowledged",
+               late_event_drained, timeout=ASYNC_REDELIVERY_TIMEOUT, interval=0.25)
     assert current_status() == "AGUARDANDO_APROVACAO", "Late diagnosis.started regressed the OS"
     assert psql("atendimento-postgres", "autoflow_atendimento",
                 f"SELECT count(*) FROM ordem_servico_status_historico WHERE ordem_servico_id={order_id} "
                 "AND status='AGUARDANDO_APROVACAO'") == "1"
 
-    print("PASS: OS idempotency, independent Atendimento/Billing/Execution persistence, canonical Outbox/Inbox, "
-          "quote revision checkpoint, duplicate delivery and late-event ordering")
+    # Configure a real local stock item for the diagnosed work, then approve the Billing-owned quote.
+    execution_order_view = call("GET", f"{EXECUTION}/execucao/ordens-servico/{execution_local_id}", headers=auth)
+    assert len(execution_order_view["servicos"]) == 1, "Execution did not stage the diagnosed work item"
+    work_service_id = execution_order_view["servicos"][0]["servicoId"]
+    piece = call("POST", f"{EXECUTION}/peca-insumo",
+                 {"nome": f"F4 filter {uuid.uuid4()}", "valor": 25, "quantidade": 2, "tipo": "PECA"}, auth)
+    piece_id = piece["id"]
+    call("PATCH", f"{EXECUTION}/execucao/ordens-servico/{execution_local_id}/servicos/"
+         f"{work_service_id}/itens-necessarios", [{"pecaInsumoId": piece_id, "quantidade": 1}], auth)
+    billing_quote_id = psql("billing-postgres", "autoflow_billing",
+                            f"SELECT id FROM orcamento WHERE os_id='{external}' AND id_orcamento='{quote_id}'")
+    assert billing_quote_id.isdigit(), "Billing quote identity was not persisted"
+    call("POST", f"http://localhost:8083/orcamentos/{billing_quote_id}/aprovar", {},
+         {**auth, "Idempotency-Key": f"f4-02-approve-{uuid.uuid4()}"})
+
+    decision_event_json = psql(
+        "billing-postgres", "autoflow_billing", "SELECT payload_json FROM billing_outbox "
+        "WHERE tipo_mensagem='billing.quote.decision-recorded.v1' "
+        f"AND payload_json::jsonb -> 'dados' ->> 'idOrcamento' = '{quote_id}' ORDER BY criado_em DESC LIMIT 1")
+    assert decision_event_json, "Billing did not persist the approval decision event"
+    decision_event = json.loads(decision_event_json)
+    assert decision_event["naturezaMensagem"] == "event"
+    assert decision_event["dados"]["decisao"] == "APPROVE"
+    assert decision_event["dados"]["idOrcamento"] == quote_id
+    eventually("Atendimento approval and Execution preparation command", lambda: psql(
+        "atendimento-postgres", "autoflow_atendimento", "SELECT count(*) FROM integration_outbox "
+        "WHERE tipo_mensagem='execution.commitment.prepare.v1' "
+        f"AND payload_json::jsonb ->> 'ordemServicoId' = '{external}'") == "1")
+    preparation_json = psql("atendimento-postgres", "autoflow_atendimento", "SELECT payload_json FROM integration_outbox "
+                            "WHERE tipo_mensagem='execution.commitment.prepare.v1' "
+                            f"AND payload_json::jsonb ->> 'ordemServicoId' = '{external}' ORDER BY id DESC LIMIT 1")
+    preparation = json.loads(preparation_json)
+    commitment_id = preparation["idCompromisso"]
+    reservation_id = preparation["dados"]["idReserva"]
+    assert preparation["dados"]["linhas"][0]["itemCatalogoId"] == completion["proposedWork"][0]["catalogItemId"]
+    result_event_id = named_uuid(f"commitment-preparation-result:{reservation_id}")
+    result_outbox = eventually("Execution preparation result in Outbox",
+                               lambda: get_item("OUTBOX", result_event_id))
+    result_event = json.loads(json.loads(result_outbox["json"]["S"])["corpo"])
+    assert result_event["tipoMensagem"] == "execution.commitment.preparation-result.v1"
+    assert result_event["dados"]["resultado"] == "PREPARED"
+    eventually("Atendimento confirms reserved stock", lambda: psql(
+        "atendimento-postgres", "autoflow_atendimento", "SELECT count(*) FROM saga_checkpoint "
+        f"WHERE ordem_servico_id={order_id} AND step='PREPARADO'") == "1")
+    stock_reserved = call("GET", f"{EXECUTION}/peca-insumo/{piece_id}", headers=auth)
+    assert stock_reserved["reservado"] == 1 and stock_reserved["quantidade"] == 2
+
+    call("PATCH", f"{EXECUTION}/execucao/ordens-servico/{execution_local_id}/servicos/"
+         f"{work_service_id}/iniciar", {}, auth)
+    eventually("Atendimento EM_EXECUCAO after physical work start", lambda: current_status() == "EM_EXECUCAO")
+    stock_consumed = call("GET", f"{EXECUTION}/peca-insumo/{piece_id}", headers=auth)
+    assert stock_consumed["reservado"] == 0 and stock_consumed["quantidade"] == 1
+    start_id = named_uuid(f"work-started:{commitment_id}:1")
+    started = eventually("Execution physical start fact in Outbox", lambda: get_item("OUTBOX", start_id))
+    started_event = json.loads(json.loads(started["json"]["S"])["corpo"])
+    assert started_event["tipoMensagem"] == "execution.work.started.v1"
+    assert started_event["dados"]["idCompromisso"] == commitment_id
+
+    # A separate refusal confirms the guard: reject ends the order without an Execution commitment.
+    plate2 = f"TST{random.randint(0, 9)}{chr(random.randint(65, 90))}{random.randint(10, 99)}"
+    order_request2 = {**order_request, "veiculo": {**order_request["veiculo"], "placa": plate2}}
+    headers2 = {**auth, "Idempotency-Key": f"f4-02-reject-{uuid.uuid4()}", "X-Branch-Id": BRANCH_ID}
+    opened2 = call("POST", f"{ATTENDANCE}/ordens-servico", order_request2, headers2)
+    order_id2 = int(opened2["id"])
+    external2, branch2 = eventually("rejected order public identity", lambda: psql(
+        "atendimento-postgres", "autoflow_atendimento", "SELECT os_id::text || ',' || filial_id::text "
+        f"FROM integration_order_identity WHERE ordem_servico_id={order_id2}")).split(",")
+    diagnosis_command2 = json.loads(eventually("rejected order diagnosis start command", lambda: psql(
+        "atendimento-postgres", "autoflow_atendimento", "SELECT payload_json FROM integration_outbox "
+        "WHERE tipo_mensagem='execution.diagnosis.start.v1' "
+        f"AND payload_json::jsonb ->> 'ordemServicoId' = '{external2}' ORDER BY id LIMIT 1")))
+    diagnosis_id2 = diagnosis_command2["dados"]["diagnosticoId"]
+    eventually("rejected order diagnosis started", lambda: psql(
+        "atendimento-postgres", "autoflow_atendimento",
+        f"SELECT status FROM ordem_servico WHERE id={order_id2}") == "EM_DIAGNOSTICO")
+    local_identity2 = eventually("rejected order Execution mapping", lambda: get_item("INTEGRATION_ORDER", external2))
+    execution_local_id2 = json.loads(local_identity2["json"]["S"])["localOsId"]
+    completion2 = {**completion, "diagnosisId": diagnosis_id2,
+                   "proposedWork": [{**completion["proposedWork"][0], "catalogItemId": str(uuid.uuid4())}]}
+    call("POST", f"{EXECUTION}/api/v1/orders/{external2}/diagnosis/completions", completion2,
+         {**auth, "X-Branch-Id": branch2, "Idempotency-Key": f"f4-02-reject-diagnosis-{uuid.uuid4()}"})
+    eventually("rejected order quote available", lambda: psql(
+        "atendimento-postgres", "autoflow_atendimento",
+        f"SELECT status FROM ordem_servico WHERE id={order_id2}") == "AGUARDANDO_APROVACAO")
+    quote_id2 = json.loads(psql("atendimento-postgres", "autoflow_atendimento", "SELECT payload_json "
+                               "FROM integration_outbox WHERE tipo_mensagem='billing.quote.publish.v1' "
+                               f"AND payload_json::jsonb ->> 'ordemServicoId' = '{external2}' ORDER BY id LIMIT 1"))
+    quote_id2 = quote_id2["dados"]["idOrcamento"]
+    billing_quote_id2 = eventually("rejected Billing quote identity", lambda: psql(
+        "billing-postgres", "autoflow_billing", f"SELECT id FROM orcamento "
+        f"WHERE os_id='{external2}' AND id_orcamento='{quote_id2}'"))
+    call("POST", f"http://localhost:8083/orcamentos/{billing_quote_id2}/recusar",
+         {"motivo": "Cliente recusou o reparo", "nome": "Cliente"},
+         {**auth, "Idempotency-Key": f"f4-02-reject-quote-{uuid.uuid4()}"})
+    eventually("Atendimento closes the refused order", lambda: psql(
+        "atendimento-postgres", "autoflow_atendimento",
+        f"SELECT status FROM ordem_servico WHERE id={order_id2}") == "ENCERRADA_SEM_REPARO")
+    assert psql("atendimento-postgres", "autoflow_atendimento", "SELECT count(*) FROM integration_outbox "
+                "WHERE tipo_mensagem='execution.commitment.prepare.v1' "
+                f"AND payload_json::jsonb ->> 'ordemServicoId' = '{external2}'") == "0"
+    assert json.loads(eventually("Billing refusal event", lambda: psql(
+        "billing-postgres", "autoflow_billing", "SELECT payload_json FROM billing_outbox "
+        "WHERE tipo_mensagem='billing.quote.decision-recorded.v1' "
+        f"AND payload_json::jsonb -> 'dados' ->> 'idOrcamento' = '{quote_id2}' ORDER BY criado_em DESC LIMIT 1")))["dados"]["decisao"] == "REJECT"
+
+    print("PASS: OS idempotency, independent persistence, quote approval, idempotent commitment preparation, "
+          "stock reservation/consumption, physical start, refusal guard, duplicate delivery and late-event ordering")
     print(f"OS internal id={order_id}; public osId={external}; Billing local id={billing_local_id}; "
-          f"Execution local id={execution_local_id}; status=AGUARDANDO_APROVACAO")
+          f"Execution local id={execution_local_id}; status={current_status()}")
 
 
 if __name__ == "__main__":

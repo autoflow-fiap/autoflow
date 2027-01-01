@@ -162,6 +162,38 @@ class ProcessadorAcoesAtendimentoTest {
         assertEquals(StatusOrdemServico.AGUARDANDO_APROVACAO, os.getStatus());
         assertEquals("AGUARDANDO_DECISAO_HUMANA", checkpoints.get(0).getStep());
         assertEquals(3, inbox.size());
+
+        UUID commitmentId = UUID.randomUUID();
+        assertEquals(Resultado.APLICADA, processador.processar(fatoFase4("billing.quote.decision-recorded.v1",
+                publicOsId, branchId, sagaPublicacao, "quote", quoteId, 2, 2,
+                Map.of("idDecisao", UUID.randomUUID().toString(), "idOrcamento", quoteId.toString(),
+                        "revisaoOrcamento", 1, "decisao", "APPROVE", "idCompromisso", commitmentId.toString(),
+                        "revisaoCompromisso", 1, "decididoEm", Instant.now(CLOCK).toString()))));
+        assertEquals(StatusOrdemServico.AGUARDANDO_EXECUCAO, os.getStatus());
+        ArgumentCaptor<OutboxWriter.Comando> captor = ArgumentCaptor.forClass(OutboxWriter.Comando.class);
+        verify(outboxWriter, times(2)).enfileirar(captor.capture());
+        OutboxWriter.Comando preparation = captor.getAllValues().get(1);
+        assertEquals("execution.commitment.prepare.v1", preparation.tipoMensagem());
+        assertEquals("commitment", preparation.tipoAgregado());
+        assertEquals(commitmentId, preparation.idAgregado());
+        assertEquals(1L, preparation.versaoAgregado());
+        assertEquals(1, ((List<?>) preparation.payload().get("linhas")).size());
+
+        UUID reservationId = UUID.fromString(preparation.payload().get("idReserva").toString());
+        assertEquals(Resultado.APLICADA, processador.processar(fatoFase4(
+                "execution.commitment.preparation-result.v1", publicOsId, branchId, preparation.sagaId(),
+                "reservation", reservationId, 1, 1,
+                Map.of("idReserva", reservationId.toString(), "idCompromisso", commitmentId.toString(),
+                        "revisaoCompromisso", 1, "resultado", "PREPARED", "alocacoes", List.of(),
+                        "confirmadoEm", Instant.now(CLOCK).toString()))));
+        assertEquals("PREPARADO", checkpoints.get(1).getStep());
+        assertEquals(Resultado.APLICADA, processador.processar(fatoFase4("execution.work.started.v1",
+                publicOsId, branchId, preparation.sagaId(), "commitment", commitmentId, 2, 2,
+                Map.of("idInicio", UUID.randomUUID().toString(), "idItemTrabalho",
+                        ((Map<?, ?>) ((List<?>) preparation.payload().get("linhas")).get(0)).get("idItemTrabalho"),
+                        "idCompromisso", commitmentId.toString(), "revisaoCompromisso", 1,
+                        "iniciadoEm", Instant.now(CLOCK).toString(), "primeiroInicioFisico", true))));
+        assertEquals(StatusOrdemServico.EM_EXECUCAO, os.getStatus());
     }
 
     @Test

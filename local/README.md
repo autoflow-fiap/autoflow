@@ -23,7 +23,7 @@ Com os três serviços saudáveis:
 python local/test_first_vertical_flow.py
 ```
 
-O teste abre a OS com `Idempotency-Key`, aguarda Execution persistir o diagnóstico e publicar o evento, conclui o diagnóstico pelo endpoint F4, espera Billing persistir/publicar o orçamento e confirma `AGUARDANDO_APROVACAO`. Também reentrega mensagens para verificar Inbox/idempotência e envia um evento `diagnosis.started` atrasado para comprovar que a OS não regride. Ele consulta os bancos e o documento local de Execution para conferir que cada serviço persiste seu próprio estado.
+O teste abre a OS com `Idempotency-Key`, conclui o diagnóstico pelo endpoint F4 e aguarda Billing publicar o orçamento. No caminho aprovado, configura uma peça local, aprova o orçamento, verifica a preparação idempotente e a reserva no Execution, inicia o trabalho físico e aguarda Atendimento avançar para `EM_EXECUCAO`. Em uma segunda OS, recusa o orçamento e verifica `ENCERRADA_SEM_REPARO` sem comando de compromisso. Também reentrega mensagens para verificar Inbox/idempotência e envia um evento `diagnosis.started` atrasado para comprovar que a OS não regride. A espera pela conclusão das reentregas consulta as mensagens visíveis e em processamento no ElasticMQ.
 
 O fluxo valida que a `filialId` recebida corresponde à identidade persistida da OS em cada serviço. A autorização completa do usuário para atuar na filial ainda é pendência de F4-07; este ambiente e seus testes não comprovam essa autorização e não representam prontidão para produção.
 

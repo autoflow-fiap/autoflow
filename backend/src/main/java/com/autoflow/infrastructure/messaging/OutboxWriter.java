@@ -74,6 +74,10 @@ public class OutboxWriter {
         envelope.put("tipoAgregado", tipoAgregado);
         envelope.put("idAgregado", idAgregado);
         envelope.put("versaoAgregado", versaoAgregado);
+        if (contratoFase4 && "execution.commitment.prepare.v1".equals(comando.tipoMensagem())) {
+            envelope.put("idCompromisso", idAgregado);
+            envelope.put("revisaoCompromisso", versaoAgregado);
+        }
         envelope.put("sequenciaPublicacao", sequencia);
         envelope.put("ocorridoEm", agora.atOffset(ZoneOffset.UTC).toString());
         envelope.put(contratoFase4 ? "dados" : "payload", comando.payload());

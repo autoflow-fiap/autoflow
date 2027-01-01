@@ -102,6 +102,7 @@ public class ProcessadorAcoesAtendimento {
             case "billing.quote.available.v1" -> orcamentoDisponivel(os, fato, agora);
             case "billing.quote.decision-recorded.v1" -> decisaoPrincipal(os, fato, agora);
             case "execution.commitment.prepared.v1" -> compromissoPreparado(os, fato);
+            case "execution.commitment.preparation-result.v1" -> compromissoPreparado(os, fato);
             case "execution.work.started.v1" -> trabalhoIniciado(os, fato, agora);
             case "execution.commitment.completed.v1" -> compromissoConcluido(os, fato);
             case "execution.additional-work.proposed.v1" -> propostaAdicional(os, fato);
@@ -135,17 +136,29 @@ public class ProcessadorAcoesAtendimento {
             int diagnosisRevision = fato.payload().path("revisaoDiagnostico").asInt(1);
             quoteId = idDeterministico("quote:" + checkpoint.getSagaId());
             List<Map<String, Object>> linhas = new ArrayList<>();
+            List<Map<String, Object>> trabalhoSnapshot = new ArrayList<>();
             JsonNode trabalhoProposto = fato.payload().path("trabalhoProposto");
             if (!trabalhoProposto.isArray() || trabalhoProposto.isEmpty()) {
                 throw new MensagemInvalidaException("Diagnóstico concluído sem trabalhoProposto");
             }
+            int indiceLinha = 0;
             for (JsonNode linha : trabalhoProposto) {
+                String itemCatalogoId = texto(linha, "itemCatalogoId");
+                UUID.fromString(itemCatalogoId);
+                UUID idItemTrabalho = idDeterministico("work-item:" + diagnosisId + ":" + itemCatalogoId
+                        + ":" + indiceLinha);
                 Map<String, Object> item = new LinkedHashMap<>();
                 item.put("descricao", texto(linha, "descricaoCongelada"));
                 item.put("quantidade", linha.path("quantidade").asDouble());
                 item.put("valorUnitarioReferencia", texto(linha, "valorUnitarioReferencia"));
                 item.put("moeda", texto(linha, "moeda"));
                 linhas.add(item);
+                Map<String, Object> trabalho = new LinkedHashMap<>();
+                trabalho.put("idItemTrabalho", idItemTrabalho.toString());
+                trabalho.put("itemCatalogoId", itemCatalogoId);
+                trabalho.put("quantidade", linha.path("quantidade").decimalValue());
+                trabalhoSnapshot.add(trabalho);
+                indiceLinha++;
             }
             payload.put("idOrcamento", quoteId.toString());
             payload.put("revisaoOrcamento", quoteRevision);
@@ -158,6 +171,7 @@ public class ProcessadorAcoesAtendimento {
             checkpointData.put("versao", quoteRevision);
             checkpointData.put("diagnosticoId", diagnosisId.toString());
             checkpointData.put("revisaoDiagnostico", diagnosisRevision);
+            checkpointData.put("trabalhoProposto", trabalhoSnapshot);
             atualizar(checkpoint, StatusSagaEnum.AGUARDANDO_RESULTADO.getValor(), "ORCAMENTO_SOLICITADO", checkpointData);
         } else {
             payload.put("tipoOrcamento", "PRINCIPAL");
@@ -235,7 +249,11 @@ public class ProcessadorAcoesAtendimento {
         if (aprovar) {
             os.aprovarOrcamentoPrincipal(agora);
             atualizar(checkpoint, StatusSagaEnum.CONCLUIDA.getValor(), "DECISAO_APROVADA", null);
-            String chave = "principal:" + texto(fato.payload(), "orcamentoId") + ":" + texto(fato.payload(), "versao");
+            String quoteId = fato.osId() == null ? texto(fato.payload(), "orcamentoId")
+                    : texto(fato.payload(), "idOrcamento");
+            String quoteRevision = fato.osId() == null ? texto(fato.payload(), "versao")
+                    : texto(fato.payload(), "revisaoOrcamento");
+            String chave = "principal:" + quoteId + ":" + quoteRevision;
             iniciarCompromisso(os, fato, "PRINCIPAL", chave, fato.payload());
         } else {
             os.finalizarPorOrcamentoRecusado(agora);
@@ -252,29 +270,94 @@ public class ProcessadorAcoesAtendimento {
         Map<String, Object> conteudo = new LinkedHashMap<>();
         conteudo.put("tipoCompromisso", tipo);
         conteudo.put("chave", chave);
-        conteudo.put("orcamentoId", texto(origem, "orcamentoId"));
-        conteudo.put("versao", texto(origem, "versao"));
+        String orcamentoId = fato.osId() == null ? texto(origem, "orcamentoId") : texto(origem, "idOrcamento");
+        int revisaoOrcamento = fato.osId() == null ? origem.path("versao").asInt(0)
+                : origem.path("revisaoOrcamento").asInt(0);
+        conteudo.put("orcamentoId", orcamentoId);
+        conteudo.put("versao", revisaoOrcamento);
         criarCheckpoint(sagaId, os.getId(), TIPO_EXECUCAO_COMPROMISSO, StatusSagaEnum.AGUARDANDO_RESULTADO.getValor(),
                 "PREPARACAO_SOLICITADA", conteudo);
 
         Map<String, Object> payload = new LinkedHashMap<>(conteudo);
-        payload.put("servicoIds", servicoIds(os));
-        comando(DestinoSagaEnum.EXECUTION_COMMANDS.getFila(), "execution.commitment.prepare.v1", os, sagaId, fato,
-                "compromisso-" + chave, payload);
+        if (fato.osId() != null) {
+            UUID commitmentId = UUID.fromString(texto(origem, "idCompromisso"));
+            int commitmentRevision = origem.path("revisaoCompromisso").asInt(0);
+            if (commitmentRevision < 1) throw new MensagemInvalidaException("revisaoCompromisso invalida");
+            UUID reservationId = idDeterministico("reservation:" + commitmentId + ":" + commitmentRevision);
+            JsonNode published = lerConteudo(checkpointDaOs(os, fato));
+            List<Map<String, Object>> trabalhos = objectMapper.convertValue(published.path("trabalhoProposto"),
+                    new TypeReference<>() { });
+            if (trabalhos.isEmpty()) throw new MensagemInvalidaException("Checkpoint sem linhas aprovadas");
+            Map<String, Object> extra = new LinkedHashMap<>();
+            extra.put("idCompromisso", commitmentId.toString());
+            extra.put("revisaoCompromisso", commitmentRevision);
+            extra.put("idReserva", reservationId.toString());
+            extra.put("linhas", trabalhos);
+            atualizar(checkpointRepository.findBySagaId(sagaId).orElseThrow(),
+                    StatusSagaEnum.AGUARDANDO_RESULTADO.getValor(), "PREPARACAO_SOLICITADA", extra);
+            Map<String, Object> f4Payload = new LinkedHashMap<>();
+            f4Payload.put("idReserva", reservationId.toString());
+            f4Payload.put("idOrcamento", orcamentoId);
+            f4Payload.put("revisaoOrcamento", revisaoOrcamento);
+            f4Payload.put("linhas", trabalhos);
+            comando(DestinoSagaEnum.EXECUTION_COMMANDS.getFila(), "execution.commitment.prepare.v1", os, sagaId,
+                    fato, "reservation:" + reservationId + ":" + commitmentRevision, f4Payload,
+                    "commitment", commitmentId, (long) commitmentRevision);
+        } else {
+            payload.put("servicoIds", servicoIds(os));
+            comando(DestinoSagaEnum.EXECUTION_COMMANDS.getFila(), "execution.commitment.prepare.v1", os, sagaId, fato,
+                    "compromisso-" + chave, payload);
+        }
     }
 
     private void compromissoPreparado(OrdemServico os, EnvelopeFato fato) {
-        atualizar(checkpointObrigatorio(os, fato), StatusSagaEnum.AGUARDANDO_RESULTADO.getValor(), "PREPARADO", null);
+        SagaCheckpointEntity checkpoint = checkpointObrigatorio(os, fato);
+        if (fato.osId() == null) {
+            atualizar(checkpoint, StatusSagaEnum.AGUARDANDO_RESULTADO.getValor(), "PREPARADO", null);
+            return;
+        }
+        ObjectNode esperado = lerConteudo(checkpoint);
+        String resultado = texto(fato.payload(), "resultado");
+        if (!esperado.path("idCompromisso").asText("").equals(texto(fato.payload(), "idCompromisso"))
+                || esperado.path("revisaoCompromisso").asInt(0)
+                != fato.payload().path("revisaoCompromisso").asInt(0)
+                || !esperado.path("idReserva").asText("").equals(texto(fato.payload(), "idReserva"))) {
+            throw new MensagemInvalidaException("Resultado de preparacao nao corresponde ao compromisso aguardado");
+        }
+        if ("PREPARED".equals(resultado)) {
+            Map<String, Object> extra = Map.of("reservationStatus", "RESERVED");
+            atualizar(checkpoint, StatusSagaEnum.AGUARDANDO_RESULTADO.getValor(), "PREPARADO", extra);
+        } else if ("REJECTED".equals(resultado)) {
+            Map<String, Object> extra = new LinkedHashMap<>();
+            extra.put("reservationStatus", "REJECTED");
+            String codigoMotivo = texto(fato.payload(), "codigoMotivo");
+            if (!codigoMotivo.isBlank()) extra.put("codigoMotivo", codigoMotivo);
+            atualizar(checkpoint, StatusSagaEnum.CONFLITO.getValor(), "PREPARACAO_REJEITADA", extra);
+        } else {
+            throw new MensagemInvalidaException("Resultado de preparacao desconhecido: " + resultado);
+        }
     }
 
     private void trabalhoIniciado(OrdemServico os, EnvelopeFato fato, LocalDateTime agora) {
+        SagaCheckpointEntity checkpoint = null;
+        if (fato.osId() != null) {
+            checkpoint = checkpointObrigatorio(os, fato);
+            ObjectNode esperado = lerConteudo(checkpoint);
+            if (!"PREPARADO".equals(checkpoint.getStep())
+                    || !esperado.path("idCompromisso").asText("").equals(texto(fato.payload(), "idCompromisso"))
+                    || esperado.path("revisaoCompromisso").asInt(0)
+                    != fato.payload().path("revisaoCompromisso").asInt(0)) {
+                throw new IllegalStateException("Inicio fisico recebido antes da reserva correspondente");
+            }
+        }
         StatusOrdemServico status = os.getStatus();
         if (status == StatusOrdemServico.AGUARDANDO_EXECUCAO) {
             os.iniciarExecucao(agora);
         } else if (rank(status) < 4) {
             throw new IllegalStateException("Início de trabalho antes da aprovação; aguardar reentrega");
         }
-        atualizar(checkpointObrigatorio(os, fato), StatusSagaEnum.AGUARDANDO_RESULTADO.getValor(), "TRABALHO_INICIADO", null);
+        if (checkpoint == null) checkpoint = checkpointObrigatorio(os, fato);
+        atualizar(checkpoint, StatusSagaEnum.AGUARDANDO_RESULTADO.getValor(), "TRABALHO_INICIADO", null);
     }
 
     private void compromissoConcluido(OrdemServico os, EnvelopeFato fato) {
