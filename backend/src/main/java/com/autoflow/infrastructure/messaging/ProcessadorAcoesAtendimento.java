@@ -236,6 +236,7 @@ public class ProcessadorAcoesAtendimento {
         if (status != StatusOrdemServico.AGUARDANDO_APROVACAO) {
             throw new IllegalStateException("Decisão antes da disponibilização do orçamento; aguardar reentrega");
         }
+        if (aprovar) validarPayloadOrigemCompromisso(fato, fato.payload(), true);
         SagaCheckpointEntity checkpoint = checkpointDaOs(os, fato);
         if (fato.osId() != null) {
             ObjectNode esperado = lerConteudo(checkpoint);
@@ -264,6 +265,7 @@ public class ProcessadorAcoesAtendimento {
     // ---- Execução por compromisso ----
 
     private void iniciarCompromisso(OrdemServico os, EnvelopeFato fato, String tipo, String chave, JsonNode origem) {
+        validarPayloadOrigemCompromisso(fato, origem, "PRINCIPAL".equals(tipo));
         UUID sagaId = idDeterministico("compromisso:" + os.getId() + ":" + chave);
         if (checkpointRepository.findBySagaId(sagaId).isPresent()) return;
 
@@ -414,6 +416,7 @@ public class ProcessadorAcoesAtendimento {
 
         String decisao = texto(fato.payload(), "decisao");
         if ("APPROVE".equalsIgnoreCase(decisao)) {
+            validarPayloadOrigemCompromisso(fato, fato.payload(), false);
             atualizar(checkpoint, StatusSagaEnum.APROVADO.getValor(), "DECISAO_APROVADA", null);
             String requestId = texto(lerConteudo(checkpoint), "additionalRequestId");
             iniciarCompromisso(os, fato, "ADICIONAL", "adicional:" + requestId, fato.payload());
@@ -423,6 +426,56 @@ public class ProcessadorAcoesAtendimento {
         } else {
             throw new MensagemInvalidaException("Decisão de adicional desconhecida: " + decisao);
         }
+    }
+
+    private void validarPayloadOrigemCompromisso(EnvelopeFato fato, JsonNode origem, boolean principal) {
+        if (origem == null || !origem.isObject()) {
+            throw new MensagemInvalidaException("Payload de origem ausente ou inválido para aprovação do orçamento");
+        }
+
+        boolean contratoFase4 = fato.osId() != null;
+        String campoOrcamento = contratoFase4 ? "idOrcamento" : "orcamentoId";
+        if (!contratoFase4 && !principal) return;
+
+        String idOrcamento = texto(origem, campoOrcamento);
+        if (idOrcamento.isBlank()) {
+            throw new MensagemInvalidaException("Payload de origem sem " + campoOrcamento);
+        }
+        inteiroPositivo(origem, contratoFase4 ? "revisaoOrcamento" : "versao");
+
+        if (contratoFase4) {
+            uuidObrigatorio(origem, campoOrcamento);
+            uuidObrigatorio(origem, "idCompromisso");
+            inteiroPositivo(origem, "revisaoCompromisso");
+        }
+    }
+
+    private UUID uuidObrigatorio(JsonNode origem, String campo) {
+        String valor = texto(origem, campo);
+        if (valor.isBlank()) throw new MensagemInvalidaException("Payload de origem sem " + campo);
+        try {
+            return UUID.fromString(valor);
+        } catch (IllegalArgumentException exception) {
+            throw new MensagemInvalidaException("Payload de origem com UUID inválido em " + campo, exception);
+        }
+    }
+
+    private int inteiroPositivo(JsonNode origem, String campo) {
+        JsonNode valor = origem.path(campo);
+        int resultado;
+        if (valor.isIntegralNumber() && valor.canConvertToInt()) {
+            resultado = valor.intValue();
+        } else if (valor.isTextual()) {
+            try {
+                resultado = Integer.parseInt(valor.textValue());
+            } catch (NumberFormatException exception) {
+                throw new MensagemInvalidaException("Payload de origem com inteiro inválido em " + campo, exception);
+            }
+        } else {
+            throw new MensagemInvalidaException("Payload de origem sem inteiro válido em " + campo);
+        }
+        if (resultado < 1) throw new MensagemInvalidaException("Payload de origem com " + campo + " não positivo");
+        return resultado;
     }
 
     // ---- Fechamento ----
