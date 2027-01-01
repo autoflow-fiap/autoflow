@@ -53,6 +53,7 @@ A fundação local preparada usa Java 21, Spring Boot 3.5.14, Maven Wrapper 3.9.
 | Saga | Orquestrada e hospedada como módulo de Atendimento/OS. | [ADR-005](../adr/ADR-005-saga-orquestrada.md), [ADR-006](../adr/ADR-006-coordenador-no-atendimento-os.md), [ADR-008](../adr/ADR-008-sagas-e-recuperacao.md) |
 | Estado e fechamento | Dez marcos, transições e guardas aprovados; congelamento em transação local de Billing com closureId, obrigação e Outbox atômicos; recuperação para frente. | [ADR-007](../adr/ADR-007-ciclo-global-e-fechamento-comercial.md) |
 | Integração e persistência | PostgreSQL em Atendimento/Billing, DynamoDB em Execution e SQS Standard direto são preferências condicionadas; Outbox/Inbox simples e consulta financeira síncrona antes da entrega. | [ADR-009](../adr/ADR-009-persistencia-integracao-pagamento.md) |
+| Escopo atual de pagamento | Somente simulador Mercado Pago nesta entrega; sem chamadas externas, credenciais reais ou checkout real. | [RFC-004](RFC-004-pagamentos-simulados-fase-4.md), [ADR-012](../adr/ADR-012-pagamentos-simulados-fase-4.md) |
 | Identidade e filiais | Atendimento é autoridade de contas e vínculos; Lambda reaproveitada por contrato autenticado; autorização lógica por filial. | [ADR-010](../adr/ADR-010-identidade-e-isolamento-filial.md) |
 | Repositórios ativos | `autoflow` = Atendimento/OS, Saga e Angular; `autoflow-billing` = Orçamento/Cobrança; `autoflow-execucao` = Diagnóstico/Estoque/Execução; `autoflow-ordemservico` fora da arquitetura ativa. | [ADR-011](../adr/ADR-011-mapeamento-repositorios-arquitetura-fase-4.md) |
 | Plataforma e qualidade | Reaproveitar Terraform, EKS, API Gateway, New Relic, Angular e Lambda da Fase 3; cobertura mínima de 80% de linhas e ramos por serviço. | [ADR-001](../adr/ADR-001-sequencia-migracao-clean-architecture.md), [ADR-002](../adr/ADR-002-adocao-kubernetes-terraform.md) e regras funcionais oficiais |
@@ -80,7 +81,7 @@ A transação local não cria atomicidade entre os três serviços. Outbox/Inbox
 - PostgreSQL para Atendimento/OS e Billing; DynamoDB para Execution.
 - SQS Standard direto como preferência inicial; FIFO somente com requisito concreto; SNS somente quando houver fan-out real.
 - REST para consultas que exigem resposta imediata e comandos/fatos assíncronos para os handoffs da Saga.
-- Mercado Pago Checkout Pro Orders como preferência a validar; produto/API final depende de idempotência e reconciliação de respostas desconhecidas.
+- **Registro histórico, substituído para esta entrega:** Mercado Pago Checkout Pro Orders foi a preferência condicionada anterior. O escopo atual usa exclusivamente o simulador, conforme RFC-004 e ADR-012; não há integração real nesta entrega.
 - Reaproveitamento dos roots Terraform, EKS, API Gateway, New Relic, Angular e Lambda da Fase 3, sujeito à compatibilidade dos limites de serviço.
 
 Nenhuma dessas preferências comprova disponibilidade, permissões, custo, capacidade ou comportamento operacional da AWS. Preparação de código e testes locais pode avançar antes da validação; provisionamento e deploy dependentes da AWS aguardam essa etapa.
@@ -97,6 +98,8 @@ O guia funcional oficial define critérios funcionais e testes derivados. Para a
 
 D-02 está encerrada funcionalmente. A aprovação do congelamento local em Billing não aprova automaticamente formato de payload, nível de isolamento, implementação de Outbox, credenciais, produto Mercado Pago ou operação AWS. Esses detalhes são fechados durante o trabalho técnico sem alterar as invariantes aprovadas.
 
+**Atualização de escopo em 01/01/2027:** a preferência condicionada de integração Mercado Pago registrada nesta RFC é histórica e foi substituída para esta entrega pela [RFC-004](RFC-004-pagamentos-simulados-fase-4.md) e [ADR-012](../adr/ADR-012-pagamentos-simulados-fase-4.md). O requisito oficial permanece inalterado; esta atualização não afirma dispensa da FIAP.
+
 A aprovação documental não comprova implementação, execução de testes, recursos implantados ou ingestão New Relic.
 
 ## Referências
@@ -109,5 +112,6 @@ A aprovação documental não comprova implementação, execução de testes, re
 - [ADR-007 — ciclo global e fechamento comercial](../adr/ADR-007-ciclo-global-e-fechamento-comercial.md).
 - [ADR-008 — Sagas e recuperação](../adr/ADR-008-sagas-e-recuperacao.md).
 - [ADR-009 — persistência, integração e pagamento](../adr/ADR-009-persistencia-integracao-pagamento.md).
+- [RFC-004 — escopo de pagamentos simulados](RFC-004-pagamentos-simulados-fase-4.md) e [ADR-012](../adr/ADR-012-pagamentos-simulados-fase-4.md).
 - [ADR-010 — identidade e isolamento por filial](../adr/ADR-010-identidade-e-isolamento-filial.md).
 - [Arquitetura declarada da Fase 3](../architecture.md).

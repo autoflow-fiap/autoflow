@@ -41,7 +41,7 @@ O fluxo de abertura da OS está em [fluxo_principal.md](docs/diagramas-sequencia
 
 ## Arquitetura-alvo aprovada da Fase 4
 
-A arquitetura aprovada separa o negócio em três serviços independentes: este repositório `autoflow` mantém Atendimento/OS, a coordenação interna da Saga e a SPA Angular; [`autoflow-billing`](https://github.com/autoflow-fiap/autoflow-billing) mantém Orçamento e Cobrança; [`autoflow-execucao`](https://github.com/autoflow-fiap/autoflow-execucao) mantém Diagnóstico, Estoque e Execução. `autoflow-ordemservico` fica fora da arquitetura ativa, com histórico preservado. O PR #130 foi integrado a `develop` e seus checks passaram; isso não comprova compatibilidade contratual ponta a ponta nem implantação. O mapa completo está em [01 — Arquitetura](docs/diagramas/fase-4/01-arquitetura.md) e na [ADR-011](docs/adr/ADR-011-mapeamento-repositorios-arquitetura-fase-4.md). A arquitetura *as built* e os contratos implementados continuam pendentes de validação F4-12/F4-02.
+A arquitetura aprovada separa o negócio em três serviços independentes: este repositório `autoflow` mantém Atendimento/OS, a coordenação interna da Saga e a SPA Angular; [`autoflow-billing`](https://github.com/autoflow-fiap/autoflow-billing) mantém Orçamento e Cobrança; [`autoflow-execucao`](https://github.com/autoflow-fiap/autoflow-execucao) mantém Diagnóstico, Estoque e Execução. `autoflow-ordemservico` fica fora da arquitetura ativa, com histórico preservado. O PR #130 foi integrado a `develop` e seus checks passaram; isso não comprova compatibilidade contratual ponta a ponta nem implantação. O mapa completo está em [01 — Arquitetura](docs/diagramas/fase-4/01-arquitetura.md) e na [ADR-011](docs/adr/ADR-011-mapeamento-repositorios-arquitetura-fase-4.md). A arquitetura *as built* e os contratos implementados continuam pendentes de validação F4-12/F4-02. Para pagamentos nesta entrega, Billing mantém somente o simulador Mercado Pago, conforme [RFC-004](docs/rfc/RFC-004-pagamentos-simulados-fase-4.md) e [ADR-012](docs/adr/ADR-012-pagamentos-simulados-fase-4.md); a integração real continua no enunciado oficial e não é declarada dispensada.
 
 ### Fundação local preparada
 
@@ -139,6 +139,7 @@ dashboards, alertas e Synthetic são gerenciados pelo root `autoflow-infra` conf
 - [Contratos técnicos de integração da Fase 4](docs/contracts/fase-4/README.md)
 - [Regras funcionais oficiais da Fase 4](docs/requisitos-funcionais-fase-4.md)
 - [RFC-003 — análise arquitetural consolidada da Fase 4](docs/rfc/RFC-003-microsservicos-fase-4.md)
+- [RFC-004 — escopo de pagamentos simulados](docs/rfc/RFC-004-pagamentos-simulados-fase-4.md)
 - [ADR-003 — fronteiras dos microsserviços da Fase 4 (aceita pelo time)](docs/adr/ADR-003-fronteiras-microsservicos-fase-4.md)
 - [ADR-004 — cobrança única por OS (aceita pelo time)](docs/adr/ADR-004-cobranca-unica-por-os.md)
 - [ADR-005 — Saga orquestrada (aceita pelo time)](docs/adr/ADR-005-saga-orquestrada.md)
@@ -148,6 +149,7 @@ dashboards, alertas e Synthetic são gerenciados pelo root `autoflow-infra` conf
 - [ADR-009 — persistência, integração e pagamento (preferências condicionadas)](docs/adr/ADR-009-persistencia-integracao-pagamento.md)
 - [ADR-010 — identidade e isolamento por filial](docs/adr/ADR-010-identidade-e-isolamento-filial.md)
 - [ADR-011 — mapeamento dos repositórios ativos da Fase 4](docs/adr/ADR-011-mapeamento-repositorios-arquitetura-fase-4.md)
+- [ADR-012 — pagamentos simulados nesta entrega](docs/adr/ADR-012-pagamentos-simulados-fase-4.md)
 - [Arquitetura e limites das camadas](docs/architecture.md)
 - [Diagrama de sequência da abertura de OS](docs/diagramas-sequencia/fluxo_principal.md)
 - [Fluxo de orçamento público](docs/fluxo-orcamento-publico.md)

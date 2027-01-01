@@ -45,6 +45,8 @@ Este registro consolida U-10 a U-15, D-03 e D-13. As regras funcionais e os cen�
 
 ## Referências
 
+- [ADR-012 — pagamentos simulados na Fase 4](ADR-012-pagamentos-simulados-fase-4.md).
+
 - [RFC-003 — análise e decisões da Fase 4](../rfc/RFC-003-microsservicos-fase-4.md).
 - [Regras funcionais da Fase 4](../requisitos-funcionais-fase-4.md).
 - [ADR-005 — Saga orquestrada](ADR-005-saga-orquestrada.md).

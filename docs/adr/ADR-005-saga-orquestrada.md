@@ -35,7 +35,7 @@ Esta justificativa registra as propriedades comparadas e a escolha expressa, sem
 - O estado de coordenação precisa ser persistido e retomado após falhas. Esse estado é separado do estado de negócio da OS e não torna o coordenador dono dos dados dos serviços.
 - Repetições, respostas atrasadas e concorrência exigem correlação e processamento idempotente nos pontos aplicáveis. A orquestração não resolve essas propriedades por si só.
 - O coordenador pode se tornar um ponto de falha operacional; disponibilidade, recuperação e observabilidade precisam ser desenhadas e verificadas. Hospedar o coordenador num serviço separado, por si só, não garante disponibilidade.
-- A decisão de estilo, por si só, **não define** onde hospedar o coordenador; essa localização foi escolhida depois na ADR-006. Também não escolhe framework, broker, banco, limites de cada Saga, compensações, timeouts, política de retry ou integração Mercado Pago.
+- A decisão de estilo, por si só, **não define** onde hospedar o coordenador; essa localização foi escolhida depois na ADR-006. Também não escolhe framework, broker, banco, limites de cada Saga, compensações, timeouts ou política de retry. A decisão atual de pagamento simulado está em [ADR-012](ADR-012-pagamentos-simulados-fase-4.md).
 - Compensações não podem presumir reversão de efeitos físicos, como reparo concluído, nem de efeitos financeiros já confirmados. Recuperação e intervenção para esses casos permanecem a detalhar.
 - A escolha documenta uma decisão arquitetural; nenhum código foi implementado e nenhum ambiente foi implantado ou validado por esta ADR.
 

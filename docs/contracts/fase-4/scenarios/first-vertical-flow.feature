@@ -85,10 +85,33 @@ Feature: Primeiro fluxo vertical da OS com Sagas recuperáveis
 
   Scenario: Pagamento desconhecido exige reconciliação antes de nova tentativa
     Given Billing iniciou uma tentativa para a obrigação congelada
-    When o resultado do provedor não pode ser confirmado
+    When o simulador retorna resultado desconhecido após timeout
     Then Billing persiste outcome "DESCONHECIDO" e emite evento de reconciliação requerida
     And uma nova paymentAttemptId é rejeitada até resultado conclusivo e elegível
     And Atendimento não libera a entrega
+    When Billing reconcilia a tentativa original pela mesma chave de idempotência
+    Then Billing aplica o resultado encontrado à tentativa original sem criar outra obrigação
+
+  Scenario: Pagamento pendente simulado permanece bloqueado e reconciliável
+    Given Billing iniciou uma tentativa para a obrigação congelada
+    When o simulador retorna status "in_process"
+    Then Billing mantém a tentativa e a obrigação em "PENDENTE"
+    And uma nova paymentAttemptId é rejeitada enquanto essa tentativa não for conclusiva
+    When Billing consulta a mesma tentativa durante a reconciliação
+    Then Billing mantém "PENDENTE" até obter um resultado conclusivo
+    And Atendimento não libera a entrega
+
+  Scenario: Pagamento aprovado simulado libera a guarda financeira
+    Given Billing mantém uma obrigação congelada e única para a OS
+    When o simulador retorna status "approved" para uma paymentAttemptId idempotente
+    Then Billing confirma a tentativa e a obrigação existentes
+    And a consulta financeira autoritativa permite que Atendimento avalie a entrega reparada
+
+  Scenario: Recusa simulada permite nova tentativa na mesma obrigação
+    Given Billing mantém uma obrigação congelada e única para a OS
+    When o simulador retorna status "rejected" para uma paymentAttemptId idempotente
+    Then Billing marca a tentativa como "DECLINED" e mantém a obrigação aberta
+    And uma nova tentativa só pode ser criada para essa mesma obrigação
 
   Scenario: Entrega reparada sem pagamento confirmado fica bloqueada
     Given a OS está em "FINALIZADA"

@@ -57,4 +57,4 @@ Os contratos REST completos estão em [`openapi/`](openapi/); os schemas e envel
 
 ## Sem contrato nesta fatia
 
-Não há evento `order.opened`: a resposta REST de abertura e o commit local que grava o comando de diagnóstico bastam; não há consumidor externo demonstrado. Não há comando/evento genérico para cada alteração CRUD. O produto/API do Mercado Pago, a estrutura de retorno de checkout e os detalhes do adaptador ficam fora do envelope de negócio F4-02.
+Não há evento `order.opened`: a resposta REST de abertura e o commit local que grava o comando de diagnóstico bastam; não há consumidor externo demonstrado. Não há comando/evento genérico para cada alteração CRUD. A integração externa e o checkout Mercado Pago ficam fora do escopo desta entrega; o simulador é interno ao Billing e não cria contrato entre serviços. O envelope F4-02 mantém apenas os estados e as identidades de tentativa definidos para Billing.

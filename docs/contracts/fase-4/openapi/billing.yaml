@@ -146,7 +146,7 @@ paths:
       operationId: startPaymentAttempt
       tags: [Financeiro]
       summary: Inicia ou reconcilia tentativa identificada de pagamento
-      description: paymentAttemptId é estável e funciona como chave de idempotência do recurso. Billing calcula valor pela obrigação congelada; o cliente não informa valor. Detalhe do checkout/produto Mercado Pago fica no adaptador interno e requer decisão própria antes da implementação de interface de pagamento.
+      description: paymentAttemptId é estável e funciona como chave de idempotência do recurso. Billing calcula valor pela obrigação congelada; o cliente não informa valor. Nesta entrega Billing usa apenas o simulador MercadoPagoGateway, compatível com o formato de resposta da API do Mercado Pago; não há checkout ou chamada externa.
       security:
         - userBearer: []
       parameters:

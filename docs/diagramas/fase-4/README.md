@@ -35,7 +35,7 @@ Os conectores assíncronos mostram relações lógicas, não uma topologia de fi
 
 - PostgreSQL para Atendimento/OS e Billing; DynamoDB para Execution.
 - SQS Standard direto como preferência inicial, sujeito a detalhamento e validação operacional AWS.
-- Checkout Pro Orders como preferência para avaliar no Mercado Pago; a integração permanece exclusivamente sob Billing.
+- Billing usa exclusivamente o simulador Mercado Pago nesta entrega. O adaptador preserva o formato de resposta, sem chamadas externas, checkout real ou credenciais reais; ver [RFC-004](../../rfc/RFC-004-pagamentos-simulados-fase-4.md) e [ADR-012](../../adr/ADR-012-pagamentos-simulados-fase-4.md).
 - Reaproveitamento da SPA Angular, Lambda, API Gateway, EKS, Terraform e observabilidade da Fase 3, conforme compatibilidade.
 - Validação AWS, disponibilidade, permissões, custo e operação permanecem adiados. A presença de um recurso no desenho conceitual não afirma que esteja criado ou ativo.
 - Não há acesso a banco alheio, fila durável central por OS, transação distribuída de fechamento nem estado global de pagamento, falha técnica, estoque ou adicional pendente.

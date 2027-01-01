@@ -66,7 +66,7 @@ Cada orçamento aprovado — principal ou adicional — é uma unidade própria 
 sequenceDiagram
     participant OS as Atendimento/OS e módulo Saga
     participant Billing
-    participant MP as Mercado Pago externo
+    participant MP as SimulatedMercadoPagoGateway interno ao Billing
     actor Atendente as Atendente autorizado pela filial
 
     OS->>OS: Verifica compromissos aprovados e evidências por revisão
@@ -78,7 +78,7 @@ sequenceDiagram
     Note right of Billing: Nenhuma transação distribuída nem acesso ao banco de Execution
     Billing--)OS: Fato confirmado de fechamento comercial via Outbox
     OS->>OS: Avança estado global para FINALIZADA
-    Billing->>MP: Integra pagamento e reconciliação
+    Billing->>MP: Simula pagamento e reconciliação
     OS->>Billing: Consulta financeira autoritativa imediatamente antes da entrega reparada (REST síncrono)
     Billing-->>OS: Pagamento confirmado ou ainda pendente/desconhecido
     alt Pagamento confirmado
