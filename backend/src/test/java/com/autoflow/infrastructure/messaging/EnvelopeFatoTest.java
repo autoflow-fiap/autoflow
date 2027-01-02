@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class EnvelopeFatoTest {
     @Test
-    void acceptsFase4EventFromItsOwningService() throws Exception {
+    void aceitaEventoDaOrigemResponsavel() throws Exception {
         UUID osId = UUID.randomUUID();
         UUID branchId = UUID.randomUUID();
         UUID messageId = UUID.randomUUID();
@@ -46,7 +46,7 @@ class EnvelopeFatoTest {
     }
 
     @Test
-    void rejectsFase4EventWhoseServiceOriginDoesNotOwnItsType() throws Exception {
+    void rejeitaEventoQuandoOrigemNaoPossuiSeuTipo() throws Exception {
         UUID messageId = UUID.randomUUID();
         UUID osId = UUID.randomUUID();
         UUID branchId = UUID.randomUUID();
@@ -77,7 +77,7 @@ class EnvelopeFatoTest {
     }
 
     @Test
-    void rejectsFase4EventWithoutKnownServiceOwner() throws Exception {
+    void rejeitaEventoSemOrigemConhecida() throws Exception {
         UUID osId = UUID.randomUUID();
         Map<String, Object> envelope = new LinkedHashMap<>();
         envelope.put("naturezaMensagem", "event");

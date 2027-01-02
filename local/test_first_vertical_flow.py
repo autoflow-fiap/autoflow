@@ -1,4 +1,4 @@
-"""Black-box, distributed test for the first Fase 4 vertical slice (local Compose only)."""
+"""Teste do fluxo distribuido completo de negocio (somente Compose local)."""
 
 from __future__ import annotations
 
@@ -176,7 +176,7 @@ def main() -> None:
     auth = {"Authorization": f"Bearer {token}"}
     service_id = int(psql("atendimento-postgres", "autoflow_atendimento",
                           "SELECT id FROM servicos ORDER BY id LIMIT 1"))
-    idempotency_key = f"f4-02-first-flow-{uuid.uuid4()}"
+    idempotency_key = f"fluxo-principal-{uuid.uuid4()}"
     plate = f"TST{random.randint(0, 9)}{chr(random.randint(65, 90))}{random.randint(10, 99)}"
     order_request = {"cpfCnpj": "11144477735", "veiculo": {"placa": plate, "marca": "Toyota",
                      "modelo": "Etios", "ano": 2018}, "servicosSolicitados": [{"servicoId": service_id}]}
@@ -229,7 +229,7 @@ def main() -> None:
                   "proposedWork": [{"catalogItemId": str(uuid.uuid4()),
                                     "descriptionSnapshot": "Diagnóstico e reparo do sistema de ignição",
                                     "quantity": 1, "referenceUnitAmount": "428.00", "currency": "BRL"}]}
-    completion_key = f"f4-02-diagnosis-completion-{uuid.uuid4()}"
+    completion_key = f"conclusao-diagnostico-{uuid.uuid4()}"
     completion_headers = {**auth, "X-Branch-Id": branch, "Idempotency-Key": completion_key}
     completion_url = f"{EXECUTION}/api/v1/orders/{external}/diagnosis/completions"
     completed = call("POST", completion_url, completion, completion_headers)
@@ -358,7 +358,7 @@ def main() -> None:
     assert len(execution_order_view["servicos"]) == 1, "Execution did not stage the diagnosed work item"
     work_service_id = execution_order_view["servicos"][0]["servicoId"]
     piece = call("POST", f"{EXECUTION}/peca-insumo",
-                 {"nome": f"F4 filter {uuid.uuid4()}", "valor": 25, "quantidade": 2, "tipo": "PECA"}, auth)
+                 {"nome": f"Filtro de teste {uuid.uuid4()}", "valor": 25, "quantidade": 2, "tipo": "PECA"}, auth)
     piece_id = piece["id"]
     call("PATCH", f"{EXECUTION}/execucao/ordens-servico/{execution_local_id}/servicos/"
          f"{work_service_id}/itens-necessarios", [{"pecaInsumoId": piece_id, "quantidade": 1}], auth)
@@ -366,7 +366,7 @@ def main() -> None:
                             f"SELECT id FROM orcamento WHERE os_id='{external}' AND id_orcamento='{quote_id}'")
     assert billing_quote_id.isdigit(), "Billing quote identity was not persisted"
     call("POST", f"http://localhost:8083/orcamentos/{billing_quote_id}/aprovar", {},
-         {**auth, "Idempotency-Key": f"f4-02-approve-{uuid.uuid4()}"})
+         {**auth, "Idempotency-Key": f"aprovacao-{uuid.uuid4()}"})
 
     decision_event_json = psql(
         "billing-postgres", "autoflow_billing", "SELECT payload_json FROM billing_outbox "
@@ -414,7 +414,7 @@ def main() -> None:
     # A separate refusal confirms the guard: reject ends the order without an Execution commitment.
     plate2 = f"TST{random.randint(0, 9)}{chr(random.randint(65, 90))}{random.randint(10, 99)}"
     order_request2 = {**order_request, "veiculo": {**order_request["veiculo"], "placa": plate2}}
-    headers2 = {**auth, "Idempotency-Key": f"f4-02-reject-{uuid.uuid4()}", "X-Branch-Id": BRANCH_ID}
+    headers2 = {**auth, "Idempotency-Key": f"recusa-{uuid.uuid4()}", "X-Branch-Id": BRANCH_ID}
     opened2 = call("POST", f"{ATTENDANCE}/ordens-servico", order_request2, headers2)
     order_id2 = int(opened2["id"])
     external2, branch2 = eventually("rejected order public identity", lambda: psql(
@@ -433,7 +433,7 @@ def main() -> None:
     completion2 = {**completion, "diagnosisId": diagnosis_id2,
                    "proposedWork": [{**completion["proposedWork"][0], "catalogItemId": str(uuid.uuid4())}]}
     call("POST", f"{EXECUTION}/api/v1/orders/{external2}/diagnosis/completions", completion2,
-         {**auth, "X-Branch-Id": branch2, "Idempotency-Key": f"f4-02-reject-diagnosis-{uuid.uuid4()}"})
+         {**auth, "X-Branch-Id": branch2, "Idempotency-Key": f"recusa-diagnostico-{uuid.uuid4()}"})
     eventually("rejected order quote available", lambda: psql(
         "atendimento-postgres", "autoflow_atendimento",
         f"SELECT status FROM ordem_servico WHERE id={order_id2}") == "AGUARDANDO_APROVACAO")
@@ -446,7 +446,7 @@ def main() -> None:
         f"WHERE os_id='{external2}' AND id_orcamento='{quote_id2}'"))
     call("POST", f"http://localhost:8083/orcamentos/{billing_quote_id2}/recusar",
          {"motivo": "Cliente recusou o reparo", "nome": "Cliente"},
-         {**auth, "Idempotency-Key": f"f4-02-reject-quote-{uuid.uuid4()}"})
+         {**auth, "Idempotency-Key": f"recusa-orcamento-{uuid.uuid4()}"})
     eventually("Atendimento closes the refused order", lambda: psql(
         "atendimento-postgres", "autoflow_atendimento",
         f"SELECT status FROM ordem_servico WHERE id={order_id2}") == "ENCERRADA_SEM_REPARO")

@@ -128,7 +128,7 @@ class ProcessadorAcoesAtendimentoTest {
     }
 
     @Test
-    void fluxoFase4AvancaComIdentidadeERevisaoDeOrcamentoPersistidas() {
+    void fluxoAvancaComIdentidadeERevisaoDeOrcamentoPersistidas() {
         UUID publicOsId = UUID.randomUUID();
         UUID branchId = UUID.randomUUID();
         UUID diagnosisId = UUID.randomUUID();
@@ -138,7 +138,7 @@ class ProcessadorAcoesAtendimentoTest {
         identity.setFilialId(branchId);
         when(identityRepository.findByOsId(publicOsId)).thenReturn(Optional.of(identity));
 
-        assertEquals(Resultado.APLICADA, processador.processar(fatoFase4("execution.diagnosis.started.v1",
+        assertEquals(Resultado.APLICADA, processador.processar(evento("execution.diagnosis.started.v1",
                 publicOsId, branchId, sagaPublicacao, "diagnosis", diagnosisId, 1, 1,
                 Map.of("diagnosticoId", diagnosisId.toString(), "revisaoDiagnostico", 1))));
         assertEquals(StatusOrdemServico.EM_DIAGNOSTICO, os.getStatus());
@@ -146,7 +146,7 @@ class ProcessadorAcoesAtendimentoTest {
         Map<String, Object> proposed = Map.of("itemCatalogoId", UUID.randomUUID().toString(),
                 "descricaoCongelada", "Ignition repair", "quantidade", BigDecimal.ONE,
                 "valorUnitarioReferencia", "428.00", "moeda", "BRL");
-        assertEquals(Resultado.APLICADA, processador.processar(fatoFase4("execution.diagnosis.completed.v1",
+        assertEquals(Resultado.APLICADA, processador.processar(evento("execution.diagnosis.completed.v1",
                 publicOsId, branchId, sagaPublicacao, "diagnosis", diagnosisId, 2, 2,
                 Map.of("diagnosticoId", diagnosisId.toString(), "revisaoDiagnostico", 1,
                         "referenciaLaudo", diagnosisId.toString(), "constatacoes", "Ignition fault",
@@ -155,7 +155,7 @@ class ProcessadorAcoesAtendimentoTest {
         OutboxWriter.Comando quoteCommand = comandoEnfileirado();
         UUID quoteId = UUID.fromString(quoteCommand.payload().get("idOrcamento").toString());
 
-        assertEquals(Resultado.APLICADA, processador.processar(fatoFase4("billing.quote.available.v1",
+        assertEquals(Resultado.APLICADA, processador.processar(evento("billing.quote.available.v1",
                 publicOsId, branchId, sagaPublicacao, "quote", quoteId, 1, 1,
                 Map.of("idOrcamento", quoteId.toString(), "revisaoOrcamento", 1, "tipo", "MAIN",
                         "total", "428.00", "moeda", "BRL"))));
@@ -164,7 +164,7 @@ class ProcessadorAcoesAtendimentoTest {
         assertEquals(3, inbox.size());
 
         UUID commitmentId = UUID.randomUUID();
-        assertEquals(Resultado.APLICADA, processador.processar(fatoFase4("billing.quote.decision-recorded.v1",
+        assertEquals(Resultado.APLICADA, processador.processar(evento("billing.quote.decision-recorded.v1",
                 publicOsId, branchId, sagaPublicacao, "quote", quoteId, 2, 2,
                 Map.of("idDecisao", UUID.randomUUID().toString(), "idOrcamento", quoteId.toString(),
                         "revisaoOrcamento", 1, "decisao", "APPROVE", "idCompromisso", commitmentId.toString(),
@@ -180,14 +180,14 @@ class ProcessadorAcoesAtendimentoTest {
         assertEquals(1, ((List<?>) preparation.payload().get("linhas")).size());
 
         UUID reservationId = UUID.fromString(preparation.payload().get("idReserva").toString());
-        assertEquals(Resultado.APLICADA, processador.processar(fatoFase4(
+        assertEquals(Resultado.APLICADA, processador.processar(evento(
                 "execution.commitment.preparation-result.v1", publicOsId, branchId, preparation.sagaId(),
                 "reservation", reservationId, 1, 1,
                 Map.of("idReserva", reservationId.toString(), "idCompromisso", commitmentId.toString(),
                         "revisaoCompromisso", 1, "resultado", "PREPARED", "alocacoes", List.of(),
                         "confirmadoEm", Instant.now(CLOCK).toString()))));
         assertEquals("PREPARADO", checkpoints.get(1).getStep());
-        assertEquals(Resultado.APLICADA, processador.processar(fatoFase4("execution.work.started.v1",
+        assertEquals(Resultado.APLICADA, processador.processar(evento("execution.work.started.v1",
                 publicOsId, branchId, preparation.sagaId(), "commitment", commitmentId, 2, 2,
                 Map.of("idInicio", UUID.randomUUID().toString(), "idItemTrabalho",
                         ((Map<?, ?>) ((List<?>) preparation.payload().get("linhas")).get(0)).get("idItemTrabalho"),
@@ -197,7 +197,7 @@ class ProcessadorAcoesAtendimentoTest {
     }
 
     @Test
-    void aprovacaoFase4ComOrigemInvalidaFalhaAntesDeAlterarAOsOuASaga() {
+    void aprovacaoComOrigemInvalidaFalhaAntesDeAlterarAOsOuASaga() {
         UUID publicOsId = UUID.randomUUID();
         UUID branchId = UUID.randomUUID();
         UUID quoteId = UUID.randomUUID();
@@ -209,7 +209,7 @@ class ProcessadorAcoesAtendimentoTest {
         irPara(StatusOrdemServico.AGUARDANDO_APROVACAO);
         checkpoints.get(0).setPayloadJson("{\"orcamentoId\":\"" + quoteId + "\",\"versao\":1}");
 
-        assertThrows(MensagemInvalidaException.class, () -> processador.processar(fatoFase4(
+        assertThrows(MensagemInvalidaException.class, () -> processador.processar(evento(
                 "billing.quote.decision-recorded.v1", publicOsId, branchId, sagaPublicacao, "quote", quoteId,
                 2, 2, Map.of("idOrcamento", quoteId.toString(), "revisaoOrcamento", 1,
                         "decisao", "APPROVE", "idCompromisso", "not-a-uuid", "revisaoCompromisso", 1))));
@@ -222,10 +222,10 @@ class ProcessadorAcoesAtendimentoTest {
     }
 
     @Test
-    void fatoFase4SemPayloadDeDadosEFalhaPermanenteAntesDeCarregarAOrdem() {
+    void eventoSemDadosFalhaPermanentementeAntesDeCarregarAOrdem() {
         irPara(StatusOrdemServico.AGUARDANDO_APROVACAO);
 
-        assertThrows(MensagemInvalidaException.class, () -> processador.processar(fatoFase4SemDados(
+        assertThrows(MensagemInvalidaException.class, () -> processador.processar(eventoSemDados(
                 "billing.quote.decision-recorded.v1", UUID.randomUUID(), UUID.randomUUID(), sagaPublicacao,
                 "quote", UUID.randomUUID(), 2, 2)));
 
@@ -235,7 +235,7 @@ class ProcessadorAcoesAtendimentoTest {
     }
 
     @Test
-    void eventoFase4DeOutraFilialNaoAlteraAOrdem() {
+    void eventoDeOutraFilialNaoAlteraAOrdem() {
         UUID publicOsId = UUID.randomUUID();
         UUID branchId = UUID.randomUUID();
         OrdemServicoIdentityEntity identity = new OrdemServicoIdentityEntity();
@@ -244,7 +244,7 @@ class ProcessadorAcoesAtendimentoTest {
         identity.setFilialId(UUID.randomUUID());
         when(identityRepository.findByOsId(publicOsId)).thenReturn(Optional.of(identity));
 
-        assertThrows(MensagemInvalidaException.class, () -> processador.processar(fatoFase4(
+        assertThrows(MensagemInvalidaException.class, () -> processador.processar(evento(
                 "execution.diagnosis.started.v1", publicOsId, branchId, sagaPublicacao,
                 "diagnosis", UUID.randomUUID(), 1, 1, Map.of("diagnosticoId", UUID.randomUUID().toString()))));
         assertEquals(StatusOrdemServico.RECEBIDA, os.getStatus());
@@ -891,21 +891,21 @@ class ProcessadorAcoesAtendimentoTest {
         return escreverEnvelope(envelope);
     }
 
-    private String fatoFase4(String tipo, UUID osId, UUID filialId, UUID sagaId, String tipoAgregado,
+    private String evento(String tipo, UUID osId, UUID filialId, UUID sagaId, String tipoAgregado,
                              UUID idAgregado, long versao, long sequencia, Map<String, Object> dados) {
-        return escreverEnvelope(envelopeFase4(tipo, osId, filialId, sagaId, tipoAgregado, idAgregado,
+        return escreverEnvelope(envelopeCanonico(tipo, osId, filialId, sagaId, tipoAgregado, idAgregado,
                 versao, sequencia, dados));
     }
 
-    private String fatoFase4SemDados(String tipo, UUID osId, UUID filialId, UUID sagaId, String tipoAgregado,
+    private String eventoSemDados(String tipo, UUID osId, UUID filialId, UUID sagaId, String tipoAgregado,
                                      UUID idAgregado, long versao, long sequencia) {
-        Map<String, Object> envelope = envelopeFase4(tipo, osId, filialId, sagaId, tipoAgregado, idAgregado,
+        Map<String, Object> envelope = envelopeCanonico(tipo, osId, filialId, sagaId, tipoAgregado, idAgregado,
                 versao, sequencia, Map.of());
         envelope.remove("dados");
         return escreverEnvelope(envelope);
     }
 
-    private Map<String, Object> envelopeFase4(String tipo, UUID osId, UUID filialId, UUID sagaId,
+    private Map<String, Object> envelopeCanonico(String tipo, UUID osId, UUID filialId, UUID sagaId,
                                                String tipoAgregado, UUID idAgregado, long versao,
                                                long sequencia, Map<String, Object> dados) {
         Map<String, Object> envelope = new LinkedHashMap<>();
@@ -919,7 +919,7 @@ class ProcessadorAcoesAtendimentoTest {
         envelope.put("idSaga", sagaId.toString());
         envelope.put("correlationId", UUID.randomUUID().toString());
         envelope.put("idCausadora", UUID.randomUUID().toString());
-        envelope.put("chaveIdempotencia", "f4-test-key-" + UUID.randomUUID());
+        envelope.put("chaveIdempotencia", "event-test-key-" + UUID.randomUUID());
         envelope.put("tipoAgregado", tipoAgregado);
         envelope.put("idAgregado", idAgregado.toString());
         envelope.put("versaoAgregado", versao);

@@ -37,7 +37,7 @@ public record EnvelopeFato(UUID mensagemId, String tipo, Long ordemServicoId, UU
             }
             String tipo = obrigatorio(raiz, "tipoMensagem");
             String origem = obrigatorio(raiz, "servicoOrigem");
-            if (raiz.has("idMensagem")) validarEnvelopeFase4(raiz, mensagem, ordem, saga, tipo, origem);
+            if (raiz.has("idMensagem")) validarEnvelopeComIdentidade(raiz, mensagem, ordem, saga, tipo, origem);
             return new EnvelopeFato(UUID.fromString(mensagem), obrigatorio(raiz, "tipoMensagem"), idInterno,
                     idExterno, opcionalUuid(raiz, "filialId"), saga.isBlank() ? null : UUID.fromString(saga),
                     opcionalUuid(raiz, "correlationId"), origem, dados);
@@ -46,7 +46,7 @@ public record EnvelopeFato(UUID mensagemId, String tipo, Long ordemServicoId, UU
         }
     }
 
-    private static void validarEnvelopeFase4(JsonNode raiz, String mensagem, String ordem, String saga,
+    private static void validarEnvelopeComIdentidade(JsonNode raiz, String mensagem, String ordem, String saga,
                                              String tipo, String origem) {
         String origemEsperada = tipo.startsWith("billing.") ? "billing"
                 : tipo.startsWith("execution.") ? "execution" : null;

@@ -433,17 +433,17 @@ public class ProcessadorAcoesAtendimento {
             throw new MensagemInvalidaException("Payload de origem ausente ou inválido para aprovação do orçamento");
         }
 
-        boolean contratoFase4 = fato.osId() != null;
-        String campoOrcamento = contratoFase4 ? "idOrcamento" : "orcamentoId";
-        if (!contratoFase4 && !principal) return;
+        boolean contratoComIdentidade = fato.osId() != null;
+        String campoOrcamento = contratoComIdentidade ? "idOrcamento" : "orcamentoId";
+        if (!contratoComIdentidade && !principal) return;
 
         String idOrcamento = texto(origem, campoOrcamento);
         if (idOrcamento.isBlank()) {
             throw new MensagemInvalidaException("Payload de origem sem " + campoOrcamento);
         }
-        inteiroPositivo(origem, contratoFase4 ? "revisaoOrcamento" : "versao");
+        inteiroPositivo(origem, contratoComIdentidade ? "revisaoOrcamento" : "versao");
 
-        if (contratoFase4) {
+        if (contratoComIdentidade) {
             uuidObrigatorio(origem, campoOrcamento);
             uuidObrigatorio(origem, "idCompromisso");
             inteiroPositivo(origem, "revisaoCompromisso");
