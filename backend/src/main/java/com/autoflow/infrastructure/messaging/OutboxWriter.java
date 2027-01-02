@@ -48,14 +48,14 @@ public class OutboxWriter {
         UUID mensagemId = UUID.randomUUID();
         UUID correlationId = comando.correlationId() != null ? comando.correlationId() : UUID.randomUUID();
         UUID idCausadora = comando.idCausadora() != null ? comando.idCausadora() : mensagemId;
-        boolean contratoFase4 = comando.osId() != null && comando.filialId() != null;
-        String tipoAgregado = contratoFase4 && comando.tipoAgregado() != null
+        boolean contratoComIdentidade = comando.osId() != null && comando.filialId() != null;
+        String tipoAgregado = contratoComIdentidade && comando.tipoAgregado() != null
                 ? comando.tipoAgregado() : TIPO_AGREGADO;
-        String idAgregado = contratoFase4 && comando.idAgregado() != null
+        String idAgregado = contratoComIdentidade && comando.idAgregado() != null
                 ? comando.idAgregado().toString()
-                : contratoFase4 ? comando.osId().toString() : Long.toString(comando.ordemServicoId());
+                : contratoComIdentidade ? comando.osId().toString() : Long.toString(comando.ordemServicoId());
         long sequencia = outboxRepository.proximaSequencia(tipoAgregado, idAgregado);
-        long versaoAgregado = contratoFase4 && comando.versaoAgregado() != null
+        long versaoAgregado = contratoComIdentidade && comando.versaoAgregado() != null
                 ? comando.versaoAgregado() : sequencia;
         LocalDateTime agora = LocalDateTime.now(clock);
 
@@ -63,24 +63,24 @@ public class OutboxWriter {
         envelope.put("naturezaMensagem", "command");
         envelope.put("tipoMensagem", comando.tipoMensagem());
         envelope.put("versaoEsquema", 1);
-        envelope.put(contratoFase4 ? "idMensagem" : "mensagemId", mensagemId.toString());
+        envelope.put(contratoComIdentidade ? "idMensagem" : "mensagemId", mensagemId.toString());
         envelope.put("servicoOrigem", SERVICO_ORIGEM);
-        envelope.put("ordemServicoId", contratoFase4 ? comando.osId().toString() : idAgregado);
-        if (contratoFase4) envelope.put("filialId", comando.filialId().toString());
+        envelope.put("ordemServicoId", contratoComIdentidade ? comando.osId().toString() : idAgregado);
+        if (contratoComIdentidade) envelope.put("filialId", comando.filialId().toString());
         envelope.put("correlationId", correlationId.toString());
         envelope.put("idCausadora", idCausadora.toString());
-        envelope.put(contratoFase4 ? "idSaga" : "sagaId", comando.sagaId().toString());
+        envelope.put(contratoComIdentidade ? "idSaga" : "sagaId", comando.sagaId().toString());
         envelope.put("chaveIdempotencia", comando.chaveIdempotencia());
         envelope.put("tipoAgregado", tipoAgregado);
         envelope.put("idAgregado", idAgregado);
         envelope.put("versaoAgregado", versaoAgregado);
-        if (contratoFase4 && "execution.commitment.prepare.v1".equals(comando.tipoMensagem())) {
+        if (contratoComIdentidade && "execution.commitment.prepare.v1".equals(comando.tipoMensagem())) {
             envelope.put("idCompromisso", idAgregado);
             envelope.put("revisaoCompromisso", versaoAgregado);
         }
         envelope.put("sequenciaPublicacao", sequencia);
         envelope.put("ocorridoEm", agora.atOffset(ZoneOffset.UTC).toString());
-        envelope.put(contratoFase4 ? "dados" : "payload", comando.payload());
+        envelope.put(contratoComIdentidade ? "dados" : "payload", comando.payload());
 
         OutboxEntity mensagem = new OutboxEntity();
         mensagem.setMensagemId(mensagemId);
